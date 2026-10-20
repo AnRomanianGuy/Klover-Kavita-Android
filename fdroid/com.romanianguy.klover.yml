@@ -11,16 +11,13 @@ AutoName: Klover
 
 RepoType: git
 Repo: https://github.com/AnRomanianGuy/Klover-Kavita-Android.git
+Binaries: https://github.com/AnRomanianGuy/Klover-Kavita-Android/releases/download/v%v/Klover-%v-fdroid.apk
 
 Builds:
   - versionName: 1.1.1
     versionCode: 3
-    commit: fe577d1400548c210b52e57db68dd252150739bd
+    commit: f7792d2efb0b51bfa9b42b1003960e14eab33b57
     subdir: app
-    sudo:
-      - apt-get update
-      - apt-get install -y openjdk-21-jdk-headless
-      - update-alternatives --auto java
     gradle:
       - yes
     prebuild:
@@ -28,6 +25,8 @@ Builds:
       - sed -i -e '/foojay-resolver-convention/d' ../settings.gradle.kts
     gradleprops:
       - kloverFdroid=true
+
+AllowedAPKSigningKeys: 65c8047734d1a9149c41ce95eb0d6d5a94c9e8bade2164e3e7866b674383186b
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
