@@ -27,8 +27,7 @@ Builds:
     gradleprops:
       - kloverFdroid=true
 
-AllowedAPKSigningKeys: 
-  65c8047734d1a9149c41ce95eb0d6d5a94c9e8bade2164e3e7866b674383186b
+AllowedAPKSigningKeys: 65c8047734d1a9149c41ce95eb0d6d5a94c9e8bade2164e3e7866b674383186b
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
