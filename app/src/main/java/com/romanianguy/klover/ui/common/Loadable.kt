@@ -8,8 +8,6 @@ sealed interface Loadable<out T> {
     data class Failed(val error: Throwable) : Loadable<Nothing>
 }
 
-fun <T> Loadable<T>.valueOrNull(): T? = (this as? Loadable.Ready<T>)?.value
-
 suspend inline fun <T> loadable(block: () -> T): Loadable<T> = try {
     Loadable.Ready(block())
 } catch (e: CancellationException) {

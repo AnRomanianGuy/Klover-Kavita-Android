@@ -46,8 +46,6 @@ class ServerUrls(private val sessionProvider: () -> Session?) {
     fun seriesCover(seriesId: Int): String? = image("series-cover", "seriesId", seriesId)
     fun volumeCover(volumeId: Int): String? = image("volume-cover", "volumeId", volumeId)
     fun chapterCover(chapterId: Int): String? = image("chapter-cover", "chapterId", chapterId)
-    fun libraryCover(libraryId: Int): String? = image("library-cover", "libraryId", libraryId)
-
     // one page image of an image/archive chapter. Pages are zero-based
     fun readerPage(chapterId: Int, page: Int): String? = sessionProvider()?.let {
         "${it.serverUrl}/api/Reader/image?chapterId=$chapterId&page=$page&apiKey=${it.apiKey.urlEncoded()}"
