@@ -55,16 +55,8 @@ import com.romanianguy.klover.data.profiles.ProfileStore
 import com.romanianguy.klover.data.profiles.SavedProfile
 import com.romanianguy.klover.ui.common.LocalAppSettings
 import com.romanianguy.klover.ui.common.reducedMotion
-import com.romanianguy.klover.data.events.SeasonalEvent
-import com.romanianguy.klover.ui.events.ChristmasRing
 import com.romanianguy.klover.ui.events.LocalActiveEvent
-import com.romanianguy.klover.ui.events.NewYearRing
-import com.romanianguy.klover.ui.events.PatrickRing
-import com.romanianguy.klover.ui.events.drawShamrock
-import com.romanianguy.klover.ui.events.drawBauble
-import com.romanianguy.klover.ui.events.drawPumpkin
-import com.romanianguy.klover.ui.events.drawStar
-import com.romanianguy.klover.ui.events.drawTree
+import com.romanianguy.klover.ui.events.look
 import org.koin.compose.koinInject
 import java.io.File
 
@@ -137,13 +129,12 @@ fun ProfileAvatar(profile: SavedProfile, size: Dp, modifier: Modifier = Modifier
     val gap = (size * 0.045f).coerceAtLeast(1.5.dp)
     val photo = remember(profile.photo) { profile.photo?.let { File(store.photoDir, it) }?.takeIf { it.isFile } }
     // the border of the event that is on, if the profile chose it
-    val event = LocalActiveEvent.current
-    val seasonal = event != null && profile.seasonal == event.id
+    val look = LocalActiveEvent.current?.takeIf { profile.seasonal == it.id }?.event?.look()
     Box(modifier.size(size)) {
         Box(
             Modifier
                 .fillMaxSize()
-                .then(if (seasonal) Modifier.eventRing(ring, shape, ringColors(event.event)) else Modifier.border(ring, tone, shape))
+                .then(if (look != null) Modifier.eventRing(ring, shape, look.ring) else Modifier.border(ring, tone, shape))
                 .padding(ring + gap)
                 .clip(shape)
                 .background(tone.copy(alpha = 0.16f).compositeOver(scheme.surface)),
@@ -161,20 +152,11 @@ fun ProfileAvatar(profile: SavedProfile, size: Dp, modifier: Modifier = Modifier
                 Text(profile.initial, color = tone, fontSize = fontSize, fontWeight = FontWeight.SemiBold)
             }
         }
-        if (seasonal) {
+        if (look != null) {
             Canvas(Modifier.matchParentSize()) {
                 // the top right corner: the check mark of the picker sits on the bottom right one
-                val corner = Offset(this.size.width * 0.8f, this.size.height * 0.22f)
                 val width = this.size.width
-                when (event.event) {
-                    SeasonalEvent.Halloween -> drawPumpkin(corner, width * 0.38f)
-                    SeasonalEvent.StPatricks -> drawShamrock(corner, width * 0.36f, Color(0xFF2FA35B), 1f, 4, 8f)
-                    SeasonalEvent.Christmas -> drawTree(corner.copy(y = corner.y + width * 0.04f), width * 0.34f)
-                    SeasonalEvent.ChristmasNewYear -> {
-                        drawBauble(corner, width * 0.15f, Color(0xFFD83B3B))
-                        drawStar(Offset(width * 0.92f, width * 0.08f), width * 0.1f, Color(0xFFFFC94D))
-                    }
-                }
+                look.badge(this, Offset(width * 0.8f, this.size.height * 0.22f), width)
             }
         }
     }
@@ -183,13 +165,6 @@ fun ProfileAvatar(profile: SavedProfile, size: Dp, modifier: Modifier = Modifier
 private val HalloweenRing = listOf(
     Color(0xFFF28C1C), Color(0xFF7A4DD6), Color(0xFFF28C1C), Color(0xFF7A4DD6), Color(0xFFF28C1C),
 )
-
-private fun ringColors(event: SeasonalEvent) = when (event) {
-    SeasonalEvent.Halloween -> HalloweenRing
-    SeasonalEvent.StPatricks -> PatrickRing
-    SeasonalEvent.Christmas -> ChristmasRing
-    SeasonalEvent.ChristmasNewYear -> NewYearRing
-}
 
 // the ring of an event profile (Halloween: orange and purple) running slowly round it, and standing still with reduced motion.
 // The turn is read while drawing, so only the ring is drawn again, not the avatar composed again

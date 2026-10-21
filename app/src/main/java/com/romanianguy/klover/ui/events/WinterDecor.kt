@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.romanianguy.klover.R
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -46,25 +47,29 @@ private val Mint = Color(0xFF3FBF6F)
 private val Cream = Color(0xFFFFF6E0)
 private val Ink = Color(0xFF2A2A3A)
 
+internal val ChristmasLook = EventLook(
+    name = R.string.profile_seasonal_christmas,
+    ring = listOf(Ruby, Mint, Ruby, Mint, Ruby),
+    badge = { corner, width -> drawTree(corner.copy(y = corner.y + width * 0.04f), width * 0.34f) },
+    perch = { drawWinterPerch(newYear = false) },
+    decor = { bottomInset, startX, perched, modifier -> WinterDecor(false, bottomInset, startX, perched, modifier) },
+    pageDecor = { modifier -> WinterPageDecor(false, modifier) },
+)
+
+internal val NewYearLook = EventLook(
+    name = R.string.profile_seasonal_christmas_newyear,
+    ring = listOf(Ruby, Gold, Mint, Gold, Ruby),
+    badge = { corner, width ->
+        drawBauble(corner, width * 0.15f, Ruby)
+        drawStar(Offset(width * 0.92f, width * 0.08f), width * 0.1f, Gold)
+    },
+    perch = { drawWinterPerch(newYear = true) },
+    decor = { bottomInset, startX, perched, modifier -> WinterDecor(true, bottomInset, startX, perched, modifier) },
+    pageDecor = { modifier -> WinterPageDecor(true, modifier) },
+)
+
 private val ChristmasBulbs = listOf(Ruby, Gold, Mint, Ice)
 private val PartyColors = listOf(Gold, Magenta, Ice, Color.White, Ruby)
-
-// border colours for a winter profile: red and green, plus gold once the New Year joins in
-internal val ChristmasRing = listOf(Ruby, Mint, Ruby, Mint, Ruby)
-internal val NewYearRing = listOf(Ruby, Gold, Mint, Gold, Ruby)
-
-internal class WinterColors(val wire: Color, val flake: Color) {
-    companion object {
-        // wire and flakes follow the app's light/dark so they show on both
-        fun of(scheme: ColorScheme): WinterColors {
-            val dark = scheme.surface.luminance() < 0.5f
-            return WinterColors(
-                wire = if (dark) lerp(Color(0xFF5BA676), scheme.tertiary, 0.1f) else lerp(Color(0xFF2C6B45), scheme.tertiary, 0.1f),
-                flake = if (dark) Color.White.copy(alpha = 0.85f) else Color(0xFF6AA6DC),
-            )
-        }
-    }
-}
 
 // Christmas decor, and Christmas with the New Year. Drawn over the app, never in the way of a touch:
 // lights along the top (inside the status bar band) with snowflakes under them, or fireworks, stars and confetti
@@ -74,7 +79,7 @@ internal class WinterColors(val wire: Color, val flake: Color) {
 @Composable
 internal fun WinterDecor(newYear: Boolean, bottomInset: Dp, startX: Dp, perched: Boolean, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
-    val colors = remember(scheme) { WinterColors.of(scheme) }
+    val colors = remember(scheme) { DecorColors.of(scheme) }
     val band = (WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 6.dp).coerceIn(34.dp, 64.dp)
     val arrive = rememberArrival()
     val cutouts = rememberCutouts()
@@ -116,7 +121,7 @@ internal fun WinterDecor(newYear: Boolean, bottomInset: Dp, startX: Dp, perched:
 @Composable
 internal fun WinterPageDecor(newYear: Boolean, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
-    val colors = remember(scheme) { WinterColors.of(scheme) }
+    val colors = remember(scheme) { DecorColors.of(scheme) }
     val arrive = rememberArrival()
     val cutouts = rememberCutouts()
     Canvas(modifier.fillMaxSize().clearAndSetSemantics { }) {
@@ -290,20 +295,6 @@ private fun DrawScope.drawBulb(center: Offset, r: Float, color: Color, alpha: Fl
     drawCircle(Color.White.copy(alpha = 0.6f * alpha), r * 0.3f, Offset(center.x - r * 0.3f, center.y - r * 0.3f))
 }
 
-// a star with five points; [spin] turns it
-internal fun DrawScope.drawStar(center: Offset, r: Float, color: Color, alpha: Float = 1f, spin: Float = 0f) {
-    val path = Path()
-    for (i in 0 until 10) {
-        val angle = ((-90f + spin + i * 36f) * (PI / 180.0)).toFloat()
-        val radius = if (i % 2 == 0) r else r * 0.45f
-        val x = center.x + cos(angle) * radius
-        val y = center.y + sin(angle) * radius
-        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-    }
-    path.close()
-    drawPath(path, color.copy(alpha = color.alpha * alpha))
-}
-
 // a snowflake: three arms across, each with two little branches at both ends
 private fun DrawScope.drawSnowflake(center: Offset, r: Float, color: Color, alpha: Float) {
     val c = color.copy(alpha = color.alpha * alpha)
@@ -446,15 +437,6 @@ private fun DrawScope.drawClock(center: Offset, size: Float, alpha: Float) {
 private fun DrawScope.drawSnowMound(centerX: Float, baseY: Float, width: Float) =
     drawMound(centerX, baseY, width, Color.White, Color(0xFFDCE9F7))
 
-// same lump in other colours (St. Patrick's grass)
-internal fun DrawScope.drawMound(centerX: Float, baseY: Float, width: Float, top: Color, bottom: Color) {
-    val sink = density * 1.5f
-    val h = width * 0.2f
-    val lump = Brush.verticalGradient(listOf(top, bottom), startY = baseY - h * 1.6f, endY = baseY + sink)
-    drawRoundRect(lump, Offset(centerX - width / 2, baseY - h), Size(width, h + sink), CornerRadius((h + sink) / 2))
-    drawRoundRect(lump, Offset(centerX - width * 0.3f, baseY - h * 1.6f), Size(width * 0.5f, h * 1.2f), CornerRadius(h * 0.6f))
-}
-
 // trees and presents on the top corners of the floating bar, with snow under them
 internal fun DrawScope.drawWinterPerch(newYear: Boolean) {
     val dp = density
@@ -475,19 +457,6 @@ internal fun DrawScope.drawWinterPerch(newYear: Boolean) {
 }
 
 private val Silver = Color(0xFFE6EDF5)
-
-// a sparkle: four points, with the sides drawn in towards the middle
-internal fun DrawScope.drawSparkle(center: Offset, r: Float, color: Color, alpha: Float) {
-    val path = Path().apply {
-        moveTo(center.x, center.y - r)
-        quadraticTo(center.x, center.y, center.x + r, center.y)
-        quadraticTo(center.x, center.y, center.x, center.y + r)
-        quadraticTo(center.x, center.y, center.x - r, center.y)
-        quadraticTo(center.x, center.y, center.x, center.y - r)
-        close()
-    }
-    drawPath(path, color.copy(alpha = color.alpha * alpha))
-}
 
 // a curling paper streamer hanging from [from]
 private fun DrawScope.drawStreamer(from: Offset, length: Float, unit: Float, color: Color, alpha: Float, seed: Int) {

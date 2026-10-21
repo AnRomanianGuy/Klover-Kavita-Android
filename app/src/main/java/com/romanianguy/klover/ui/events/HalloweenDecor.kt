@@ -1,8 +1,5 @@
 package com.romanianguy.klover.ui.events
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -11,11 +8,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -33,9 +27,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.romanianguy.klover.data.events.SeasonalEvent
-import com.romanianguy.klover.ui.common.LocalAppSettings
-import com.romanianguy.klover.ui.common.reducedMotion
+import com.romanianguy.klover.R
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -45,33 +37,24 @@ private val Stem = Color(0xFF5B8A32)
 private val StemDark = Color(0xFF3F6420)
 private val Glow = Color(0xFFFFE08A)
 
-// Halloween decor, drawn over the app and never in the way of a touch: webs and a spider in the top corners (inside
-// the status bar band), bats, pumpkins in the bottom corners and a big one leaning into the bottom right. On an open
-// book it goes on the right page; wide windows get more. [startX] is where that page starts, [perched] puts the
-// pumpkins on the floating bar
-@Composable
-fun SeasonalDecor(bottomInset: Dp, modifier: Modifier = Modifier, startX: Dp = 0.dp, perched: Boolean = false) {
-    val event = LocalActiveEvent.current ?: return
-    when (event.event) {
-        SeasonalEvent.Halloween -> HalloweenDecor(bottomInset, startX, perched, modifier)
-        SeasonalEvent.StPatricks -> PatrickDecor(bottomInset, startX, perched, modifier)
-        SeasonalEvent.Christmas -> WinterDecor(false, bottomInset, startX, perched, modifier)
-        SeasonalEvent.ChristmasNewYear -> WinterDecor(true, bottomInset, startX, perched, modifier)
-    }
+internal val HalloweenLook = EventLook(
+    name = R.string.profile_seasonal_halloween,
+    ring = listOf(Color(0xFFF28C1C), Color(0xFF7A4DD6), Color(0xFFF28C1C), Color(0xFF7A4DD6), Color(0xFFF28C1C)),
+    badge = { corner, width -> drawPumpkin(corner, width * 0.38f) },
+    perch = { drawHalloweenPerch() },
+    decor = { bottomInset, startX, perched, modifier -> HalloweenDecor(bottomInset, startX, perched, modifier) },
+    pageDecor = { modifier -> HalloweenPageDecor(modifier) },
+)
+
+// pumpkins on the top corners of the floating bar
+private fun DrawScope.drawHalloweenPerch() {
+    val dp = density
+    drawPumpkin(Offset(26 * dp, -6 * dp), 42 * dp)
+    drawPumpkin(Offset(size.width - 24 * dp, -5 * dp), 36 * dp)
+    drawPumpkin(Offset(size.width - 54 * dp, 0f), 22 * dp)
 }
 
 // the left page of an open book gets decor too, drawn behind its controls so buttons, rows and cards stay on top
-@Composable
-fun SeasonalPageDecor(modifier: Modifier = Modifier) {
-    val event = LocalActiveEvent.current ?: return
-    when (event.event) {
-        SeasonalEvent.Halloween -> HalloweenPageDecor(modifier)
-        SeasonalEvent.StPatricks -> PatrickPageDecor(modifier)
-        SeasonalEvent.Christmas -> WinterPageDecor(false, modifier)
-        SeasonalEvent.ChristmasNewYear -> WinterPageDecor(true, modifier)
-    }
-}
-
 @Composable
 private fun HalloweenPageDecor(modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
@@ -129,17 +112,8 @@ private class HalloweenColors(val strand: Color, val spider: Color, val bat: Col
     }
 }
 
-// arrives once when the screen opens, then stays
-@Composable
-internal fun rememberArrival(): Animatable<Float, androidx.compose.animation.core.AnimationVector1D> {
-    val reduced = LocalAppSettings.current.reducedMotion()
-    val arrive = remember { Animatable(if (reduced) 1f else 0f) }
-    LaunchedEffect(Unit) {
-        if (arrive.value < 1f) arrive.animateTo(1f, tween(1500, easing = FastOutSlowInEasing))
-    }
-    return arrive
-}
-
+// webs and a spider in the top corners (inside the status bar band), bats, pumpkins in the bottom corners and a big
+// one leaning into the bottom right; wide windows and open-book pages get more
 @Composable
 private fun HalloweenDecor(bottomInset: Dp, startX: Dp, perched: Boolean, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
@@ -219,41 +193,6 @@ private fun HalloweenDecor(bottomInset: Dp, startX: Dp, perched: Boolean, modifi
 }
 
 // pumpkins on the top corners of the floating bar: over it, or peeking out from behind with [behind]
-@Composable
-fun Modifier.eventPerch(behind: Boolean = false): Modifier {
-    val event = LocalActiveEvent.current ?: return this
-    val sit: DrawScope.() -> Unit = when (event.event) {
-        SeasonalEvent.Halloween -> {
-            {
-                val dp = density
-                drawPumpkin(Offset(26 * dp, -6 * dp), 42 * dp)
-                drawPumpkin(Offset(size.width - 24 * dp, -5 * dp), 36 * dp)
-                drawPumpkin(Offset(size.width - 54 * dp, 0f), 22 * dp)
-            }
-        }
-        SeasonalEvent.StPatricks -> {
-            { drawPatrickPerch() }
-        }
-        SeasonalEvent.Christmas -> {
-            { drawWinterPerch(newYear = false) }
-        }
-        SeasonalEvent.ChristmasNewYear -> {
-            { drawWinterPerch(newYear = true) }
-        }
-    }
-    return if (behind) drawBehind(sit) else drawWithContent {
-        drawContent()
-        sit()
-    }
-}
-
-// overshoots 1 a little on the way, then settles at 1
-internal fun overshoot(t: Float): Float {
-    val c = 1.9f
-    val x = t - 1f
-    return 1f + (c + 1f) * x * x * x + c * x * x
-}
-
 // a web in a corner, [rx] wide and [ry] tall: thick strands out from the corner, a thin thread winding round them
 // and sagging between strands, fading outwards, with a few dew drops and loose threads
 private fun DrawScope.drawWeb(corner: Offset, rx: Float, ry: Float, dir: Float, color: Color) {

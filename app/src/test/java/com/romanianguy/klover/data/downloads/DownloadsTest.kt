@@ -30,7 +30,6 @@ class DownloadsTest {
         totalItems = total,
     )
 
-
     @Test
     fun findsEveryBookFileAMarkupTextUses() {
         val html = """
@@ -75,7 +74,6 @@ class DownloadsTest {
         assertEquals("application/octet-stream", mimeForBookFile("noextension"))
     }
 
-
     @Test
     fun aTileThatWasNeverRequestedHasNoBadge() {
         assertEquals(DownloadBadge.None, summarizeDownloads(listOf(null, null)))
@@ -108,7 +106,6 @@ class DownloadsTest {
         assertTrue((failed as DownloadBadge.Active).failed)
     }
 
-
     @Test
     fun progressUsesBytesWhenTheSizeIsKnownElseItems() {
         assertEquals(0.5f, entry(1, DownloadState.Running, done = 3, total = 6).progress, 0.001f)
@@ -132,7 +129,6 @@ class DownloadsTest {
         assertEquals(null to null, neighborsOf(entries, 20))
         assertEquals(null to null, neighborsOf(entries, 999))
     }
-
 
     @Test
     fun theIndexSurvivesARoundTripAndATornWrite() {
@@ -206,7 +202,6 @@ class SeriesDownloadTest {
         val unread = requestsForDetail(series, detail, "Volume", "Chapter", onlyUnread = true)
         assertEquals(listOf(2, 3, 4), unread.map { it.chapterId })
     }
-
 
     @Test
     fun theSizesOfABooksSectionsAreKeptBesideIt() {

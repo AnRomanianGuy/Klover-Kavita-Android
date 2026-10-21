@@ -25,7 +25,6 @@ class SmartDownloadsTest {
         pages = pages, order = order, state = state, localPagesRead = read, pendingSync = pending, auto = auto,
     )
 
-
     private val chapters = (1..8).map { request(it, order = it.toFloat()) }
 
     @Test
@@ -55,7 +54,6 @@ class SmartDownloadsTest {
         assertTrue(chaptersAhead(chapters, unread = (1..8).toSet(), currentId = 99, count = 3).isEmpty())
         assertTrue(chaptersAhead(chapters, unread = (1..8).toSet(), currentId = 1, count = 0).isEmpty())
     }
-
 
     @Test
     fun readChaptersGoExceptTheLatestOne() {

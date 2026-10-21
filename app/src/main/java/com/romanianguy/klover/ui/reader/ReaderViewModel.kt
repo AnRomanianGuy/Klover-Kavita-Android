@@ -648,4 +648,3 @@ class ReaderViewModel(
         const val SERVER_GRACE_MS = 3_000L
     }
 }
-

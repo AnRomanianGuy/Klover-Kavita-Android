@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.romanianguy.klover.R
 import kotlin.math.roundToInt
 
 private val Clover = Color(0xFF2FA35B)
@@ -42,8 +43,14 @@ private val RainbowBands = listOf(
 )
 private val BuntingColors = listOf(Clover, Color.White, Orange, CloverLight)
 
-// profile border colours for St. Patrick's Day: green with a bit of gold
-internal val PatrickRing = listOf(Clover, Coin, Clover, CloverLight, Clover)
+internal val PatrickLook = EventLook(
+    name = R.string.profile_seasonal_st_patricks,
+    ring = listOf(Clover, Coin, Clover, CloverLight, Clover),
+    badge = { corner, width -> drawShamrock(corner, width * 0.36f, Clover, 1f, 4, 8f) },
+    perch = { drawPatrickPerch() },
+    decor = { bottomInset, startX, perched, modifier -> PatrickDecor(bottomInset, startX, perched, modifier) },
+    pageDecor = { modifier -> PatrickPageDecor(modifier) },
+)
 
 // St. Patrick's Day decor, drawn over the app and never in the way of a touch: green, white and orange bunting
 // along the top (inside the status bar band, hung around a camera hole) with clovers and coins under it, and a pot
@@ -53,7 +60,7 @@ internal val PatrickRing = listOf(Clover, Coin, Clover, CloverLight, Clover)
 @Composable
 internal fun PatrickDecor(bottomInset: Dp, startX: Dp, perched: Boolean, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
-    val colors = remember(scheme) { WinterColors.of(scheme) }
+    val colors = remember(scheme) { DecorColors.of(scheme) }
     val cloud = remember(scheme) { cloudColor(scheme.surface.luminance() < 0.5f) }
     val band = (WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 6.dp).coerceIn(34.dp, 64.dp)
     val arrive = rememberArrival()
@@ -101,7 +108,7 @@ internal fun PatrickDecor(bottomInset: Dp, startX: Dp, perched: Boolean, modifie
 @Composable
 internal fun PatrickPageDecor(modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
-    val colors = remember(scheme) { WinterColors.of(scheme) }
+    val colors = remember(scheme) { DecorColors.of(scheme) }
     val cloud = remember(scheme) { cloudColor(scheme.surface.luminance() < 0.5f) }
     val arrive = rememberArrival()
     val cutouts = rememberCutouts()
