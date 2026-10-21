@@ -124,15 +124,15 @@ class UpdateTest {
     }
 
     @Test
-    fun itAsksOnlyOnceInTwelveHours() = runBlocking {
+    fun itAsksAtMostOnceInTenMinutes() = runBlocking {
         val rig = Rig().apply { body = "[" + release("v1.1") + "]" }
         val checker = rig.checker()
         assertNotNull(checker.checkIfDue())
         assertEquals(1, rig.requests)
-        rig.clock += 11 * 60 * 60 * 1000L
+        rig.clock += 9 * 60 * 1000L
         assertNull(checker.checkIfDue())
         assertEquals(1, rig.requests)
-        rig.clock += 2 * 60 * 60 * 1000L
+        rig.clock += 2 * 60 * 1000L
         assertNotNull(checker.checkIfDue())
         assertEquals(2, rig.requests)
     }

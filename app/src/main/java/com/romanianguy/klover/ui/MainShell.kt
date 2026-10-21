@@ -47,7 +47,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
@@ -124,11 +127,13 @@ fun MainShell(startTab: TopLevelDestination = TopLevelDestination.Home) {
         if (request.account == activeAccount) navigator.push(ReaderKey(request.chapterId))
     }
 
-    // once the app is up and the setting is on, ask whether a newer version is out (at most every twelve hours)
+    // each time the app is opened (a start, or coming back to it) with the setting on, ask whether a newer version is out
     val updateChecks = LocalAppSettings.current.updateCheck
     val updates = koinInject<UpdateChecker>()
-    LaunchedEffect(updateChecks) {
-        if (updateChecks) updates.checkIfDue()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(updateChecks, lifecycle) {
+        if (!updateChecks) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { updates.checkIfDue() }
     }
 
     val adaptiveInfo = currentWindowAdaptiveInfoV2()

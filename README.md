@@ -247,7 +247,7 @@ Klover is English only for now.
   optional exceptions, each a setting you can turn off:
   - chapter names for volumes that are a single file can be looked up in MangaDex's public catalogue (only the series
     title and volume number are sent, never your server or login). In incognito it only uses what was found earlier.
-  - a check for a newer Klover: the app reads this repository's public releases page once or twice a day and shows a
+  - a check for a newer Klover: the app reads this repository's public releases page each time you open it and shows a
     card on Home when a newer version is out. Nothing about you is sent, and nothing is installed by itself: the card
     opens the release page and you decide.
 - **Incognito reading:** no progress sent to the server or kept on the device, nothing counted in stats, and the

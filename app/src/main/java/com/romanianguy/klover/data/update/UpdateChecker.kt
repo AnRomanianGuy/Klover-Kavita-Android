@@ -37,8 +37,8 @@ private class GitHubRelease(
 @Serializable
 private class UpdateFile(val checkedAt: Long = 0, val found: UpdateInfo? = null, val skipped: String? = null)
 
-// Asks the releases page of the app whether there is a newer version than [current], at most once in [CHECK_EVERY_MS],
-// and remembers the answer, so the announcement is there at the next start even without a connection. It only reads; the
+// Asks the releases page of the app whether there is a newer version than [current], each time the app is opened but not
+// more often than every [CHECK_EVERY_MS] (the releases page lets a network ask about 60 times an hour), and remembers the answer, so the announcement is there at the next start even without a connection. It only reads; the
 // person is sent to the page to download. Nothing about them is sent: the address is public and the request is plain
 class UpdateChecker(
     private val client: OkHttpClient,
@@ -111,6 +111,6 @@ class UpdateChecker(
     }.getOrDefault(UpdateFile())
 
     companion object {
-        const val CHECK_EVERY_MS = 12L * 60 * 60 * 1000
+        const val CHECK_EVERY_MS = 10L * 60 * 1000
     }
 }
