@@ -345,12 +345,13 @@ Next, roughly in this order. These are ideas, not promises, and there are no dat
 - [ ] Quiet notifications when a series on Want to read gets a new chapter
 - [ ] Reading lists and collections
 - [ ] Search inside a book, and your own highlights and notes in EPUB
-- [ ] Footnote pop-ups and embedded fonts in EPUB
+- [x] Embedded fonts in EPUB (TrueType and OpenType, in the next release)
+- [ ] Footnote pop-ups in EPUB
 - [ ] Comic guided view: panel by panel zoom
 - [ ] Manga tools: trim white borders, contrast tweaks
 - [ ] A dyslexia-friendly font and an accessibility pass (TalkBack labels, larger touch targets)
 - [ ] Automatic backup to a folder you pick
-- [ ] A shareable "year in reading" recap card
+- [x] A shareable "year in reading" recap card, with a note on Home when it is ready (in the next release)
 - [x] Christmas, then Christmas with the New Year, as one winter season (in the next release)
 - [x] St. Patrick's Day (in the next release)
 - [ ] More seasonal events (Valentine's, Easter)
@@ -366,6 +367,8 @@ Next, roughly in this order. These are ideas, not promises, and there are no dat
 - [ ] Downloads and reader settings per account (stats already are)
 - [ ] Retry for reading progress that could not be sent because the connection dropped as a chapter closed
 - [ ] More testing on real foldables and tablets, and on more Kavita versions
+- [ ] More than one server: sign in to several Kavita servers, and maybe other kinds of server later, and show their
+  libraries together as one. Series ids, progress and downloads are per server today, so this is a big one
 
 If something here matters to you, say so in an issue. That is how I decide what comes first.
 
