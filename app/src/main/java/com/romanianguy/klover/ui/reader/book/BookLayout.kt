@@ -158,7 +158,13 @@ private fun contrast(a: Color, b: Color): Float {
     return if (la > lb) la / lb else lb / la
 }
 
-private fun TextBlock.annotated(style: BookStyle, baseSp: Float, fonts: Map<String, FontFamily> = emptyMap()): AnnotatedString = buildAnnotatedString {
+private fun TextBlock.annotated(
+    style: BookStyle,
+    baseSp: Float,
+    fonts: Map<String, FontFamily> = emptyMap(),
+    // (character, letter-spacing) to put on single characters over what the spans say: the spaces of a justified line
+    wider: List<Pair<Int, TextUnit>> = emptyList(),
+): AnnotatedString = buildAnnotatedString {
     append(text)
     for (s in spans) {
         val f = s.fmt
@@ -186,6 +192,7 @@ private fun TextBlock.annotated(style: BookStyle, baseSp: Float, fonts: Map<Stri
         )
         if (span != EMPTY_SPAN) addStyle(span, s.start, s.end)
     }
+    for ((at, spacing) in wider) addStyle(SpanStyle(letterSpacing = spacing), at, at + 1)
 }
 
 private val EMPTY_SPAN = SpanStyle()
@@ -293,10 +300,16 @@ internal fun layoutBook(
         return ranges to found
     }
 
-    fun measure(block: TextBlock, text: TextStyle, width: Float, style: BookStyle): TextLayoutResult {
+    fun measureOnce(
+        block: TextBlock,
+        text: TextStyle,
+        width: Float,
+        style: BookStyle,
+        wider: List<Pair<Int, TextUnit>> = emptyList(),
+    ): TextLayoutResult {
         val (ranges, found) = placeholders(block, width)
         val result = measurer.measure(
-            text = block.annotated(style, baseSp, fonts),
+            text = block.annotated(style, baseSp, fonts, wider),
             style = text,
             placeholders = ranges,
             // the whole width, so centred and right aligned lines have room to move in
@@ -308,6 +321,31 @@ internal fun layoutBook(
         )
         if (found.isNotEmpty()) slots[result] = found
         return result
+    }
+
+    // Android lays justified text out without the letter-spacing, so a justified paragraph that has some is justified here:
+    // laid out ragged with its spacing, then what is left of each line is shared among the spaces of that line. A line with
+    // few spaces, and so a wide gap to fill, is left as it is
+    fun measure(block: TextBlock, text: TextStyle, width: Float, style: BookStyle): TextLayoutResult {
+        val plain = measureOnce(block, text, width, style)
+        if (text.textAlign != TextAlign.Justify || !style.bookStyles || block.spans.none { it.fmt.spacing != 0f }) return plain
+        val ragged = text.copy(textAlign = TextAlign.Start)
+        val first = measureOnce(block, ragged, width, style)
+        val wider = ArrayList<Pair<Int, TextUnit>>()
+        for (line in 0 until first.lineCount - 1) {
+            val end = first.getLineEnd(line, visibleEnd = true)
+            val spaces = (first.getLineStart(line) until end).filter { block.text[it] == ' ' }
+            if (spaces.isEmpty()) continue
+            val slack = width - first.getLineRight(line) - 1f
+            if (slack <= 0.5f) continue
+            val each = slack / spaces.size
+            if (each > 0.6f * em * block.scale) continue
+            for (i in spaces) {
+                val own = block.spans.firstOrNull { i >= it.start && i < it.end }?.fmt?.spacing ?: 0f
+                wider += i to (own * baseSp * block.scale + with(density) { each.toSp().value }).sp
+            }
+        }
+        return if (wider.isEmpty()) first else measureOnce(block, ragged, width, style, wider)
     }
 
     // the pictures that stand in the lines of a piece of text, where the layout has made room for them

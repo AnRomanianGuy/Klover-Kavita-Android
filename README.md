@@ -383,7 +383,8 @@ I would rather you hear it from me:
   TrueType or OpenType files (WOFF is not read). A drop cap is shown as a big first letter that stays on the first
   line, not sunk into the lines below it. A table cell that spans rows leaves its place empty in the rows under it, and
   the lines still run through it. Text a stylesheet adds with `::before` / `::after` is shown when it is plain text
-  (counters and pictures are not). A letter-spacing request is dropped in justified paragraphs.
+  (counters and pictures are not). A letter-spaced word in a justified paragraph keeps its spacing: the lines are
+  justified by the app, by widening the spaces, and a line with very few spaces is left as it is.
 - **A PDF's sharper picture takes a moment.** When you zoom, the page first shows the soft picture and swaps in the
   sharp one a split second after you stop.
 - **Most testing was on an emulator.** The foldable features (book flip, spine, tabletop, posture changes) were built and

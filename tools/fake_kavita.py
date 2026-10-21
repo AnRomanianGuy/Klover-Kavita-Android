@@ -86,7 +86,7 @@ def style_test_html(cid, page, host):
             " .reading-section .strike{text-decoration:line-through} .reading-section .right{text-align:right;text-indent:0}"
             " .reading-section .gap{margin-top:1.5em}"
             " @media print{.reading-section p{display:none}} @media screen{.reading-section .screen-only{font-weight:bold}}"
-            " .reading-section .never::before{content:'x'}"
+            " .reading-section .never::marker{content:'x'}"
             "</style>"
             '<div class="chapter"><h1>Selectors and spacing</h1>'
             f'<p class="first">{WORDS}</p><p>{WORDS}</p>'
@@ -98,7 +98,7 @@ def style_test_html(cid, page, host):
             '<p>Colour with <span class="red">a dark red word</span> and one that is <span class="pale">almost black</span>, '
             'then <span class="upper">upper case by CSS</span>, <span class="spaced">spaced letters</span> and <span class="strike">struck out</span>.</p>'
             '<p class="screen-only">Inside an @media screen block: bold.</p><p class="right">Right aligned <span class="spaced">and spaced</span> by a class.</p>'
-            '<p class="never">A paragraph whose ::before rule must not break anything.</p></div>'
+            '<p class="never">A paragraph whose ::marker rule must not break anything.</p></div>'
         )
     if page == 1:
         return (

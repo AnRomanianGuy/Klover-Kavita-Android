@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.SystemClock
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
@@ -58,6 +59,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -68,6 +70,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -89,6 +92,8 @@ import com.romanianguy.klover.data.session.SessionManager
 import com.romanianguy.klover.data.stats.LeftSmoother
 import com.romanianguy.klover.data.stats.bookCharsLeft
 import com.romanianguy.klover.ui.common.BookSpine
+import com.romanianguy.klover.ui.common.LocalAppSettings
+import com.romanianguy.klover.ui.common.reducedMotion
 import com.romanianguy.klover.ui.common.ConnectedChoiceGroup
 import com.romanianguy.klover.ui.common.ErrorState
 import com.romanianguy.klover.ui.common.Loadable
@@ -149,10 +154,15 @@ internal fun BookReaderContent(
     val resume = remember { ResumePoint() }
 
     var html by remember { mutableStateOf<Loadable<String>>(Loadable.Loading) }
+    // the section the html in `html` belongs to
+    var htmlSection by remember { mutableIntStateOf(-1) }
     var attempt by remember { mutableIntStateOf(0) }
     LaunchedEffect(section, attempt) {
+        val target = section
         html = Loadable.Loading
-        html = loadable { viewModel.bookSection(section) }
+        val loaded = loadable { viewModel.bookSection(target) }
+        html = loaded
+        htmlSection = target
     }
     // same 600 ms guard as the paged reader
     val pendingSection by rememberUpdatedState(section)
@@ -258,6 +268,54 @@ internal fun BookReaderContent(
         value = null
         value = (html as? Loadable.Ready)?.let { withContext(Dispatchers.Default) { parseBookSection(it.value) } }
     }
+
+    // The document on the page, and the one coming in after a turn into the next or the previous section. The old pages stay
+    // until the new section is laid out, and then the two slide, as the screens within a section do, instead of the page
+    // going blank and the new one appearing
+    var showing by remember { mutableStateOf<Arrival?>(null) }
+    var arriving by remember { mutableStateOf<Arrival?>(null) }
+    var arrivalKeys by remember { mutableIntStateOf(0) }
+    var readyKey by remember { mutableIntStateOf(-1) }
+    val slide = remember { Animatable(0f) }
+    val still = LocalAppSettings.current.reducedMotion()
+    LaunchedEffect(model) {
+        val parsed = model ?: return@LaunchedEffect
+        val old = showing
+        val step = if (old == null) 0 else htmlSection - old.section
+        val next = Arrival(++arrivalKeys, htmlSection, parsed, resume.fraction, if (step == 1 || step == -1) step else 0)
+        if (old == null || next.direction == 0 || still) {
+            showing = next
+            arriving = null
+        } else {
+            arriving = next
+        }
+    }
+    val incoming = arriving
+    LaunchedEffect(incoming?.key, readyKey) {
+        val coming = incoming ?: return@LaunchedEffect
+        if (readyKey != coming.key) return@LaunchedEffect
+        slide.snapTo(0f)
+        slide.animateTo(1f, spring(dampingRatio = 1f, stiffness = 600f))
+        showing = coming
+        arriving = null
+        slide.snapTo(0f)
+    }
+    // a section that does not report in is shown all the same
+    LaunchedEffect(incoming?.key) {
+        val coming = incoming ?: return@LaunchedEffect
+        delay(ARRIVAL_WAIT_MS)
+        readyKey = coming.key
+    }
+    // the load is slow: say so, over the old pages
+    var slow by remember { mutableStateOf(false) }
+    LaunchedEffect(html is Loadable.Loading) {
+        slow = false
+        if (html is Loadable.Loading) {
+            delay(SLOW_LOAD_MS)
+            slow = true
+        }
+    }
+    val idleController = remember { BookPageController() }
     val client = koinInject<OkHttpClient>()
     val images = remember(serverUrl, viewModel, client) {
         BookImages(serverUrl, client, context.cacheDir) { query -> viewModel.localBookResource(query) }
@@ -415,6 +473,20 @@ internal fun BookReaderContent(
         )
     }
 
+    // for pages that are on their way out: they answer nothing
+    val quietListener = remember {
+        object : BookPageListener {
+            override fun onReady(index: Int, total: Int) = Unit
+            override fun onPage(index: Int, total: Int) = Unit
+            override fun onSwipe(direction: Int) = Unit
+            override fun onTap(zone: Int) = Unit
+            override fun onSpeechScreen(index: Int) = Unit
+            override fun onWordLong(offset: Int) = Unit
+            override fun onLink(section: Int) = Unit
+            override fun onExternalLink(url: String) = Unit
+        }
+    }
+
     val listener = remember {
         object : BookPageListener {
             override fun onReady(index: Int, total: Int) {
@@ -494,26 +566,52 @@ internal fun BookReaderContent(
             title = ready.info.seriesName.orEmpty(),
             onArt = { readAloud.artwork = it },
         )
-        when (val state = html) {
-            Loadable.Loading -> LoadingState()
+        when (html) {
             is Loadable.Failed -> ErrorState(stringResource(R.string.error_generic), onRetry = { attempt++ })
-            is Loadable.Ready -> model?.let { parsed ->
-                BookView(
-                    model = parsed,
-                    style = style,
-                    start = BookStart(resume.fraction),
-                    controller = controller,
-                    listener = listener,
-                    images = images,
-                    modifier = (if (tabletop != null) Modifier.fillMaxWidth().height(tabletop.pageHeight) else Modifier.fillMaxSize())
-                        .foldSettle(layout.hinge != null && layout.dual),
-                    // held like a book, the two columns turn as pages
-                    fold = if (layout.dual && tabletop == null && (layout.hinge != null || prefs.pageTurn == PageTurn.Flip)) {
-                        layout.hinge?.center?.x ?: (windowWidthPx / 2f)
-                    } else {
-                        null
-                    },
-                )
+            else -> {
+                for (slot in listOfNotNull(showing, arriving)) {
+                    key(slot.key) {
+                        val coming = slot === arriving
+                        val leaving = arriving != null && slot === showing
+                        val direction = if (coming) slot.direction else arriving?.direction ?: 0
+                        BookView(
+                            model = slot.model,
+                            style = style,
+                            start = BookStart(slot.start),
+                            // the pages on their way out take no part: no turning, no counting of the screens
+                            controller = if (leaving) idleController else controller,
+                            listener = when {
+                                leaving -> quietListener
+                                coming -> remember(slot.key) {
+                                    object : BookPageListener by listener {
+                                        override fun onReady(index: Int, total: Int) {
+                                            listener.onReady(index, total)
+                                            readyKey = slot.key
+                                        }
+                                    }
+                                }
+                                else -> listener
+                            },
+                            images = images,
+                            modifier = (if (tabletop != null) Modifier.fillMaxWidth().height(tabletop.pageHeight) else Modifier.fillMaxSize())
+                                .foldSettle(layout.hinge != null && layout.dual)
+                                .graphicsLayer {
+                                    translationX = when {
+                                        coming -> direction * windowWidthPx * (1f - slide.value)
+                                        leaving -> -direction * windowWidthPx * slide.value
+                                        else -> 0f
+                                    }
+                                },
+                            // held like a book, the two columns turn as pages
+                            fold = if (layout.dual && tabletop == null && (layout.hinge != null || prefs.pageTurn == PageTurn.Flip)) {
+                                layout.hinge?.center?.x ?: (windowWidthPx / 2f)
+                            } else {
+                                null
+                            },
+                        )
+                    }
+                }
+                if (showing == null || (slow && html is Loadable.Loading)) LoadingState()
             }
         }
 
@@ -844,3 +942,10 @@ private fun TableOfContents(
         }
     }
 }
+
+// a document of the book as the page shows it: the section it is, what it parsed to, where it opens (a share of its
+// screens) and which way it came in (1 from the right, -1 from the left, 0 not sliding)
+private class Arrival(val key: Int, val section: Int, val model: BookModel, val start: Float, val direction: Int)
+
+private const val ARRIVAL_WAIT_MS = 1_500L
+private const val SLOW_LOAD_MS = 500L
