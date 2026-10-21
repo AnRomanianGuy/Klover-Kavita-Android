@@ -24,7 +24,7 @@ class SeasonalEventsTest {
 
     @Test
     fun theRestOfTheYearHasNoEvent() {
-        for ((m, d) in listOf(1 to 1, 3 to 15, 6 to 21, 9 to 30, 12 to 25)) assertNull("$m/$d", on(2026, m, d))
+        for ((m, d) in listOf(1 to 9, 3 to 15, 6 to 21, 9 to 30, 11 to 8, 12 to 10)) assertNull("$m/$d", on(2026, m, d))
     }
 
     @Test
@@ -50,13 +50,74 @@ class SeasonalEventsTest {
     }
 
     @Test
-    fun everyDayOfTheWindowIsInItAndNoOtherDayIs() {
-        var inside = 0
-        var day = LocalDate.of(2026, 1, 1)
-        while (day.year == 2026) {
-            if (SeasonalEvents.active(day) != null) inside++
+    fun christmasStartsTwoWeeksBeforeTheDayAndEndsWithIt() {
+        assertNull("the day before the window", on(2026, 12, 10))
+        assertEquals(SeasonalEvent.Christmas, on(2026, 12, 11)?.event)
+        assertEquals(SeasonalEvent.Christmas, on(2026, 12, 24)?.event)
+        assertEquals(SeasonalEvent.Christmas, on(2026, 12, 25)?.event)
+    }
+
+    @Test
+    fun theDayAfterChristmasTheNewYearJoinsIn() {
+        assertEquals(SeasonalEvent.ChristmasNewYear, on(2026, 12, 26)?.event)
+        assertEquals(SeasonalEvent.ChristmasNewYear, on(2026, 12, 31)?.event)
+        assertEquals(SeasonalEvent.ChristmasNewYear, on(2027, 1, 1)?.event)
+    }
+
+    @Test
+    fun theMixLastsAWeekAfterNewYearsDay() {
+        assertEquals(SeasonalEvent.ChristmasNewYear, on(2027, 1, 8)?.event)
+        assertNull("the day after the week", on(2027, 1, 9))
+    }
+
+    @Test
+    fun theWholeWinterIsOneSeasonForAProfile() {
+        val christmas = on(2026, 12, 20)!!
+        val mixed = on(2027, 1, 3)!!
+        assertEquals("christmas-2026", christmas.id)
+        assertEquals("a choice made at Christmas holds after it", christmas.id, mixed.id)
+        assertNotEquals("the next winter is a new one", christmas.id, on(2027, 12, 20)!!.id)
+    }
+
+    @Test
+    fun theDaysToTheDayCountToChristmasAndThenToNewYear() {
+        assertEquals(14, on(2026, 12, 11)!!.daysToPeak(LocalDate.of(2026, 12, 11)))
+        assertEquals(0, on(2026, 12, 25)!!.daysToPeak(LocalDate.of(2026, 12, 25)))
+        assertEquals(6, on(2026, 12, 26)!!.daysToPeak(LocalDate.of(2026, 12, 26)))
+        assertEquals(-7, on(2027, 1, 8)!!.daysToPeak(LocalDate.of(2027, 1, 8)))
+    }
+
+    @Test
+    fun theWinterHasNoGapAndNoOverlap() {
+        var day = LocalDate.of(2026, 12, 11)
+        var previous = SeasonalEvent.Christmas
+        while (!day.isAfter(LocalDate.of(2027, 1, 8))) {
+            val event = on(day.year, day.monthValue, day.dayOfMonth)?.event
+            assertEquals("a day is missing: $day", true, event != null)
+            if (event != previous) assertEquals("order at $day", SeasonalEvent.ChristmasNewYear, event)
+            previous = event!!
             day = day.plusDays(1)
         }
-        assertEquals(SeasonalEvents.LEAD_DAYS + SeasonalEvents.TAIL_DAYS + 1, inside.toLong())
+    }
+
+    @Test
+    fun everyDayOfTheYearHasAtMostOneEventAndTheCountIsRight() {
+        var halloween = 0
+        var christmas = 0
+        var mixed = 0
+        var day = LocalDate.of(2026, 1, 1)
+        while (day.year == 2026) {
+            when (SeasonalEvents.active(day)?.event) {
+                SeasonalEvent.Halloween -> halloween++
+                SeasonalEvent.Christmas -> christmas++
+                SeasonalEvent.ChristmasNewYear -> mixed++
+                null -> Unit
+            }
+            day = day.plusDays(1)
+        }
+        assertEquals(SeasonalEvents.LEAD_DAYS + SeasonalEvents.TAIL_DAYS + 1, halloween.toLong())
+        assertEquals("Dec 11 to Dec 25", 15, christmas)
+        // Jan 1 to 8 of this year's start from the last winter, Dec 26 to 31 are this winter's
+        assertEquals(8 + 6, mixed)
     }
 }

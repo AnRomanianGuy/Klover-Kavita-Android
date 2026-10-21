@@ -236,7 +236,7 @@ This is the part I care about most, and it was designed on a foldable rather tha
 | Reader | Background, tap zone size and swap, page turn, double-tap zoom level, pages on screen, direction by library |
 | Books | Typeface, size, spacing, margins, justify, hyphenation, indent, page colour |
 | Other | Start tab, haptics, cover size, hold-to-peek on or off |
-| Seasonal events | For Halloween (two weeks before the day and a week after): webs, a spider, bats and pumpkins on the screen, and a Halloween border for your profile picture that turns slowly. It never changes your colours, the reader is left alone, and one switch turns events off |
+| Seasonal events | Halloween (two weeks before the day and a week after): webs, a spider, bats and pumpkins on the screen, and a Halloween border for your profile picture that turns slowly. Christmas (from two weeks before, until the day) brings a string of lights, snowflakes, trees and presents, and from the day after Christmas the New Year joins in with fireworks, stars, confetti and a clock about to strike twelve, until a week after New Year's Day, with a red and green border (gold once the New Year is in). It never changes your colours, the reader is left alone, and one switch turns events off |
 
 Klover is English only for now.
 
@@ -351,7 +351,8 @@ Next, roughly in this order. These are ideas, not promises, and there are no dat
 - [ ] A dyslexia-friendly font and an accessibility pass (TalkBack labels, larger touch targets)
 - [ ] Automatic backup to a folder you pick
 - [ ] A shareable "year in reading" recap card
-- [ ] More seasonal events (St. Patrick's Day, Christmas, New Year, Valentine's)
+- [x] Christmas, then Christmas with the New Year, as one winter season (in the next release)
+- [ ] More seasonal events (St. Patrick's Day, Valentine's)
 - [ ] Home screen widgets: continue reading and streak
 - [ ] Automatic builds and checks on GitHub for every push and release
 - [x] Install and update with Obtainium (straight from the GitHub releases)

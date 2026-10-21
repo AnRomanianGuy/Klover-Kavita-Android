@@ -55,6 +55,8 @@ fun SeasonalDecor(bottomInset: Dp, modifier: Modifier = Modifier, startX: Dp = 0
     val event = LocalActiveEvent.current ?: return
     when (event.event) {
         SeasonalEvent.Halloween -> HalloweenDecor(bottomInset, startX, perched, modifier)
+        SeasonalEvent.Christmas -> WinterDecor(false, bottomInset, startX, perched, modifier)
+        SeasonalEvent.ChristmasNewYear -> WinterDecor(true, bottomInset, startX, perched, modifier)
     }
 }
 
@@ -63,7 +65,15 @@ fun SeasonalDecor(bottomInset: Dp, modifier: Modifier = Modifier, startX: Dp = 0
 @Composable
 fun SeasonalPageDecor(modifier: Modifier = Modifier) {
     val event = LocalActiveEvent.current ?: return
-    if (event.event != SeasonalEvent.Halloween) return
+    when (event.event) {
+        SeasonalEvent.Halloween -> HalloweenPageDecor(modifier)
+        SeasonalEvent.Christmas -> WinterPageDecor(false, modifier)
+        SeasonalEvent.ChristmasNewYear -> WinterPageDecor(true, modifier)
+    }
+}
+
+@Composable
+private fun HalloweenPageDecor(modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
     val colors = remember(scheme) { HalloweenColors.of(scheme) }
     val arrive = rememberArrival()
@@ -112,7 +122,7 @@ private class HalloweenColors(val strand: Color, val spider: Color, val bat: Col
 
 // arrives once when the screen opens and then stays as it is
 @Composable
-private fun rememberArrival(): Animatable<Float, androidx.compose.animation.core.AnimationVector1D> {
+internal fun rememberArrival(): Animatable<Float, androidx.compose.animation.core.AnimationVector1D> {
     val reduced = LocalAppSettings.current.reducedMotion()
     val arrive = remember { Animatable(if (reduced) 1f else 0f) }
     LaunchedEffect(Unit) {
@@ -196,12 +206,21 @@ private fun HalloweenDecor(bottomInset: Dp, startX: Dp, perched: Boolean, modifi
 @Composable
 fun Modifier.eventPerch(behind: Boolean = false): Modifier {
     val event = LocalActiveEvent.current ?: return this
-    if (event.event != SeasonalEvent.Halloween) return this
-    val sit: DrawScope.() -> Unit = {
-        val dp = density
-        drawPumpkin(Offset(26 * dp, -6 * dp), 42 * dp)
-        drawPumpkin(Offset(size.width - 24 * dp, -5 * dp), 36 * dp)
-        drawPumpkin(Offset(size.width - 54 * dp, 0f), 22 * dp)
+    val sit: DrawScope.() -> Unit = when (event.event) {
+        SeasonalEvent.Halloween -> {
+            {
+                val dp = density
+                drawPumpkin(Offset(26 * dp, -6 * dp), 42 * dp)
+                drawPumpkin(Offset(size.width - 24 * dp, -5 * dp), 36 * dp)
+                drawPumpkin(Offset(size.width - 54 * dp, 0f), 22 * dp)
+            }
+        }
+        SeasonalEvent.Christmas -> {
+            { drawWinterPerch(newYear = false) }
+        }
+        SeasonalEvent.ChristmasNewYear -> {
+            { drawWinterPerch(newYear = true) }
+        }
     }
     return if (behind) drawBehind(sit) else drawWithContent {
         drawContent()
@@ -210,7 +229,7 @@ fun Modifier.eventPerch(behind: Boolean = false): Modifier {
 }
 
 // a little more than 1 on the way, then 1
-private fun overshoot(t: Float): Float {
+internal fun overshoot(t: Float): Float {
     val c = 1.9f
     val x = t - 1f
     return 1f + (c + 1f) * x * x * x + c * x * x

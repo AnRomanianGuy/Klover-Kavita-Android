@@ -63,6 +63,7 @@ import com.romanianguy.klover.data.profiles.SavedProfile
 import com.romanianguy.klover.data.profiles.importProfilePhoto
 import com.romanianguy.klover.data.repo.AuthRepository
 import com.romanianguy.klover.ui.common.PageSheet
+import com.romanianguy.klover.data.events.SeasonalEvent
 import com.romanianguy.klover.ui.events.LocalActiveEvent
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -133,7 +134,13 @@ fun ProfileSeasonalRow(profile: SavedProfile, modifier: Modifier = Modifier) {
     val event = LocalActiveEvent.current ?: return
     val store = koinInject<ProfileStore>()
     val scheme = MaterialTheme.colorScheme
-    val name = stringResource(R.string.profile_seasonal_halloween)
+    val name = stringResource(
+        when (event.event) {
+            SeasonalEvent.Halloween -> R.string.profile_seasonal_halloween
+            SeasonalEvent.Christmas -> R.string.profile_seasonal_christmas
+            SeasonalEvent.ChristmasNewYear -> R.string.profile_seasonal_christmas_newyear
+        },
+    )
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(R.string.profile_seasonal, name), style = MaterialTheme.typography.titleSmall)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
