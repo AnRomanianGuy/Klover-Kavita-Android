@@ -217,40 +217,49 @@ private fun DrawScope.drawSkyThing(at: Offset, r: Float, index: Int, flake: Colo
 
 // pine and light along the top: a wire in swags with a bulb hanging from each of three points of every swag
 private fun DrawScope.drawGarland(x0: Float, x1: Float, ry: Float, unit: Float, wire: Color, newYear: Boolean, cutouts: List<Rect>, t: Float) {
-    val room = x1 - x0
-    val swags = (room / (118 * unit)).roundToInt().coerceAtLeast(2)
-    val step = room / swags
     val sag = ry * 0.3f
     val y = 2 * unit
     val palette = if (newYear) PartyColors else ChristmasBulbs
+    // The wire is hung in runs. A camera hole on the top edge splits the span in two: each run ends at the top edge beside
+    // the hole, with a small hook, and starts again on the other side, so nothing is cut through or half hidden
+    val gaps = cutouts.filter { it.top < ry && it.bottom > 0f && it.right > x0 && it.left < x1 }.sortedBy { it.left }
+    val runs = ArrayList<Pair<Float, Float>>()
+    var from = x0
+    for (gap in gaps) {
+        val left = gap.left - 9 * unit
+        if (left > from) runs += from to left
+        from = maxOf(from, gap.right + 9 * unit)
+    }
+    if (from < x1) runs += from to x1
     translate(top = -ry * 0.8f * (1f - t)) {
         var n = 0
-        for (i in 0 until swags) {
-            val a = Offset(x0 + step * i, y)
-            val c = Offset(x0 + step * (i + 0.5f), y + sag * 2f)
-            val b = Offset(x0 + step * (i + 1), y)
-            val path = Path().apply {
-                moveTo(a.x, a.y)
-                quadraticTo(c.x, c.y, b.x, b.y)
-            }
-            // the wire passes behind the camera, if there is one: it is left out where it would be
-            aroundCutouts(cutouts) {
-                drawPath(path, wire.copy(alpha = wire.alpha * t), style = Stroke(1.6f * unit, cap = StrokeCap.Round))
-            }
-            if (newYear && i > 0 && !cutouts.hit(Rect(a.x - 6 * unit, a.y, a.x + 6 * unit, a.y + ry * 0.9f), 2 * unit)) {
-                drawStreamer(a, ry * 0.9f, unit, PartyColors[(i + 1) % 3], t, i)
-            }
-            for (k in 1..3) {
-                val u = k / 4f
-                val v = 1f - u
-                val px = v * v * a.x + 2 * v * u * c.x + u * u * b.x
-                val py = v * v * a.y + 2 * v * u * c.y + u * u * b.y
-                val bulb = Offset(px, py + 5.5f * unit)
-                if (!cutouts.hit(Rect(bulb.x - 6 * unit, bulb.y - 8 * unit, bulb.x + 6 * unit, bulb.y + 5 * unit), 0f)) {
-                    drawBulb(bulb, 4.2f * unit, palette[n % palette.size], t)
+        for ((start, end) in runs) {
+            val room = end - start
+            if (room < 40 * unit) continue
+            val swags = (room / (118 * unit)).roundToInt().coerceAtLeast(1)
+            val step = room / swags
+            for (i in 0 until swags) {
+                val a = Offset(start + step * i, y)
+                val c = Offset(start + step * (i + 0.5f), y + sag * 2f)
+                val b = Offset(start + step * (i + 1), y)
+                val path = Path().apply {
+                    moveTo(a.x, a.y)
+                    quadraticTo(c.x, c.y, b.x, b.y)
                 }
-                n++
+                drawPath(path, wire.copy(alpha = wire.alpha * t), style = Stroke(1.6f * unit, cap = StrokeCap.Round))
+                if (newYear && i > 0) drawStreamer(a, ry * 0.9f, unit, PartyColors[(i + 1) % 3], t, i)
+                for (k in 1..3) {
+                    val u = k / 4f
+                    val v = 1f - u
+                    val px = v * v * a.x + 2 * v * u * c.x + u * u * b.x
+                    val py = v * v * a.y + 2 * v * u * c.y + u * u * b.y
+                    drawBulb(Offset(px, py + 5.5f * unit), 4.2f * unit, palette[n % palette.size], t)
+                    n++
+                }
             }
+            // a hook where a run stops short of a hole
+            if (start > x0 + 1f) drawCircle(wire.copy(alpha = wire.alpha * t), 2.6f * unit, Offset(start, y))
+            if (end < x1 - 1f) drawCircle(wire.copy(alpha = wire.alpha * t), 2.6f * unit, Offset(end, y))
         }
     }
 }
