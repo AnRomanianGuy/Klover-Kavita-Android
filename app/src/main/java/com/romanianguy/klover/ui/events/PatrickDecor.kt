@@ -111,12 +111,13 @@ internal fun PatrickPageDecor(modifier: Modifier) {
         val w = size.width
         val h = size.height
         drawBunting(0f, w, 56 * dp, dp, colors.wire, cutouts, t)
-        val radius = (w * 0.3f).coerceAtMost(150 * dp)
-        val centre = Offset(w * 0.5f, h * 0.44f + 14 * dp * (1f - t))
+        // small, and in the free space under the profile card, clear of the rows of the menu below it
+        val radius = minOf(w * 0.22f, 84 * dp, h * 0.1f)
+        val centre = Offset(w * 0.5f, h * 0.33f + 14 * dp * (1f - t))
         drawRainbow(centre, radius, radius * 0.075f, 0.92f * t)
         drawCloud(Offset(centre.x - radius * 0.93f, centre.y - 2 * dp), radius * 0.4f, cloud, t)
         drawCloud(Offset(centre.x + radius * 0.93f, centre.y - 2 * dp), radius * 0.34f, cloud, t)
-        val sky = listOf(0.16f to 0.27f, 0.84f to 0.3f, 0.3f to 0.34f, 0.7f to 0.2f)
+        val sky = listOf(0.12f to 0.26f, 0.88f to 0.28f, 0.17f to 0.33f, 0.83f to 0.2f)
         for ((i, spot) in sky.withIndex()) {
             val at = Offset(w * spot.first, h * spot.second + 12 * dp * (1f - t))
             if (cutouts.hit(androidx.compose.ui.geometry.Rect(at.x - 20 * dp, at.y - 20 * dp, at.x + 20 * dp, at.y + 20 * dp), 0f)) continue
