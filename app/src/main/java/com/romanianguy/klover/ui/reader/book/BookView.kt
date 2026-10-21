@@ -83,6 +83,14 @@ interface BookPageListener {
     // [speed] how many widths a second the finger was going, so it does not spring back to the middle first
     fun onSwipeOut(direction: Int, travel: Float, speed: Float): Boolean = false
 
+    // A book dragged over the end of its section, or back over its start: [progress] (0 to 1) is how far the leaf has been
+    // pulled. The reader answers true if it shows that leaf itself, turning over to the next section that it has waiting; then
+    // this view keeps still and calls [onEdgeRelease] when the finger lets go: [speed] is in widths a second, positive when the
+    // finger was carrying the leaf on, and [commit] says whether the turn is to be finished or the leaf put back
+    fun onEdgeDrag(direction: Int, progress: Float): Boolean = false
+
+    fun onEdgeRelease(direction: Int, progress: Float, speed: Float, commit: Boolean) = Unit
+
     fun onTap(zone: Int)
 
     fun onSpeechScreen(index: Int)
@@ -145,6 +153,8 @@ internal fun BookView(
     // instead
     fold: Float? = null,
     probe: BookProbe? = null,
+    // false for a view that only waits, laid out, for its turn: it takes no touches
+    interactive: Boolean = true,
 ) {
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
@@ -168,6 +178,8 @@ internal fun BookView(
     val animation = remember(model) { arrayOfNulls<Job>(1) }
     // how fast the finger was going when it let go (pixels a second, signed like the drag), for the page to go on at that speed
     val released = remember(model) { floatArrayOf(0f) }
+    // 1 or -1 while the leaf over the end (or the start) of the section is being pulled by a finger, the reader showing it
+    var edgeDir by remember(model) { mutableIntStateOf(0) }
 
     LaunchedEffect(model) {
         controller.speech = model.speech
@@ -279,6 +291,21 @@ internal fun BookView(
     val dragState = rememberDraggableState { delta ->
         val l = layout ?: return@rememberDraggableState
         val width = size.width.toFloat()
+        val next = offset + delta
+        // a book dragged over the end of its section (or back over its start): the reader may turn the leaf to the next
+        if (flips && width > 0f) {
+            val over = when {
+                edgeDir != 0 -> edgeDir
+                next < 0f && current == l.count - 1 -> 1
+                next > 0f && current == 0 -> -1
+                else -> 0
+            }
+            if (over != 0 && currentListener.value.onEdgeDrag(over, (-over * next / width).coerceIn(0f, 1f))) {
+                edgeDir = over
+                offset = next.coerceIn(-width, width)
+                return@rememberDraggableState
+            }
+        }
         // past the first/last screen the page gives way reluctantly
         val resisted = (offset > 0f && current == 0) || (offset < 0f && current == l.count - 1) ||
             (offset == 0f && ((delta > 0f && current == 0) || (delta < 0f && current == l.count - 1)))
@@ -289,7 +316,8 @@ internal fun BookView(
         modifier
             .background(style.background)
             .onSizeChanged { size = it }
-            .pointerInput(model) {
+            // a view that only waits has no touch handling at all, or it would take the touches from the page under it
+            .then(if (!interactive) Modifier else Modifier.pointerInput(model) {
                 detectTapGestures(
                     onLongPress = { at ->
                         val l = layout ?: return@detectTapGestures
@@ -317,6 +345,17 @@ internal fun BookView(
                 onDragStarted = { animation[0]?.cancel() },
                 onDragStopped = { velocity ->
                     val width = size.width.toFloat()
+                    if (edgeDir != 0) {
+                        // the leaf the reader shows over the end of the section: turned on if it was pulled far enough or
+                        // flung, put back if not
+                        val over = edgeDir
+                        val progress = if (width > 0f) abs(offset) / width else 0f
+                        val toward = if (over > 0) -velocity else velocity
+                        edgeDir = 0
+                        offset = 0f
+                        currentListener.value.onEdgeRelease(over, progress, if (width > 0f) toward / width else 0f, progress > 0.2f || toward > FLING)
+                        return@draggable
+                    }
                     val dir = when {
                         offset < -width * 0.2f || (velocity < -FLING && offset < 0f) -> 1
                         offset > width * 0.2f || (velocity > FLING && offset > 0f) -> -1
@@ -339,7 +378,7 @@ internal fun BookView(
                         }
                     }
                 },
-            ),
+            )),
     ) {
         val l = layout
         if (l != null && size.width > 0) {
@@ -347,7 +386,8 @@ internal fun BookView(
                 FlippingScreens(
                     l,
                     current,
-                    { offset },
+                    // while the reader shows the leaf over the end of the section, this stands still
+                    { if (edgeDir != 0) 0f else offset },
                     size,
                     fold,
                     direction == LayoutDirection.Rtl,

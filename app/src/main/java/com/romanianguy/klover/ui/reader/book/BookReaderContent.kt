@@ -5,6 +5,7 @@ import android.os.SystemClock
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
@@ -56,6 +57,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -125,6 +128,7 @@ import com.romanianguy.klover.ui.reader.rememberTabletopMetrics
 import com.romanianguy.klover.ui.reader.volumeKeyPaging
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import org.koin.compose.koinInject
@@ -306,8 +310,19 @@ internal fun BookReaderContent(
     var heldSpeed by remember { mutableFloatStateOf(0f) }
     val crossing = remember { booleanArrayOf(false) }
     val still = LocalAppSettings.current.reducedMotion()
+    val stillNow by rememberUpdatedState(still)
+    val bookTurnNow by rememberUpdatedState(bookTurn)
+    // The sections next to the one on show, laid out and waiting (in the book posture), so the leaf can be pulled over the end
+    // of a section by a finger, and a tap turns it at once. edge is how far the leaf has been turned (0 to 1) when it is
+    // pulled or let go, edgeDirection which way (0 when there is none)
+    val standbys = remember { mutableStateListOf<Arrival>() }
+    var edgeDirection by remember { mutableIntStateOf(0) }
+    var edge by remember { mutableFloatStateOf(0f) }
+    val edgeScope = rememberCoroutineScope()
     LaunchedEffect(model) {
         val parsed = model ?: return@LaunchedEffect
+        // the section the leaf has just turned to is already there, laid out
+        if (showing?.section == htmlSection) return@LaunchedEffect
         val old = showing
         val step = if (old == null) 0 else htmlSection - old.section
         val next = Arrival(++arrivalKeys, htmlSection, parsed, resume.fraction, if (step == 1 || step == -1) step else 0)
@@ -377,6 +392,27 @@ internal fun BookReaderContent(
             fetched.remove(far)
         }
     }
+    // at the last screen of a section the next one is made ready, at the first the one before it
+    LaunchedEffect(showing?.key, screen, screens, bookTurn, arriving?.key) {
+        if (!bookTurn) {
+            standbys.clear()
+            return@LaunchedEffect
+        }
+        val on = showing ?: return@LaunchedEffect
+        if (arriving != null || on.section != section) return@LaunchedEffect
+        val wanted = buildList {
+            if (screen >= screens - 1 && section < sections - 1) add(1)
+            if (screen == 0 && section > 0) add(-1)
+        }
+        standbys.removeAll { it.direction !in wanted || it.section != section + it.direction }
+        for (d in wanted) {
+            if (standbys.any { it.direction == d }) continue
+            val n = section + d
+            val text = fetched[n] ?: (loadable { viewModel.bookSection(n) } as? Loadable.Ready)?.value?.also { fetched[n] = it } ?: continue
+            val parsed = withContext(Dispatchers.Default) { parseBookSection(text) }
+            if (standbys.none { it.direction == d }) standbys += Arrival(++arrivalKeys, n, parsed, if (d > 0) 0f else 1f, d)
+        }
+    }
     val idleController = remember { BookPageController() }
     val client = koinInject<OkHttpClient>()
     val images = remember(serverUrl, viewModel, client) {
@@ -409,6 +445,47 @@ internal fun BookReaderContent(
         orientation = prefs.readerOrientation,
     )
 
+    // the leaf has turned over to the section waiting in [waiting]: it is the one on the page now, as if it had been opened
+    fun promote(waiting: Arrival) {
+        resume.fraction = waiting.start
+        section = waiting.section
+        showing = waiting
+        standbys.remove(waiting)
+        screen = waiting.probe.current
+        screens = waiting.probe.layout?.count ?: 1
+        controller.speech = waiting.model.speech
+        sectionText = waiting.model.speech
+        textReady = true
+    }
+
+    // The leaf is let go [from] a turn of 0 to 1, going [speed] widths a second: it is turned on to the neighbouring section
+    // or put back
+    suspend fun finishEdge(direction: Int, from: Float, speed: Float, commit: Boolean) {
+        val waiting = standbys.firstOrNull { it.direction == direction }
+        if (commit && waiting != null) {
+            if (!stillNow) animate(from, 1f, initialVelocity = speed, animationSpec = spring(dampingRatio = 1f, stiffness = 260f)) { v, _ -> edge = v }
+            if (direction > 0) viewModel.notePages(1)
+            promote(waiting)
+        } else if (!stillNow) {
+            animate(from, 0f, initialVelocity = -speed, animationSpec = spring(dampingRatio = 1f, stiffness = 260f)) { v, _ -> edge = v }
+        }
+        edgeDirection = 0
+        edge = 0f
+    }
+
+    // a tap, a key: the section that waits turns in at once, the leaf having been drawn once standing still first
+    fun turnToWaiting(direction: Int): Boolean {
+        val waiting = standbys.firstOrNull { it.direction == direction } ?: return false
+        if (!bookTurnNow || stillNow || edgeDirection != 0 || waiting.probe.layout == null || showing?.probe?.layout == null) return false
+        edgeDirection = direction
+        edge = 0f
+        edgeScope.launch {
+            repeat(WARM_FRAMES) { withFrameNanos { } }
+            finishEdge(direction, 0f, 0f, true)
+        }
+        return true
+    }
+
     fun openSection(target: Int, fraction: Float) {
         resume.fraction = fraction
         section = target.coerceIn(0, sections - 1)
@@ -426,14 +503,18 @@ internal fun BookReaderContent(
             }
 
             delta > 0 && section < sections - 1 -> {
-                viewModel.notePages(1)
-                crossing[0] = true
-                openSection(section + 1, 0f)
+                if (!turnToWaiting(1)) {
+                    viewModel.notePages(1)
+                    crossing[0] = true
+                    openSection(section + 1, 0f)
+                }
             }
 
             delta < 0 && section > 0 -> {
-                crossing[0] = true
-                openSection(section - 1, 1f)
+                if (!turnToWaiting(-1)) {
+                    crossing[0] = true
+                    openSection(section - 1, 1f)
+                }
             }
         }
     }
@@ -598,6 +679,19 @@ internal fun BookReaderContent(
 
             override fun onSwipe(direction: Int) = turn(direction)
 
+            override fun onEdgeDrag(direction: Int, progress: Float): Boolean {
+                if (!bookTurnNow || stillNow) return false
+                val waiting = standbys.firstOrNull { it.direction == direction } ?: return false
+                if (waiting.probe.layout == null || showing?.probe?.layout == null) return false
+                edgeDirection = direction
+                edge = progress
+                return true
+            }
+
+            override fun onEdgeRelease(direction: Int, progress: Float, speed: Float, commit: Boolean) {
+                edgeScope.launch { finishEdge(direction, progress, speed, commit) }
+            }
+
             override fun onSwipeOut(direction: Int, travel: Float, speed: Float): Boolean {
                 if (!crossing[0] || still) return false
                 heldDirection = direction
@@ -645,9 +739,10 @@ internal fun BookReaderContent(
         when (html) {
             is Loadable.Failed -> ErrorState(stringResource(R.string.error_generic), onRetry = { attempt++ })
             else -> {
-                for (slot in listOfNotNull(showing, arriving)) {
+                for (slot in listOfNotNull(showing) + standbys.toList() + listOfNotNull(arriving)) {
                     key(slot.key) {
                         val coming = slot === arriving
+                        val parked = standbys.contains(slot)
                         val leaving = arriving != null && slot === showing
                         val direction = if (coming) slot.direction else arriving?.direction ?: 0
                         BookView(
@@ -655,9 +750,9 @@ internal fun BookReaderContent(
                             style = style,
                             start = BookStart(slot.start),
                             // the pages on their way out take no part: no turning, no counting of the screens
-                            controller = if (leaving) idleController else controller,
+                            controller = if (leaving || parked) idleController else controller,
                             listener = when {
-                                leaving -> quietListener
+                                leaving || parked -> quietListener
                                 coming -> remember(slot.key) {
                                     object : BookPageListener by listener {
                                         override fun onReady(index: Int, total: Int) {
@@ -681,11 +776,32 @@ internal fun BookReaderContent(
                                         else -> 0f
                                     }
                                     // the new pages are not seen before they are laid out; while the leaf turns, it shows them
-                                    alpha = if (turnLive || (coming && readyKey != slot.key)) 0f else 1f
+                                    alpha = if (parked || turnLive || (edgeDirection != 0 && edge > 0f) || (coming && readyKey != slot.key)) 0f else 1f
                                 },
                             // held like a book, the two columns turn as pages
                             fold = if (bookTurn) layout.hinge?.center?.x ?: (windowWidthPx / 2f) else null,
                             probe = slot.probe,
+                            interactive = !parked,
+                        )
+                    }
+                }
+                if (edgeDirection != 0) {
+                    // the leaf turning over the end of the section to the one that waits, pulled by a finger or let go
+                    val here = showing?.probe?.screen()
+                    val there = standbys.firstOrNull { it.direction == edgeDirection }?.probe?.screen()
+                    if (here != null && there != null) {
+                        val forward = edgeDirection > 0
+                        val pages = remember(here, there, forward) { BookLayout(if (forward) listOf(here, there) else listOf(there, here)) }
+                        FlippingScreens(
+                            layout = pages,
+                            current = if (forward) 0 else 1,
+                            offset = { if (forward) -edge * windowWidthPx else edge * windowWidthPx },
+                            size = IntSize(windowWidthPx.toInt(), 1),
+                            fold = layout.hinge?.center?.x ?: (windowWidthPx / 2f),
+                            rtl = layoutDirection == LayoutDirection.Rtl,
+                            style = style,
+                            controller = idleController,
+                            images = images,
                         )
                     }
                 }
