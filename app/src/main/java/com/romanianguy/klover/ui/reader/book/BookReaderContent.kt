@@ -4,8 +4,6 @@ import android.content.Intent
 import android.os.SystemClock
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
@@ -14,12 +12,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -29,12 +24,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
@@ -44,12 +34,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import com.romanianguy.klover.ui.common.KloverSlider
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -57,28 +42,18 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -88,32 +63,22 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.romanianguy.klover.R
 import com.romanianguy.klover.data.network.ServerUrls
-import com.romanianguy.klover.data.prefs.AppSettings
-import com.romanianguy.klover.data.prefs.BookFont
-import com.romanianguy.klover.data.prefs.BookMargins
 import com.romanianguy.klover.data.prefs.PageTurn
 import com.romanianguy.klover.data.prefs.PrefKeys
-import com.romanianguy.klover.data.repo.TocEntry
 import com.romanianguy.klover.data.session.SessionManager
 import com.romanianguy.klover.data.stats.LeftSmoother
 import com.romanianguy.klover.data.stats.bookCharsLeft
 import com.romanianguy.klover.ui.common.BookSpine
-import com.romanianguy.klover.ui.common.LocalAppSettings
-import com.romanianguy.klover.ui.common.reducedMotion
-import com.romanianguy.klover.ui.common.ConnectedChoiceGroup
-import com.romanianguy.klover.ui.common.ErrorState
 import com.romanianguy.klover.ui.common.Loadable
-import com.romanianguy.klover.ui.common.LoadingState
+import com.romanianguy.klover.ui.common.LocalAppSettings
 import com.romanianguy.klover.ui.common.PageSheet
-import com.romanianguy.klover.ui.common.foldSettle
-import com.romanianguy.klover.ui.common.loadable
+import com.romanianguy.klover.ui.common.reducedMotion
 import com.romanianguy.klover.ui.common.rememberBookInset
 import com.romanianguy.klover.ui.common.rememberNotificationAsker
 import com.romanianguy.klover.ui.reader.BottomControls
 import com.romanianguy.klover.ui.reader.EndOfChapter
 import com.romanianguy.klover.ui.reader.ImmersiveMode
 import com.romanianguy.klover.ui.reader.LeftScope
-import com.romanianguy.klover.ui.reader.PageModeSelector
 import com.romanianguy.klover.ui.reader.ReadAloudLeft
 import com.romanianguy.klover.ui.reader.ReaderData
 import com.romanianguy.klover.ui.reader.ReaderForecast
@@ -128,15 +93,9 @@ import com.romanianguy.klover.ui.reader.rememberTabletopMetrics
 import com.romanianguy.klover.ui.reader.volumeKeyPaging
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import org.koin.compose.koinInject
-import kotlin.math.abs
-import kotlin.math.max
-import kotlin.math.roundToInt
-
-private const val BASE_FONT_DP = 19
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 @Composable
@@ -147,7 +106,6 @@ internal fun BookReaderContent(
     onOpenChapter: (Int) -> Unit,
 ) {
     val context = LocalContext.current
-    val density = LocalDensity.current
     val windowWidthPx = LocalWindowInfo.current.containerSize.width.toFloat()
     val prefs by viewModel.prefs.collectAsStateWithLifecycle()
     val layout = rememberReaderLayout(prefs.pageMode, prefs.tabletopMode)
@@ -155,38 +113,14 @@ internal fun BookReaderContent(
     val serverUrl = koinInject<SessionManager>().current?.serverUrl.orEmpty()
     val sections = ready.info.pages.coerceAtLeast(1)
 
-    var section by rememberSaveable(ready.chapterId) { mutableIntStateOf(ready.startPage.coerceIn(0, sections - 1)) }
-    var screen by remember { mutableIntStateOf(0) }
-    var screens by remember { mutableIntStateOf(1) }
-    // where the next section opens, as a share of its screens (1 = last, going back)
-    val resume = remember { ResumePoint() }
-
-    var html by remember { mutableStateOf<Loadable<String>>(Loadable.Loading) }
-    // the section `html` belongs to
-    var htmlSection by remember { mutableIntStateOf(-1) }
-    var attempt by remember { mutableIntStateOf(0) }
-    // sections already fetched; the neighbours are fetched ahead so a turn doesn't wait for the server
-    val fetched = remember { HashMap<Int, String>() }
-    LaunchedEffect(section, attempt) {
-        val target = section
-        val ahead = fetched[target]
-        if (ahead != null) {
-            html = Loadable.Ready(ahead)
-            htmlSection = target
-            return@LaunchedEffect
-        }
-        html = Loadable.Loading
-        val loaded = loadable { viewModel.bookSection(target) }
-        (loaded as? Loadable.Ready)?.let { fetched[target] = it.value }
-        html = loaded
-        htmlSection = target
-    }
+    val position = rememberBookPosition(ready.chapterId, sections, ready.startPage)
+    val feed = rememberSectionFeed(viewModel, position)
     // same 600 ms guard as the paged reader
-    val pendingSection by rememberUpdatedState(section)
+    val pendingSection by rememberUpdatedState(position.section)
     DisposableEffect(viewModel) { onDispose { viewModel.saveProgress(pendingSection) } }
-    LaunchedEffect(section) {
+    LaunchedEffect(position.section) {
         delay(600)
-        viewModel.saveProgress(section)
+        viewModel.saveProgress(position.section)
     }
 
     val controller = remember { BookPageController() }
@@ -196,39 +130,36 @@ internal fun BookReaderContent(
     val paused by readAloud::paused
     val sleepMinutes by readAloud::sleepMinutes // 0 off, -1 end of section
     val askNotifications = rememberNotificationAsker()
-    // section text as the page sees it, so a spoken position maps to a screen
-    var sectionText by remember { mutableStateOf("") }
-    var textReady by remember { mutableStateOf(false) }
     LaunchedEffect(prefs.ttsSpeed) { readAloud.setSpeed(prefs.ttsSpeed) }
-    fun screenFraction(index: Int) = if (screens > 1) index / screens.toFloat() else 0f
+    fun screenFraction(index: Int) = if (position.screens > 1) index / position.screens.toFloat() else 0f
     fun startReading(fromOffset: Int? = null) {
         askNotifications()
         when {
-            !textReady -> readAloud.beginWithoutText()
-            fromOffset != null -> readAloud.begin(section, sectionText, fromOffset)
-            else -> readAloud.begin(section, sectionText, screenFraction(screen))
+            !position.textReady -> readAloud.beginWithoutText()
+            fromOffset != null -> readAloud.begin(position.section, position.text, fromOffset)
+            else -> readAloud.begin(position.section, position.text, screenFraction(position.screen))
         }
     }
     fun stopReading() = readAloud.end()
-    LaunchedEffect(section) {
-        sectionText = ""
-        textReady = false
+    LaunchedEffect(position.section) {
+        position.text = ""
+        position.textReady = false
         // the voice already moved on to this section by itself; anything else starts the section over
-        if (!(readAloud.active && readAloud.section == section)) {
-            readAloud.reset(resume.fraction.takeIf { it < 0.95f } ?: 0f)
+        if (!(readAloud.active && readAloud.section == position.section)) {
+            readAloud.reset(position.resumeAt.takeIf { it < 0.95f } ?: 0f)
         }
     }
     // new text arrived while reading: carry on (picture-only pages count as read)
-    LaunchedEffect(sectionText, textReady) {
-        if (textReady && wantsPlay && !paused && readAloud.section != section) {
-            readAloud.play(section, sectionText, readAloud.progress)
+    LaunchedEffect(position.text, position.textReady) {
+        if (position.textReady && wantsPlay && !paused && readAloud.section != position.section) {
+            readAloud.play(position.section, position.text, readAloud.progress)
         }
     }
-    LaunchedEffect(readAloud.position, readAloud.wordEnd, wantsPlay, textReady) {
-        if (wantsPlay && textReady && sectionText.isNotEmpty()) {
-            val sentence = sentenceAt(sectionText, readAloud.position)
+    LaunchedEffect(readAloud.position, readAloud.wordEnd, wantsPlay, position.textReady) {
+        if (wantsPlay && position.textReady && position.text.isNotEmpty()) {
+            val sentence = sentenceAt(position.text, readAloud.position)
             controller.highlight(sentence.first, sentence.last + 1, readAloud.position, readAloud.wordEnd)
-        } else if (textReady) {
+        } else if (position.textReady) {
             controller.highlight(-1, -1, -1, -1)
         }
     }
@@ -239,177 +170,19 @@ internal fun BookReaderContent(
         }
     }
 
-    val palette = prefs.bookTheme.palette()
-    val bars = WindowInsets.systemBarsIgnoringVisibility.asPaddingValues()
+    val style = rememberBookStyle(prefs, layout)
     val layoutDirection = LocalLayoutDirection.current
-    val hingeDp = layout.hinge?.let { with(density) { it.width.toDp().value.toInt() } } ?: 0
-    val margin = prefs.bookMargins.sidePadDp
-    val style = remember(
-        layout,
-        prefs.bookFontScale,
-        prefs.bookFont,
-        prefs.bookLineSpacing,
-        margin,
-        prefs.bookJustify,
-        prefs.tapZoneSize,
-        prefs.bookParagraphs,
-        prefs.bookIndent,
-        prefs.bookHyphenate,
-        prefs.bookStyles,
-        palette,
-        bars,
-    ) {
-        BookStyle(
-            columns = if (layout.dual) 2 else 1,
-            // keep text clear of the hinge
-            sidePadDp = max(margin, hingeDp / 2 + margin / 2),
-            topPadDp = bars.calculateTopPadding().value.toInt() + 20,
-            bottomPadDp = bars.calculateBottomPadding().value.toInt() + 28,
-            fontSizeDp = (BASE_FONT_DP * prefs.bookFontScale).roundToInt(),
-            background = palette.background,
-            text = palette.text,
-            link = palette.link,
-            selection = palette.selection,
-            fontFamily = prefs.bookFont.composeFamily(),
-            lineHeight = prefs.bookLineSpacing,
-            justify = prefs.bookJustify,
-            tapEdge = prefs.tapZoneSize.edge,
-            paragraphGap = prefs.bookParagraphs.em,
-            indent = prefs.bookIndent,
-            hyphenate = prefs.bookHyphenate,
-            bookStyles = prefs.bookStyles,
-        )
-    }
     // parsing long sections is slow, so do it off the main thread
-    val model by produceState<BookModel?>(null, html) {
+    val model by produceState<BookModel?>(null, feed.html) {
         value = null
-        value = (html as? Loadable.Ready)?.let { withContext(Dispatchers.Default) { parseBookSection(it.value) } }
+        value = (feed.html as? Loadable.Ready)?.let { withContext(Dispatchers.Default) { parseBookSection(it.value) } }
     }
 
-    // what's on the page, and what's coming in after a turn to the next or previous section.
-    // The old pages stay until the new section is laid out, then they slide like screens inside a section
-    var showing by remember { mutableStateOf<Arrival?>(null) }
-    var arriving by remember { mutableStateOf<Arrival?>(null) }
-    var arrivalKeys by remember { mutableIntStateOf(0) }
-    var readyKey by remember { mutableIntStateOf(-1) }
-    val slide = remember { Animatable(0f) }
-    // held like a book, a turn into another section is a page turn too: the last screen of one section and
-    // the first of the next are the two sides of the leaf
+    // held like a book, a turn into another section is a page turn too
     val bookTurn = layout.dual && tabletop == null && (layout.hinge != null || prefs.pageTurn == PageTurn.Flip)
-    var turning by remember { mutableStateOf<Turn?>(null) }
-    // the leaf is on screen, so the pages can step aside
-    var turnLive by remember { mutableStateOf(false) }
-    val turn = remember { Animatable(0f) }
-    // a drag that went over into the next section: how far the old pages were dragged (share of the width) and
-    // which way, so the slide carries on from there
-    var heldBy by remember { mutableFloatStateOf(0f) }
-    var heldDirection by remember { mutableIntStateOf(0) }
-    // and how fast (widths a second)
-    var heldSpeed by remember { mutableFloatStateOf(0f) }
-    val crossing = remember { booleanArrayOf(false) }
-    val still = LocalAppSettings.current.reducedMotion()
-    val stillNow by rememberUpdatedState(still)
-    val bookTurnNow by rememberUpdatedState(bookTurn)
-    // neighbouring sections, laid out and waiting (book posture), so a finger can pull the leaf over the end of a
-    // section and a tap turns at once. edge is how far the leaf is turned (0 to 1), edgeDirection which way (0 = none)
-    val standbys = remember { mutableStateListOf<Arrival>() }
-    var edgeDirection by remember { mutableIntStateOf(0) }
-    var edge by remember { mutableFloatStateOf(0f) }
-    val edgeScope = rememberCoroutineScope()
-    LaunchedEffect(model) {
-        val parsed = model ?: return@LaunchedEffect
-        // the section the leaf just turned to is already showing
-        if (showing?.section == htmlSection) return@LaunchedEffect
-        val old = showing
-        val step = if (old == null) 0 else htmlSection - old.section
-        val next = Arrival(++arrivalKeys, htmlSection, parsed, resume.fraction, if (step == 1 || step == -1) step else 0)
-        if (old == null || next.direction == 0 || still) {
-            showing = next
-            arriving = null
-            heldBy = 0f
-        } else {
-            arriving = next
-        }
-    }
-    val incoming = arriving
-    LaunchedEffect(incoming?.key, readyKey) {
-        val coming = incoming ?: return@LaunchedEffect
-        if (readyKey != coming.key) return@LaunchedEffect
-        val from = showing?.probe?.screen()
-        val to = coming.probe.screen()
-        if (bookTurn && from != null && to != null) {
-            turning = Turn(from, to, coming.direction > 0)
-            turn.snapTo(0f)
-            // draw the leaf and the pages under it once, standing still, so the first frames of the turn aren't the slow ones
-            repeat(WARM_FRAMES) { withFrameNanos { } }
-            turnLive = true
-            turn.animateTo(1f, spring(dampingRatio = 1f, stiffness = 260f))
-            turnLive = false
-            turning = null
-        } else {
-            // carry on from where the pages were let go, if they were dragged
-            val held = heldDirection == coming.direction
-            slide.snapTo(if (held) heldBy else 0f)
-            // draw the new pages once, out of sight, before they move in
-            repeat(WARM_FRAMES) { withFrameNanos { } }
-            slide.animateTo(1f, spring(dampingRatio = 1f, stiffness = 600f), initialVelocity = if (held) heldSpeed else 0f)
-            heldSpeed = 0f
-        }
-        showing = coming
-        arriving = null
-        heldBy = 0f
-        slide.snapTo(0f)
-    }
-    // show a section that never reports in anyway
-    LaunchedEffect(incoming?.key) {
-        val coming = incoming ?: return@LaunchedEffect
-        delay(ARRIVAL_WAIT_MS)
-        readyKey = coming.key
-    }
-    // slow load: show a spinner over the old pages
-    var slow by remember { mutableStateOf(false) }
-    LaunchedEffect(html is Loadable.Loading) {
-        slow = false
-        if (html is Loadable.Loading) {
-            delay(SLOW_LOAD_MS)
-            slow = true
-        }
-    }
-    // fetch the sections either side of the one on the page, and keep only a few
-    LaunchedEffect(showing?.section) {
-        val at = showing?.section ?: return@LaunchedEffect
-        for (n in listOf(at + 1, at - 1)) {
-            if (n !in 0 until sections || fetched.containsKey(n)) continue
-            (loadable { viewModel.bookSection(n) } as? Loadable.Ready)?.let { fetched[n] = it.value }
-        }
-        while (fetched.size > 4) {
-            val far = fetched.keys.maxByOrNull { abs(it - at) } ?: break
-            if (abs(far - at) <= 1) break
-            fetched.remove(far)
-        }
-    }
-    // at the last screen get the next section ready, at the first the previous one
-    LaunchedEffect(showing?.key, screen, screens, bookTurn, arriving?.key) {
-        if (!bookTurn) {
-            standbys.clear()
-            return@LaunchedEffect
-        }
-        val on = showing ?: return@LaunchedEffect
-        if (arriving != null || on.section != section) return@LaunchedEffect
-        val wanted = buildList {
-            if (screen >= screens - 1 && section < sections - 1) add(1)
-            if (screen == 0 && section > 0) add(-1)
-        }
-        standbys.removeAll { it.direction !in wanted || it.section != section + it.direction }
-        for (d in wanted) {
-            if (standbys.any { it.direction == d }) continue
-            val n = section + d
-            val text = fetched[n] ?: (loadable { viewModel.bookSection(n) } as? Loadable.Ready)?.value?.also { fetched[n] = it } ?: continue
-            val parsed = withContext(Dispatchers.Default) { parseBookSection(text) }
-            if (standbys.none { it.direction == d }) standbys += Arrival(++arrivalKeys, n, parsed, if (d > 0) 0f else 1f, d)
-        }
-    }
-    val idleController = remember { BookPageController() }
+    val stage = rememberSectionStage(
+        position, feed, model, viewModel, controller, bookTurn, LocalAppSettings.current.reducedMotion(),
+    )
     val client = koinInject<OkHttpClient>()
     val images = remember(serverUrl, viewModel, client) {
         BookImages(serverUrl, client, context.cacheDir) { query -> viewModel.localBookResource(query) }
@@ -441,80 +214,20 @@ internal fun BookReaderContent(
         orientation = prefs.readerOrientation,
     )
 
-    // the leaf turned over to the waiting section: it's the one on the page now
-    fun promote(waiting: Arrival) {
-        resume.fraction = waiting.start
-        section = waiting.section
-        showing = waiting
-        standbys.remove(waiting)
-        screen = waiting.probe.current
-        screens = waiting.probe.layout?.count ?: 1
-        controller.speech = waiting.model.speech
-        sectionText = waiting.model.speech
-        textReady = true
-    }
-
-    // the leaf was let go at [from] (0 to 1) going [speed] widths a second: finish the turn or put it back
-    suspend fun finishEdge(direction: Int, from: Float, speed: Float, commit: Boolean) {
-        val waiting = standbys.firstOrNull { it.direction == direction }
-        if (commit && waiting != null) {
-            if (!stillNow) {
-                animate(from, 1f, initialVelocity = speed, animationSpec = spring(dampingRatio = 1f, stiffness = 260f)) { v, _ -> edge = v }
-            }
-            if (direction > 0) viewModel.notePages(1)
-            promote(waiting)
-        } else if (!stillNow) {
-            animate(from, 0f, initialVelocity = -speed, animationSpec = spring(dampingRatio = 1f, stiffness = 260f)) { v, _ -> edge = v }
-        }
-        edgeDirection = 0
-        edge = 0f
-    }
-
-    // a tap or key: turn to the waiting section at once, after drawing the leaf once standing still
-    fun turnToWaiting(direction: Int): Boolean {
-        val waiting = standbys.firstOrNull { it.direction == direction } ?: return false
-        if (!bookTurnNow || stillNow || edgeDirection != 0 || waiting.probe.layout == null || showing?.probe?.layout == null) return false
-        edgeDirection = direction
-        edge = 0f
-        edgeScope.launch {
-            repeat(WARM_FRAMES) { withFrameNanos { } }
-            finishEdge(direction, 0f, 0f, true)
-        }
-        return true
-    }
-
-    fun openSection(target: Int, fraction: Float) {
-        resume.fraction = fraction
-        section = target.coerceIn(0, sections - 1)
-    }
-
     fun turn(delta: Int) {
-        // don't interrupt a turn in progress
-        if (edgeDirection != 0 || arriving != null) return
-        val target = screen + delta
-        crossing[0] = false
+        if (stage.busy) return
+        stage.crossing = false
+        val target = position.screen + delta
         when {
-            target in 0 until screens -> {
+            target in 0 until position.screens -> {
                 controller.goTo(target)
                 if (delta > 0) viewModel.notePages(1)
                 // turning by hand restarts the voice at the top of the new screen
-                if (wantsPlay && !paused && sectionText.isNotEmpty()) readAloud.play(section, sectionText, screenFraction(target))
+                if (wantsPlay && !paused && position.text.isNotEmpty()) readAloud.play(position.section, position.text, screenFraction(target))
             }
 
-            delta > 0 && section < sections - 1 -> {
-                if (!turnToWaiting(1)) {
-                    viewModel.notePages(1)
-                    crossing[0] = true
-                    openSection(section + 1, 0f)
-                }
-            }
-
-            delta < 0 && section > 0 -> {
-                if (!turnToWaiting(-1)) {
-                    crossing[0] = true
-                    openSection(section - 1, 1f)
-                }
-            }
+            delta > 0 && position.section < sections - 1 -> stage.turnInto(1)
+            delta < 0 && position.section > 0 -> stage.turnInto(-1)
         }
     }
 
@@ -538,7 +251,7 @@ internal fun BookReaderContent(
     // the voice moved to another section while the screen was off: catch the page up
     LaunchedEffect(readAloud.section) {
         val voice = readAloud.section
-        if (readAloud.active && voice >= 0 && voice != section) openSection(voice, readAloud.progress)
+        if (readAloud.active && voice >= 0 && voice != position.section) position.open(voice, readAloud.progress)
     }
     val readAloudBar: @Composable (Modifier) -> Unit = { barModifier ->
         ReadAloudBar(
@@ -546,7 +259,7 @@ internal fun BookReaderContent(
             speed = prefs.ttsSpeed,
             sleepMinutes = sleepMinutes,
             onSeek = { fraction ->
-                readAloud.seekTo(sectionText, fraction)
+                readAloud.seekTo(position.text, fraction)
             },
             onToggle = readAloud::togglePause,
             onPreviousSentence = readAloud::previousSentence,
@@ -563,15 +276,15 @@ internal fun BookReaderContent(
     val words by viewModel.bookWords.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.loadBookWords() }
     val seen = remember { androidx.compose.runtime.mutableStateMapOf<Int, Int>() }
-    LaunchedEffect(model) { model?.let { seen[section] = it.speech.length } }
+    LaunchedEffect(model) { model?.let { seen[position.section] = it.speech.length } }
     // a downloaded book is known in full
     LaunchedEffect(sections) {
         viewModel.downloadedBookSizes(sections)?.forEachIndexed { index, size -> if (index !in seen) seen[index] = size }
     }
     LaunchedEffect(seen.size) { viewModel.noteBookSections(seen.values.toList(), sections) }
     val textKind = viewModel.paceKindFor(ready.format)
-    val bookLeft = bookCharsLeft(controller.textLeft, section, sections, seen, words)
-    val bookProgress = (section + (screen + 1f) / screens.coerceAtLeast(1)) / sections
+    val bookLeft = bookCharsLeft(controller.textLeft, position.section, sections, seen, words)
+    val bookProgress = (position.section + (position.screen + 1f) / position.screens.coerceAtLeast(1)) / sections
     ReaderForecast(viewModel, textKind, bookLeft ?: controller.textLeft.toFloat(), bookProgress)
 
     // reading aloud: time until the voice is done
@@ -585,11 +298,11 @@ internal fun BookReaderContent(
         speaking.reset()
         aloudSmoother.reset()
     }
-    LaunchedEffect(wantsPlay, section) { aloudSmoother.reset() }
+    LaunchedEffect(wantsPlay, position.section) { aloudSmoother.reset() }
     val insights: @Composable () -> Unit = {
-        val aloud = if (wantsPlay && textReady && sectionText.isNotEmpty()) {
-            val inSection = (sectionText.length - readAloud.position).coerceAtLeast(0)
-            val toBookEnd = if (prefs.ttsAutoNext) bookCharsLeft(inSection, section, sections, seen, words) else null
+        val aloud = if (wantsPlay && position.textReady && position.text.isNotEmpty()) {
+            val inSection = (position.text.length - readAloud.position).coerceAtLeast(0)
+            val toBookEnd = if (prefs.ttsAutoNext) bookCharsLeft(inSection, position.section, sections, seen, words) else null
             val chars = toBookEnd ?: inSection.toFloat()
             // speech speed wavers, so only re-estimate every few seconds
             val target = chars / speaking.charsPerSecond(prefs.ttsSpeed)
@@ -614,26 +327,12 @@ internal fun BookReaderContent(
         )
     }
 
-    // for pages on their way out: they answer nothing
-    val quietListener = remember {
-        object : BookPageListener {
-            override fun onReady(index: Int, total: Int) = Unit
-            override fun onPage(index: Int, total: Int) = Unit
-            override fun onSwipe(direction: Int) = Unit
-            override fun onTap(zone: Int) = Unit
-            override fun onSpeechScreen(index: Int) = Unit
-            override fun onWordLong(offset: Int) = Unit
-            override fun onLink(section: Int) = Unit
-            override fun onExternalLink(url: String) = Unit
-        }
-    }
-
     val listener = remember {
         object : BookPageListener {
             override fun onReady(index: Int, total: Int) {
                 track(index, total)
-                sectionText = controller.speechText()
-                textReady = true
+                position.text = controller.speechText()
+                position.textReady = true
             }
             override fun onPage(index: Int, total: Int) = track(index, total)
             // when and how much text was left, to learn the reading speed
@@ -643,19 +342,19 @@ internal fun BookReaderContent(
             private var markAt = 0L
 
             private fun track(index: Int, total: Int) {
-                screen = index
-                screens = total
-                resume.fraction = if (total > 1) index / (total - 1f) else 0f
+                position.screen = index
+                position.screens = total
+                position.resumeAt = if (total > 1) index / (total - 1f) else 0f
                 val now = SystemClock.elapsedRealtime()
                 val left = controller.textLeft
-                if (!wantsPlay && markSection == section && index == markIndex + 1 && markLeft > left && markAt > 0) {
+                if (!wantsPlay && markSection == position.section && index == markIndex + 1 && markLeft > left && markAt > 0) {
                     viewModel.notePace(
                         viewModel.paceKindFor(ready.format),
                         (now - markAt) / 1000f,
                         (markLeft - left).toFloat(),
                     )
                 }
-                markSection = section
+                markSection = position.section
                 markIndex = index
                 markLeft = left
                 markAt = now
@@ -666,32 +365,18 @@ internal fun BookReaderContent(
             }
 
             override fun onWordLong(offset: Int) {
-                if (sectionText.isEmpty()) return
-                startReading(wordStartAt(sectionText, offset))
+                if (position.text.isEmpty()) return
+                startReading(wordStartAt(position.text, offset))
             }
 
             override fun onSwipe(direction: Int) = turn(direction)
 
-            override fun onEdgeDrag(direction: Int, progress: Float): Boolean {
-                if (!bookTurnNow || stillNow) return false
-                val waiting = standbys.firstOrNull { it.direction == direction } ?: return false
-                if (waiting.probe.layout == null || showing?.probe?.layout == null) return false
-                edgeDirection = direction
-                edge = progress
-                return true
-            }
+            override fun onEdgeDrag(direction: Int, progress: Float) = stage.edgeDrag(direction, progress)
 
-            override fun onEdgeRelease(direction: Int, progress: Float, speed: Float, commit: Boolean) {
-                edgeScope.launch { finishEdge(direction, progress, speed, commit) }
-            }
+            override fun onEdgeRelease(direction: Int, progress: Float, speed: Float, commit: Boolean) =
+                stage.edgeRelease(direction, progress, speed, commit)
 
-            override fun onSwipeOut(direction: Int, travel: Float, speed: Float): Boolean {
-                if (!crossing[0] || still) return false
-                heldDirection = direction
-                heldBy = travel.coerceIn(0f, 0.9f)
-                heldSpeed = speed.coerceIn(0f, 6f)
-                return true
-            }
+            override fun onSwipeOut(direction: Int, travel: Float, speed: Float) = stage.swipeOut(direction, travel, speed)
 
             override fun onTap(zone: Int) {
                 // zone: -1 left edge, 1 right edge, 0 middle. Tap zones off makes every tap a middle tap.
@@ -699,7 +384,7 @@ internal fun BookReaderContent(
                 if (effective == 0) overlayVisible = !overlayVisible else turn(effective)
             }
 
-            override fun onLink(section: Int) = openSection(section, 0f)
+            override fun onLink(section: Int) = position.open(position.section, 0f)
             override fun onExternalLink(url: String) {
                 runCatching {
                     context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -708,7 +393,7 @@ internal fun BookReaderContent(
         }
     }
 
-    val atEnd = section >= sections - 1 && screen >= screens - 1
+    val atEnd = position.atEnd
     SideEffect { viewModel.controlsShown = overlayVisible }
 
     val urls = koinInject<ServerUrls>()
@@ -717,7 +402,7 @@ internal fun BookReaderContent(
             .fillMaxSize()
             .volumeKeyPaging(
                 enabled = prefs.volumeKeys,
-                refocusOn = screen to section,
+                refocusOn = position.screen to position.section,
                 onPrevious = { turn(-1) },
                 onNext = { turn(+1) },
             ),
@@ -729,96 +414,18 @@ internal fun BookReaderContent(
             title = ready.info.seriesName.orEmpty(),
             onArt = { readAloud.artwork = it },
         )
-        when (html) {
-            is Loadable.Failed -> ErrorState(stringResource(R.string.error_generic), onRetry = { attempt++ })
-            else -> {
-                val pageBox = if (tabletop != null) Modifier.fillMaxWidth().height(tabletop.pageHeight) else Modifier.fillMaxSize()
-                for (slot in listOfNotNull(showing) + standbys.toList() + listOfNotNull(arriving)) {
-                    key(slot.key) {
-                        val coming = slot === arriving
-                        val parked = standbys.contains(slot)
-                        val leaving = arriving != null && slot === showing
-                        val direction = if (coming) slot.direction else arriving?.direction ?: 0
-                        BookView(
-                            model = slot.model,
-                            style = style,
-                            start = BookStart(slot.start),
-                            // pages on their way out take no part
-                            controller = if (leaving || parked) idleController else controller,
-                            listener = when {
-                                leaving || parked -> quietListener
-                                coming -> remember(slot.key) {
-                                    object : BookPageListener by listener {
-                                        override fun onReady(index: Int, total: Int) {
-                                            listener.onReady(index, total)
-                                            readyKey = slot.key
-                                        }
-                                    }
-                                }
-                                else -> listener
-                            },
-                            images = images,
-                            modifier = pageBox
-                                .foldSettle(layout.hinge != null && layout.dual)
-                                .graphicsLayer {
-                                    // pages let go in a drag stay put until the slide takes over
-                                    val progress = max(slide.value, heldBy)
-                                    translationX = when {
-                                        coming -> direction * windowWidthPx * (1f - progress)
-                                        leaving -> -direction * windowWidthPx * progress
-                                        arriving == null -> -heldDirection * windowWidthPx * heldBy
-                                        else -> 0f
-                                    }
-                                    // new pages stay hidden until laid out; the leaf shows them while it turns
-                                    val hidden = parked || turnLive || (edgeDirection != 0 && edge > 0f) || (coming && readyKey != slot.key)
-                                    alpha = if (hidden) 0f else 1f
-                                },
-                            // held like a book, the columns turn as pages
-                            fold = if (bookTurn) layout.hinge?.center?.x ?: (windowWidthPx / 2f) else null,
-                            probe = slot.probe,
-                            interactive = !parked,
-                        )
-                    }
-                }
-                if (edgeDirection != 0) {
-                    // the leaf turning over the end of the section to the waiting one (pulled or let go)
-                    val here = showing?.probe?.screen()
-                    val there = standbys.firstOrNull { it.direction == edgeDirection }?.probe?.screen()
-                    if (here != null && there != null) {
-                        val forward = edgeDirection > 0
-                        val pages = remember(here, there, forward) { BookLayout(if (forward) listOf(here, there) else listOf(there, here)) }
-                        FlippingScreens(
-                            layout = pages,
-                            current = if (forward) 0 else 1,
-                            offset = { if (forward) -edge * windowWidthPx else edge * windowWidthPx },
-                            size = IntSize(windowWidthPx.toInt(), 1),
-                            fold = layout.hinge?.center?.x ?: (windowWidthPx / 2f),
-                            rtl = layoutDirection == LayoutDirection.Rtl,
-                            style = style,
-                            controller = idleController,
-                            images = images,
-                        )
-                    }
-                }
-                turning?.let { t ->
-                    // forward: the old section's right page turns over onto the new one; back: its left page turns back onto
-                    // the earlier section
-                    val pages = remember(t) { BookLayout(if (t.forward) listOf(t.from, t.to) else listOf(t.to, t.from)) }
-                    FlippingScreens(
-                        layout = pages,
-                        current = if (t.forward) 0 else 1,
-                        offset = { if (t.forward) -turn.value * windowWidthPx else turn.value * windowWidthPx },
-                        size = IntSize(windowWidthPx.toInt(), 1),
-                        fold = layout.hinge?.center?.x ?: (windowWidthPx / 2f),
-                        rtl = layoutDirection == LayoutDirection.Rtl,
-                        style = style,
-                        controller = idleController,
-                        images = images,
-                    )
-                }
-                if (showing == null || (slow && html is Loadable.Loading)) LoadingState()
-            }
-        }
+        SectionStageHost(
+            stage = stage,
+            feed = feed,
+            style = style,
+            controller = controller,
+            listener = listener,
+            images = images,
+            pageModifier = if (tabletop != null) Modifier.fillMaxWidth().height(tabletop.pageHeight) else Modifier.fillMaxSize(),
+            foldX = if (bookTurn) layout.hinge?.center?.x ?: (windowWidthPx / 2f) else null,
+            windowWidthPx = windowWidthPx,
+            settlesOnFold = layout.hinge != null && layout.dual,
+        )
 
         val bookHinge = if (layout.dual && tabletop == null) layout.hinge else null
         if (bookHinge != null) BookSpine(bookHinge)
@@ -827,12 +434,12 @@ internal fun BookReaderContent(
             Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(tabletop.panelHeight)) {
                 TabletopPanel(
                     title = { ReaderTitle(ready.info) },
-                    label = stringResource(R.string.book_section_label, section + 1, sections) +
-                        if (screens > 1) "  ·  ${screen + 1} / $screens" else "",
-                    index = section,
+                    label = stringResource(R.string.book_section_label, position.section + 1, sections) +
+                        if (position.screens > 1) "  ·  ${position.screen + 1} / $position.screens" else "",
+                    index = position.section,
                     lastIndex = sections - 1,
                     rtl = false,
-                    onSeek = { openSection(it, 0f) },
+                    onSeek = { position.open(it, 0f) },
                     onPrevious = { turn(-1) },
                     onNext = { turn(+1) },
                     previousChapterId = ready.previousChapterId,
@@ -981,14 +588,14 @@ internal fun BookReaderContent(
                 ),
             ) {
                 BottomControls(
-                    label = stringResource(R.string.book_section_label, section + 1, sections) +
-                        if (screens > 1) "  ·  ${screen + 1} / $screens" else "",
-                    currentIndex = section,
+                    label = stringResource(R.string.book_section_label, position.section + 1, sections) +
+                        if (position.screens > 1) "  ·  ${position.screen + 1} / $position.screens" else "",
+                    currentIndex = position.section,
                     lastIndex = sections - 1,
                     rtl = false,
                     previousChapterId = ready.previousChapterId,
                     nextChapterId = ready.nextChapterId,
-                    onSeek = { openSection(it, 0f) },
+                    onSeek = { position.open(it, 0f) },
                     onOpenChapter = onOpenChapter,
                     insights = insights,
                     hinge = bookHinge,
@@ -1010,10 +617,10 @@ internal fun BookReaderContent(
         PageSheet(onDismissRequest = { showToc = false }) {
             TableOfContents(
                 load = viewModel::bookToc,
-                currentSection = section,
+                currentSection = position.section,
                 onSelect = {
                     showToc = false
-                    openSection(it, 0f)
+                    position.open(it, 0f)
                     overlayVisible = false
                 },
             )
@@ -1021,143 +628,6 @@ internal fun BookReaderContent(
     }
 }
 
-private const val SIDE_MARGIN_DP = 28
-
 private const val ALOUD_REFRESH_MS = 5_000L
 
 private const val PLAYER_IDLE_MS = 4_000L
-
-private class ResumePoint {
-    var fraction: Float = 0f
-}
-
-@Composable
-private fun BookSettingsSheet(
-    prefs: AppSettings,
-    dualActive: Boolean,
-    viewModel: ReaderViewModel,
-) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp)
-            .padding(bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        // sliders commit on release so the page is laid out once
-        Text(stringResource(R.string.book_text_size), style = MaterialTheme.typography.titleSmall)
-        var draft by remember(prefs.bookFontScale) { mutableFloatStateOf(prefs.bookFontScale) }
-        KloverSlider(
-            value = draft,
-            onValueChange = { draft = it },
-            onValueChangeFinished = { viewModel.setBookFontScale(draft) },
-            valueRange = 0.7f..2.2f,
-        )
-        Text(
-            text = "${(draft * 100).roundToInt()} %",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        Text(stringResource(R.string.book_line_spacing), style = MaterialTheme.typography.titleSmall)
-        var spacing by remember(prefs.bookLineSpacing) { mutableFloatStateOf(prefs.bookLineSpacing) }
-        KloverSlider(
-            value = spacing,
-            onValueChange = { spacing = it },
-            onValueChangeFinished = { viewModel.setPref(PrefKeys.BOOK_LINE_SPACING, spacing) },
-            valueRange = 1.2f..2.2f,
-        )
-
-        Text(stringResource(R.string.book_font), style = MaterialTheme.typography.titleSmall)
-        ConnectedChoiceGroup(BookFont.entries, prefs.bookFont, { viewModel.setPrefEnum(PrefKeys.BOOK_FONT, it) }) {
-            Text(
-                stringResource(
-                    when (it) {
-                        BookFont.Serif -> R.string.book_font_serif
-                        BookFont.Sans -> R.string.book_font_sans
-                        BookFont.Mono -> R.string.book_font_mono
-                    },
-                ),
-                maxLines = 1,
-            )
-        }
-
-        Text(stringResource(R.string.book_margins), style = MaterialTheme.typography.titleSmall)
-        ConnectedChoiceGroup(
-            BookMargins.entries,
-            prefs.bookMargins,
-            { viewModel.setPrefEnum(PrefKeys.BOOK_MARGINS, it) },
-        ) {
-            Text(
-                stringResource(
-                    when (it) {
-                        BookMargins.Narrow -> R.string.book_margins_narrow
-                        BookMargins.Normal -> R.string.book_margins_normal
-                        BookMargins.Wide -> R.string.book_margins_wide
-                    },
-                ),
-                maxLines = 1,
-            )
-        }
-
-        Text(stringResource(R.string.book_theme), style = MaterialTheme.typography.titleSmall)
-        BookThemePicker(prefs.bookTheme, onSelect = { viewModel.setPrefEnum(PrefKeys.BOOK_THEME, it) })
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.book_justify), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            Switch(checked = prefs.bookJustify, onCheckedChange = { viewModel.setPref(PrefKeys.BOOK_JUSTIFY, it) })
-        }
-
-        PageModeSelector(prefs.pageMode, dualActive, viewModel::setPageMode)
-    }
-}
-
-@Composable
-private fun TableOfContents(
-    load: suspend () -> List<TocEntry>,
-    currentSection: Int,
-    onSelect: (Int) -> Unit,
-) {
-    var entries by remember { mutableStateOf<Loadable<List<TocEntry>>>(Loadable.Loading) }
-    LaunchedEffect(Unit) { entries = loadable { load() } }
-
-    when (val state = entries) {
-        Loadable.Loading -> LoadingState(Modifier.padding(48.dp))
-        is Loadable.Failed -> Text(
-            text = stringResource(R.string.book_no_contents),
-            modifier = Modifier.padding(24.dp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        is Loadable.Ready -> LazyColumn(contentPadding = PaddingValues(bottom = 32.dp)) {
-            itemsIndexed(state.value) { _, entry ->
-                val current = entry.page == currentSection
-                ListItem(
-                    modifier = Modifier
-                        .clickable { onSelect(entry.page) }
-                        .padding(start = (entry.depth * 16).dp),
-                    content = { Text(entry.title.ifBlank { stringResource(R.string.book_untitled_section) }) },
-                    colors = ListItemDefaults.colors(
-                        containerColor = if (current) MaterialTheme.colorScheme.secondaryContainer
-                        else Color.Transparent,
-                    ),
-                )
-            }
-        }
-    }
-}
-
-// one section as shown: its number, what it parsed to, where it opens (share of its screens) and the direction
-// it came in from (1 right, -1 left, 0 no slide)
-private class Arrival(val key: Int, val section: Int, val model: BookModel, val start: Float, val direction: Int) {
-    // what its BookView laid out, for the leaf
-    val probe = BookProbe()
-}
-
-// the two sides of a leaf between sections: the screen it leaves and the one it lands on
-private class Turn(val from: List<Piece>, val to: List<Piece>, val forward: Boolean)
-
-private const val ARRIVAL_WAIT_MS = 1_500L
-private const val WARM_FRAMES = 2
-private const val SLOW_LOAD_MS = 500L
