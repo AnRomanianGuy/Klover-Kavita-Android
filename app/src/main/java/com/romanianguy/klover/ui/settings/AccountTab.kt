@@ -1,0 +1,253 @@
+package com.romanianguy.klover.ui.settings
+
+import android.text.format.Formatter
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.romanianguy.klover.BuildConfig
+import com.romanianguy.klover.R
+import com.romanianguy.klover.data.prefs.PrefKeys
+import com.romanianguy.klover.ui.common.ConnectedChoiceGroup
+import com.romanianguy.klover.ui.common.reveal
+import com.romanianguy.klover.ui.profiles.ProfileSettingsSection
+import java.time.LocalDate
+import kotlinx.coroutines.launch
+
+@Composable
+internal fun AccountTab(state: SettingsUiState, vm: SettingsViewModel) {
+    var confirmSignOut by remember { mutableStateOf(false) }
+    var confirmReset by remember { mutableStateOf(false) }
+    var confirmImport by remember { mutableStateOf(false) }
+    val backupResult by vm.backupResult.collectAsStateWithLifecycle()
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) vm.exportTo(uri)
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) vm.importFrom(uri)
+    }
+
+    SettingsGroup(R.string.settings_account, Modifier.reveal(0)) {
+        ProfileSettingsSection()
+        state.session?.let { session ->
+            ListItem(
+                leadingContent = { Icon(Icons.Filled.Dns, contentDescription = null) },
+                overlineContent = { Text(stringResource(R.string.settings_server)) },
+                content = { Text(session.serverUrl) },
+                colors = rowColors(),
+            )
+            if (session.username.isNotBlank()) {
+                ListItem(
+                    leadingContent = { Icon(Icons.Filled.Person, contentDescription = null) },
+                    overlineContent = { Text(stringResource(R.string.settings_signed_in_as)) },
+                    content = { Text(session.username) },
+                    colors = rowColors(),
+                )
+            }
+        }
+        ListItem(
+            modifier = Modifier.clickable { confirmSignOut = true },
+            leadingContent = { Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+            content = { Text(stringResource(R.string.settings_sign_out), color = MaterialTheme.colorScheme.error) },
+            colors = rowColors(),
+        )
+
+        SwitchSetting(
+            title = R.string.settings_queue_marks,
+            hint = R.string.settings_queue_marks_hint,
+            checked = state.settings.queueMarks,
+            onChange = { vm.set(PrefKeys.QUEUE_MARKS, it) },
+        )
+        SwitchSetting(
+            title = R.string.settings_garden,
+            hint = R.string.settings_garden_hint,
+            checked = state.settings.garden,
+            onChange = { vm.set(PrefKeys.GARDEN, it) },
+        )
+        if (state.settings.garden) {
+            ChoiceSetting(R.string.settings_weekly_goal) {
+                ConnectedChoiceGroup(
+                    listOf(0, 60, 120, 300),
+                    state.settings.weeklyGoalMinutes,
+                    { vm.set(PrefKeys.WEEKLY_GOAL, it) },
+                ) {
+                    Text(if (it == 0) stringResource(R.string.settings_goal_off) else stringResource(R.string.settings_goal_minutes, it))
+                }
+            }
+        }
+        SwitchSetting(
+            title = R.string.settings_incognito,
+            hint = R.string.settings_incognito_hint,
+            checked = state.settings.incognito,
+            onChange = { vm.set(PrefKeys.INCOGNITO, it) },
+        )
+    }
+
+    SettingsGroup(R.string.settings_data_group, Modifier.reveal(1)) {
+        SwitchSetting(
+            title = R.string.settings_data_saver,
+            hint = R.string.settings_data_saver_hint,
+            checked = state.settings.dataSaver,
+            onChange = { vm.set(PrefKeys.DATA_SAVER, it) },
+        )
+    }
+
+    SettingsGroup(R.string.settings_downloads, Modifier.reveal(2)) {
+        SwitchSetting(
+            title = R.string.settings_download_wifi,
+            hint = R.string.settings_download_wifi_hint,
+            checked = state.settings.downloadWifiOnly,
+            onChange = { vm.set(PrefKeys.DOWNLOAD_WIFI_ONLY, it) },
+        )
+        ChoiceSetting(R.string.settings_download_parallel) {
+            ConnectedChoiceGroup(
+                listOf(1, 2, 3),
+                state.settings.downloadParallel,
+                { vm.set(PrefKeys.DOWNLOAD_PARALLEL, it) },
+            ) {
+                Text("$it")
+            }
+        }
+        SwitchSetting(
+            title = R.string.settings_auto_delete,
+            hint = R.string.settings_auto_delete_hint,
+            checked = state.settings.autoDeleteRead,
+            onChange = { vm.set(PrefKeys.AUTO_DELETE_READ, it) },
+        )
+
+        SwitchSetting(
+            title = R.string.settings_smart_downloads,
+            hint = R.string.settings_smart_downloads_hint,
+            checked = state.settings.smartDownloads,
+            onChange = { vm.set(PrefKeys.SMART_DOWNLOADS, it) },
+        )
+        androidx.compose.animation.AnimatedVisibility(visible = state.settings.smartDownloads) {
+            Column {
+                ChoiceSetting(R.string.settings_smart_ahead) {
+                    ConnectedChoiceGroup(
+                        listOf(1, 2, 3, 5),
+                        state.settings.smartAhead,
+                        { vm.set(PrefKeys.SMART_AHEAD, it) },
+                    ) {
+                        Text("$it")
+                    }
+                }
+                SwitchSetting(
+                    title = R.string.settings_smart_cleanup,
+                    hint = R.string.settings_smart_cleanup_hint,
+                    checked = state.settings.smartCleanup,
+                    onChange = { vm.set(PrefKeys.SMART_CLEANUP, it) },
+                )
+            }
+        }
+    }
+
+    SettingsGroup(R.string.settings_storage, Modifier.reveal(2)) {
+        val cacheBytes by vm.cacheBytes.collectAsStateWithLifecycle()
+        val context = LocalContext.current
+        ListItem(
+            content = { Text(stringResource(R.string.settings_storage_cache)) },
+            supportingContent = { Text(Formatter.formatShortFileSize(context, cacheBytes)) },
+            trailingContent = {
+                OutlinedButton(onClick = vm::clearCache, enabled = cacheBytes > 0) { Text(stringResource(R.string.settings_storage_clear)) }
+            },
+            colors = rowColors(),
+        )
+    }
+
+    SettingsGroup(R.string.settings_backup, Modifier.reveal(3)) {
+        ListItem(
+            modifier = Modifier.clickable { exportLauncher.launch("klover-backup-${LocalDate.now()}.json") },
+            leadingContent = { Icon(Icons.Filled.Upload, contentDescription = null) },
+            content = { Text(stringResource(R.string.settings_backup_export)) },
+            supportingContent = { Text(stringResource(R.string.settings_backup_export_hint)) },
+            colors = rowColors(),
+        )
+        ListItem(
+            modifier = Modifier.clickable { confirmImport = true },
+            leadingContent = { Icon(Icons.Filled.Download, contentDescription = null) },
+            content = { Text(stringResource(R.string.settings_backup_import)) },
+            supportingContent = { Text(stringResource(R.string.settings_backup_import_hint)) },
+            colors = rowColors(),
+        )
+    }
+
+    SettingsGroup(R.string.settings_about, Modifier.reveal(4)) {
+        ListItem(
+            content = { Text(stringResource(R.string.app_name)) },
+            supportingContent = { Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME)) },
+            colors = rowColors(),
+        )
+        OutlinedButton(
+            onClick = { confirmReset = true },
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        ) { Text(stringResource(R.string.settings_reset)) }
+    }
+
+    if (confirmSignOut) {
+        AlertDialog(
+            onDismissRequest = { confirmSignOut = false },
+            title = { Text(stringResource(R.string.settings_sign_out_title)) },
+            text = { Text(stringResource(R.string.settings_sign_out_body)) },
+            confirmButton = {
+                TextButton(onClick = { confirmSignOut = false; vm.signOut() }) { Text(stringResource(R.string.settings_sign_out)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+    if (confirmImport) {
+        AlertDialog(
+            onDismissRequest = { confirmImport = false },
+            title = { Text(stringResource(R.string.settings_backup_import_title)) },
+            text = { Text(stringResource(R.string.settings_backup_import_body)) },
+            confirmButton = {
+                TextButton(onClick = { confirmImport = false; importLauncher.launch(arrayOf("*/*")) }) {
+                    Text(stringResource(R.string.settings_backup_import_choose))
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmImport = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+    backupResult?.let { message ->
+        AlertDialog(
+            onDismissRequest = vm::dismissBackupResult,
+            text = { Text(stringResource(message)) },
+            confirmButton = { TextButton(onClick = vm::dismissBackupResult) { Text(stringResource(R.string.backup_done)) } },
+        )
+    }
+    if (confirmReset) {
+        AlertDialog(
+            onDismissRequest = { confirmReset = false },
+            title = { Text(stringResource(R.string.settings_reset_title)) },
+            text = { Text(stringResource(R.string.settings_reset_body)) },
+            confirmButton = {
+                TextButton(onClick = { confirmReset = false; vm.resetAll() }) { Text(stringResource(R.string.settings_reset_confirm)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+}
