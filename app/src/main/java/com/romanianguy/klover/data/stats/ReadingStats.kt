@@ -102,15 +102,6 @@ fun summarize(days: Map<String, DayStat>, today: LocalDate): StatsSummary {
         day = day.minusDays(1)
     }
 
-    var best = 0
-    var run = 0
-    var previous: LocalDate? = null
-    for (date in active.sorted()) {
-        run = if (previous != null && date == previous.plusDays(1)) run + 1 else 1
-        best = maxOf(best, run)
-        previous = date
-    }
-
     return StatsSummary(
         todaySeconds = byDate[today]?.seconds ?: 0,
         weekSeconds = secondsIn(today.minusDays(6), today),
@@ -122,10 +113,22 @@ fun summarize(days: Map<String, DayStat>, today: LocalDate): StatsSummary {
         totalChapters = byDate.values.sumOf { it.chapters },
         activeDays = active.size,
         currentStreak = streak,
-        bestStreak = best,
+        bestStreak = longestRun(active),
         last7 = (6 downTo 0).map { back -> today.minusDays(back.toLong()).let { DayBar(it, byDate[it]?.seconds ?: 0) } },
         averageSecondsPerActiveDay = if (active.isEmpty()) 0 else total / active.size,
     )
+}
+
+fun longestRun(dates: Collection<LocalDate>): Int {
+    var best = 0
+    var run = 0
+    var previous: LocalDate? = null
+    for (date in dates.sorted()) {
+        run = if (previous != null && date == previous.plusDays(1)) run + 1 else 1
+        best = maxOf(best, run)
+        previous = date
+    }
+    return best
 }
 
 fun durationParts(seconds: Long): Pair<Int, Int> {

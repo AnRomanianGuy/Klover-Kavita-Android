@@ -534,7 +534,7 @@ private fun Clover(
     }
 }
 
-private fun DrawScope.drawCloverLeaves(count: Int, color: Color, outline: Color) {
+internal fun DrawScope.drawCloverLeaves(count: Int, color: Color, outline: Color, veins: Boolean = true) {
     val s = size.minDimension
     val centre = Offset(size.width / 2f, size.height * 0.46f)
     val leaf = Path().apply {
@@ -556,7 +556,6 @@ private fun DrawScope.drawCloverLeaves(count: Int, color: Color, outline: Color)
         quadraticTo(centre.x - s * 0.02f, centre.y + s * 0.30f, centre.x + s * 0.12f, size.height * 0.96f)
     }
     drawPath(stem, color, style = Stroke(width = s * 0.06f, cap = StrokeCap.Round))
-    val line = Stroke(width = s * 0.045f, join = StrokeJoin.Round)
     for (angle in angles) {
         withTransform({
             translate(centre.x, centre.y)
@@ -566,17 +565,17 @@ private fun DrawScope.drawCloverLeaves(count: Int, color: Color, outline: Color)
         }) {
             drawPath(leaf, color)
             drawPath(leaf, outline, style = Stroke(width = 0.07f, join = StrokeJoin.Round))
-            drawLine(
-                outline.copy(alpha = 0.55f),
-                Offset(0f, -0.10f),
-                Offset(0f, -0.62f),
-                strokeWidth = 0.05f,
-                cap = StrokeCap.Round,
-            )
+            if (veins) {
+                drawLine(
+                    outline.copy(alpha = 0.55f),
+                    Offset(0f, -0.10f),
+                    Offset(0f, -0.62f),
+                    strokeWidth = 0.05f,
+                    cap = StrokeCap.Round,
+                )
+            }
         }
     }
-    @Suppress("UNUSED_VARIABLE")
-    val unusedLine = line
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

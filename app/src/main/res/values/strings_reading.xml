@@ -70,4 +70,41 @@
     <string name="stats_reset_title">Reset your reading stats?</string>
     <string name="stats_reset_body">Time, pages and streaks are cleared. This cannot be undone.</string>
     <string name="settings_home_stats">Reading stats card</string>
+    <string name="year_entry_title">Your %1$d in reading</string>
+    <string name="year_entry_body">A card to keep or share</string>
+    <string name="year_card_title">%1$d in reading</string>
+    <plurals name="year_hours">
+        <item quantity="one">hour of reading</item>
+        <item quantity="other">hours of reading</item>
+    </plurals>
+    <plurals name="year_minutes">
+        <item quantity="one">minute of reading</item>
+        <item quantity="other">minutes of reading</item>
+    </plurals>
+    <plurals name="year_days_label">
+        <item quantity="one">day read</item>
+        <item quantity="other">days read</item>
+    </plurals>
+    <plurals name="year_chapters_label">
+        <item quantity="one">chapter</item>
+        <item quantity="other">chapters</item>
+    </plurals>
+    <plurals name="year_pages_label">
+        <item quantity="one">page</item>
+        <item quantity="other">pages</item>
+    </plurals>
+    <string name="year_streak_label">longest streak (days)</string>
+    <string name="year_busiest_month">Busiest month: %1$s</string>
+    <string name="year_longest_day">Longest day: %1$s</string>
+    <string name="year_top_title">Most read</string>
+    <plurals name="year_clovers">
+        <item quantity="one">%d clover</item>
+        <item quantity="other">%d clovers</item>
+    </plurals>
+    <string name="year_clovers_rare">%1$d four-leaf · %2$d five-leaf</string>
+    <string name="year_footer">Made with Klover</string>
+    <string name="year_show_series">Show series names</string>
+    <string name="year_share">Share</string>
+    <string name="year_share_text">My %1$d in reading, made with Klover</string>
+    <string name="year_share_title">Share your year</string>
 </resources>

@@ -47,6 +47,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,7 +63,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.romanianguy.klover.R
+import com.romanianguy.klover.data.garden.recapYear
+import com.romanianguy.klover.data.garden.yearRecapOf
 import com.romanianguy.klover.data.history.LastRead
+import com.romanianguy.klover.data.history.ReadingHistory
 import com.romanianguy.klover.data.stats.DayBar
 import com.romanianguy.klover.data.stats.MIN_FOR_BAND
 import com.romanianguy.klover.data.stats.PaceKind
@@ -140,6 +144,10 @@ fun StatsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, onOpenHistory
     val summary = rememberStatsSummary()
     val stats = koinInject<ReadingStats>()
     var confirmReset by remember { mutableStateOf(false) }
+    val days by stats.days.collectAsStateWithLifecycle()
+    val history by koinInject<ReadingHistory>().entries.collectAsStateWithLifecycle()
+    val yearRecap = remember(days, history) { yearRecapOf(days, history, recapYear(days, LocalDate.now())) }
+    var showYear by rememberSaveable { mutableStateOf(false) }
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
@@ -261,12 +269,15 @@ fun StatsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, onOpenHistory
                             Line(R.string.stats_average, formatDuration(summary.averageSecondsPerActiveDay))
                         }
                     }
-                    AccuracyCard(Modifier.reveal(4))
+                    if (yearRecap.hasData) YearRecapEntry(yearRecap, onClick = { showYear = true }, Modifier.reveal(4))
+                    AccuracyCard(Modifier.reveal(5))
                     OutlinedButton(onClick = { confirmReset = true }) { Text(stringResource(R.string.stats_reset)) }
                 }
             }
         }
     }
+
+    if (showYear) YearRecapSheet(yearRecap, onDismiss = { showYear = false })
 
     if (confirmReset) {
         AlertDialog(
