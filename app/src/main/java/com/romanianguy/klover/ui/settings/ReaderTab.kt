@@ -52,7 +52,15 @@ import com.romanianguy.klover.ui.reader.book.palette
 
 @Composable
 internal fun ReaderTab(settings: AppSettings, vm: SettingsViewModel) {
-    val systemLabel = stringResource(R.string.reader_brightness_system)
+    PagesGroup(settings, vm)
+    FoldablesGroup(settings, vm)
+    BehaviorGroup(settings, vm)
+    ReadAloudGroup(settings, vm)
+    BooksGroup(settings, vm)
+}
+
+@Composable
+private fun PagesGroup(settings: AppSettings, vm: SettingsViewModel) {
     SettingsGroup(R.string.settings_reader_pages, Modifier.reveal(0)) {
         ChoiceSetting(R.string.reader_style) {
             ConnectedChoiceGroup(
@@ -118,7 +126,10 @@ internal fun ReaderTab(settings: AppSettings, vm: SettingsViewModel) {
             }
         }
     }
+}
 
+@Composable
+private fun FoldablesGroup(settings: AppSettings, vm: SettingsViewModel) {
     SettingsGroup(R.string.settings_foldables, Modifier.reveal(1)) {
         SwitchSetting(
             title = R.string.settings_tabletop,
@@ -127,7 +138,11 @@ internal fun ReaderTab(settings: AppSettings, vm: SettingsViewModel) {
             onChange = { vm.set(PrefKeys.TABLETOP_MODE, it) },
         )
     }
+}
 
+@Composable
+private fun BehaviorGroup(settings: AppSettings, vm: SettingsViewModel) {
+    val systemLabel = stringResource(R.string.reader_brightness_system)
     SettingsGroup(R.string.settings_reader_behavior, Modifier.reveal(2)) {
         SwitchSetting(
             R.string.reader_tap_zones,
@@ -212,7 +227,10 @@ internal fun ReaderTab(settings: AppSettings, vm: SettingsViewModel) {
             }
         }
     }
+}
 
+@Composable
+private fun ReadAloudGroup(settings: AppSettings, vm: SettingsViewModel) {
     SettingsGroup(R.string.settings_read_aloud, Modifier.reveal(3)) {
         SliderSetting(
             R.string.settings_read_aloud_speed,
@@ -233,7 +251,10 @@ internal fun ReaderTab(settings: AppSettings, vm: SettingsViewModel) {
             onChange = { vm.set(PrefKeys.TTS_AUTO_NEXT, it) },
         )
     }
+}
 
+@Composable
+private fun BooksGroup(settings: AppSettings, vm: SettingsViewModel) {
     SettingsGroup(R.string.settings_reader_books, Modifier.reveal(4)) {
         BookPreview(settings)
         SliderSetting(

@@ -59,6 +59,15 @@ import com.romanianguy.klover.ui.theme.isAppDark
 
 @Composable
 internal fun AppearanceTab(settings: AppSettings, vm: SettingsViewModel) {
+    ThemeGroup(settings, vm)
+    LookGroup(settings, vm)
+    LibraryGroup(settings, vm)
+    HomeGroup(settings, vm)
+    FeelGroup(settings, vm)
+}
+
+@Composable
+private fun ThemeGroup(settings: AppSettings, vm: SettingsViewModel) {
     SettingsGroup(R.string.settings_theme, Modifier.reveal(0)) {
         ChoiceSetting(null) {
             ConnectedChoiceGroup(ThemeMode.entries, settings.themeMode, { vm.setEnum(PrefKeys.THEME, it) }) {
@@ -83,7 +92,10 @@ internal fun AppearanceTab(settings: AppSettings, vm: SettingsViewModel) {
             onChange = { vm.set(PrefKeys.AMOLED, it) },
         )
     }
+}
 
+@Composable
+private fun LookGroup(settings: AppSettings, vm: SettingsViewModel) {
     SettingsGroup(R.string.settings_look, Modifier.reveal(1)) {
         ChoiceSetting(R.string.settings_corners) {
             ConnectedChoiceGroup(CornerStyle.entries, settings.cornerStyle, { vm.setEnum(PrefKeys.CORNER_STYLE, it) }) {
@@ -112,7 +124,10 @@ internal fun AppearanceTab(settings: AppSettings, vm: SettingsViewModel) {
             }
         }
     }
+}
 
+@Composable
+private fun LibraryGroup(settings: AppSettings, vm: SettingsViewModel) {
     SettingsGroup(R.string.settings_library_section, Modifier.reveal(2)) {
         ChoiceSetting(R.string.settings_cover_size) {
             ConnectedChoiceGroup(CoverSize.entries, settings.coverSize, { vm.setEnum(PrefKeys.COVER_SIZE, it) }) {
@@ -159,7 +174,10 @@ internal fun AppearanceTab(settings: AppSettings, vm: SettingsViewModel) {
             }
         }
     }
+}
 
+@Composable
+private fun HomeGroup(settings: AppSettings, vm: SettingsViewModel) {
     SettingsGroup(R.string.settings_home_section, Modifier.reveal(3)) {
         SwitchSetting(
             R.string.settings_home_continue,
@@ -182,7 +200,10 @@ internal fun AppearanceTab(settings: AppSettings, vm: SettingsViewModel) {
             onChange = { vm.set(PrefKeys.HOME_STATS, it) },
         )
     }
+}
 
+@Composable
+private fun FeelGroup(settings: AppSettings, vm: SettingsViewModel) {
     SettingsGroup(R.string.settings_feel_section, Modifier.reveal(4)) {
         ChoiceSetting(R.string.settings_motion) {
             ConnectedChoiceGroup(MotionStyle.entries, settings.motionStyle, { vm.setEnum(PrefKeys.MOTION, it) }) {
