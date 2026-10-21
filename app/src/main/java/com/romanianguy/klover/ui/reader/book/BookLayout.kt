@@ -126,7 +126,7 @@ private class Laid(
     val float: FloatGroup? = null,
 )
 
-// text that flows beside a picture: [fromLine] until [toLine] of the layout, [y] below the top of the picture
+// text flowing beside a picture: lines [fromLine] to [toLine], [y] below the picture's top
 private class FloatText(
     val block: TextBlock,
     val layout: TextLayoutResult,
@@ -137,10 +137,10 @@ private class FloatText(
     val toLine: Int,
 )
 
-// a picture on one side with the text that flows round it; they are placed together
+// a picture on one side with the text flowing round it, placed together
 private class FloatGroup(val side: Int, val gap: Float, val height: Float, val texts: List<FloatText>)
 
-// a picture standing in a line of text, at character [index]
+// a picture inside a line of text, at character [index]
 private class Slot(val index: Int, val src: String, val alt: String)
 
 private class CellLaid(val block: TextBlock, val layout: TextLayoutResult, val x: Float, val w: Float)
@@ -162,7 +162,7 @@ private fun TextBlock.annotated(
     style: BookStyle,
     baseSp: Float,
     fonts: Map<String, FontFamily> = emptyMap(),
-    // (character, letter-spacing) to put on single characters over what the spans say: the spaces of a justified line
+    // extra letter-spacing for single characters (the spaces of a justified line)
     wider: List<Pair<Int, TextUnit>> = emptyList(),
 ): AnnotatedString = buildAnnotatedString {
     append(text)
@@ -230,10 +230,9 @@ private fun TextBlock.textStyle(style: BookStyle, baseSp: Float): TextStyle {
     )
 }
 
-// columns the size of the style inside the view; one screen is exactly one view width and the gap is twice the
-// padding.
-// paragraphs split line by line (two lines minimum per side), headings stay with their text, pictures and table rows
-// aren't split
+// one screen is one view width; columns are as wide as the style allows and the gap is twice the padding.
+// paragraphs split by line (two lines minimum per side), headings stay with their text,
+// pictures and table rows aren't split
 internal fun layoutBook(
     model: BookModel,
     style: BookStyle,
@@ -262,11 +261,11 @@ internal fun layoutBook(
 
     val measurer = TextMeasurer(resolver, density, direction, 0)
 
-    // where the pictures in lines of text of each laid out block are, by layout
+    // where each laid-out block's inline pictures are, by layout
     val slots = IdentityHashMap<TextLayoutResult, List<Slot>>()
 
-    // The room each picture in a line of text takes, as the book asks for it, else a little more than the height of the line
-    // in the shape the picture has (square while that is not known)
+    // room for each inline picture: what the book asks for, else a bit more than the line height in the
+    // picture's shape (square until known)
     fun placeholders(block: TextBlock, width: Float): Pair<List<AnnotatedString.Range<Placeholder>>, List<Slot>> {
         val ranges = ArrayList<AnnotatedString.Range<Placeholder>>()
         val found = ArrayList<Slot>()
@@ -277,18 +276,12 @@ internal fun layoutBook(
                 val emPx = with(density) { (baseSp * block.scale * sp.fmt.sizeRel).sp.toPx() }
                 val natural = imageSizes[image.src]
                 val aspect = if (natural != null && natural.height > 0) natural.width.toFloat() / natural.height else 1f
-                var h = image.heightEm?.times(emPx)
-                var w = image.widthEm?.times(emPx)
-                when {
-                    h != null && w == null -> w = h * aspect
-                    w != null && h == null -> h = w / aspect
-                    h == null && w == null -> {
-                        h = 1.15f * emPx
-                        w = h * aspect
-                    }
-                }
-                val height = h!!.coerceIn(0.3f * emPx, 3f * emPx)
-                val wide = w!!.coerceIn(0.3f * emPx, width * 0.9f)
+                val askedHeight = image.heightEm?.times(emPx)
+                val askedWidth = image.widthEm?.times(emPx)
+                val tall = askedHeight ?: askedWidth?.div(aspect) ?: (1.15f * emPx)
+                val broad = askedWidth ?: (tall * aspect)
+                val height = tall.coerceIn(0.3f * emPx, 3f * emPx)
+                val wide = broad.coerceIn(0.3f * emPx, width * 0.9f)
                 ranges += AnnotatedString.Range(
                     Placeholder(with(density) { wide.toSp() }, with(density) { height.toSp() }, PlaceholderVerticalAlign.TextCenter),
                     i,
@@ -323,9 +316,8 @@ internal fun layoutBook(
         return result
     }
 
-    // Android lays justified text out without the letter-spacing, so a justified paragraph that has some is justified here:
-    // laid out ragged with its spacing, then what is left of each line is shared among the spaces of that line. A line with
-    // few spaces, and so a wide gap to fill, is left as it is
+    // Android drops letter-spacing under its own justification, so justify here: lay the paragraph out ragged
+    // with its spacing, then share each line's leftover space among its spaces (lines with few spaces stay as they are)
     fun measure(block: TextBlock, text: TextStyle, width: Float, style: BookStyle): TextLayoutResult {
         val plain = measureOnce(block, text, width, style)
         if (text.textAlign != TextAlign.Justify || !style.bookStyles || block.spans.none { it.fmt.spacing != 0f }) return plain
@@ -348,7 +340,7 @@ internal fun layoutBook(
         return if (wider.isEmpty()) first else measureOnce(block, ragged, width, style, wider)
     }
 
-    // the pictures that stand in the lines of a piece of text, where the layout has made room for them
+    // inline pictures of a piece of text, where the layout made room for them
     fun inlinePieces(piece: TextPiece): List<ImagePiece> {
         val found = slots[piece.layout] ?: return emptyList()
         val rects = piece.layout.placeholderRects
@@ -373,12 +365,12 @@ internal fun layoutBook(
             block.box.beforeEm?.let { before = it * em }
             block.box.afterEm?.let { after = it * em }
         }
-        // the rest of a paragraph that went on under a picture follows on from the lines above
+        // the rest of a paragraph below a picture follows on from the lines above
         if (block.continued) before = 0f
         return before to after
     }
 
-    // a picture's size on the page: its own, or what the book asks for, kept within a column
+    // a picture's size on the page: its own or what the book asks, kept within a column
     fun pictureSize(block: ImageBlock): Pair<Float, Float> {
         val natural = block.natural ?: imageSizes[block.src]
         var w: Float
@@ -387,8 +379,7 @@ internal fun layoutBook(
             w = natural.width * dp
             h = natural.height * dp
         } else {
-            // Not measured (yet): a plausible frame, so the page is laid out and can be fixed up when the
-            // size is known.
+            // not measured yet: use a plausible frame, fixed once the size is known
             w = colW
             h = colW * 0.75f
         }
@@ -404,7 +395,7 @@ internal fun layoutBook(
         return (w * scale) to (h * scale)
     }
 
-    // a table: the columns share the width by how wide their text wants to be, every cell is one block of text
+    // a table: columns share the width by how wide their text wants to be; every cell is one block of text
     fun table(t: TableBlock): TableLaid {
         val padX = 0.6f * em
         val padY = 0.35f * em
@@ -428,7 +419,7 @@ internal fun layoutBook(
                         skipCache = true,
                     ).size.width
                     wanted[c] = max(wanted[c], natural + 2 * padX)
-                    val word = b.text.split(Regex("\\s+")).maxByOrNull { it.length }.orEmpty()
+                    val word = b.text.split(WHITESPACE).maxByOrNull { it.length }.orEmpty()
                     if (word.isNotEmpty()) {
                         val w = measurer.measure(AnnotatedString(word), b.textStyle(plain, baseSp), constraints = Constraints()).size.width
                         least[c] = max(least[c], w * 1.1f + 2 * padX)
@@ -444,7 +435,7 @@ internal fun layoutBook(
             when {
                 total <= colW && total >= colW * 0.5f -> colW * wanted[it] / total
                 total <= colW -> wanted[it]
-                // too wide: every column keeps its longest word, the rest of the width goes to the columns that want more
+                // too wide: each column keeps its longest word, the rest goes to the columns that want more
                 leastSum >= colW -> colW * least[it] / leastSum
                 else -> least[it] + (colW - leastSum) * (wanted[it] - least[it]) / (total - leastSum)
             }
@@ -468,9 +459,9 @@ internal fun layoutBook(
         return TableLaid(rows, widths.sum(), padX, padY)
     }
 
-    // A picture the book floats to one side, with the text after it that flows round it. The lines that begin beside the
-    // picture are laid out narrower; if the paragraph goes on below it, the rest becomes a block of its own at the full width.
-    // Null when it is better as a picture on its own: its size is not known yet, it is wide, or no text follows
+    // a picture the book floats to a side, with the text after it flowing round: lines beside the picture are
+    // laid out narrower, and if the paragraph goes on below, the rest becomes its own block at full width.
+    // Null when it's better on its own: size unknown, too wide, or no text follows
     val blocks = ArrayList(model.blocks)
 
     fun floating(i: Int): Pair<Laid, Int>? {
@@ -645,7 +636,7 @@ internal fun layoutBook(
                 current += inlinePieces(piece)
             }
             y = at + group.height
-            // the rest of a paragraph that went on below the picture follows straight on, with no gap between paragraphs
+            // the rest of a paragraph below the picture follows straight on, with no paragraph gap
             val goesOn = (laid.getOrNull(index + 1)?.block as? TextBlock)?.continued == true
             previousAfter = if (goesOn) 0f else item.after
             continue
@@ -740,3 +731,5 @@ private fun Piece.moved(dx: Float, dy: Float): Piece = when (this) {
 }
 
 private const val DEFAULT_PARAGRAPH_GAP = 0.6f
+
+private val WHITESPACE = Regex("\\s+")

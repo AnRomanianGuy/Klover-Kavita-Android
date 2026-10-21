@@ -44,7 +44,7 @@ fun htmlToSpeechText(html: String): String {
     }
     text = text.replace("&nbsp;", " ").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"")
         .replace("&apos;", "'").replace("&amp;", "&")
-    return text.lines().map { it.replace(Regex("[ \\t\\u00A0]+"), " ").trim() }.filter { it.isNotEmpty() }.joinToString("\n")
+    return text.lines().map { it.replace(SPACE_RUNS, " ").trim() }.filter { it.isNotEmpty() }.joinToString("\n")
 }
 
 data class SpeechChunk(val text: String, val start: Int)
@@ -613,3 +613,5 @@ fun rememberReadAloud(): ReadAloud {
     DisposableEffect(engine) { onDispose { engine.shutdown() } }
     return engine
 }
+
+private val SPACE_RUNS = Regex("[ \\t\\u00A0]+")

@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -41,14 +42,14 @@ private val RainbowBands = listOf(
 )
 private val BuntingColors = listOf(Clover, Color.White, Orange, CloverLight)
 
-// the colours of the border of a profile on St. Patrick's Day: green with a little gold
+// profile border colours for St. Patrick's Day: green with a bit of gold
 internal val PatrickRing = listOf(Clover, Coin, Clover, CloverLight, Clover)
 
-// What St. Patrick's Day puts on the screen. Drawn over the app and never in the way of a touch: green, white and orange
-// bunting along the top (kept in the band of the status bar and hung around a camera hole), clovers and coins under it,
-// and at the bottom corners a pot of gold, a leprechaun's hat and clovers. With a book open on two pages this goes on the
-// right one, and a wide window gets a rainbow ending in the bottom right corner. [startX] is where that page starts;
-// [perched] says the things sit on the floating bar instead of the corners
+// St. Patrick's Day decor, drawn over the app and never in the way of a touch: green, white and orange bunting
+// along the top (inside the status bar band, hung around a camera hole) with clovers and coins under it, and a pot
+// of gold, a leprechaun's hat and clovers in the bottom corners. On an open book it goes on the right page; wide
+// windows also get a rainbow ending in the bottom right corner. [startX] is where that page starts, [perched]
+// puts things on the floating bar
 @Composable
 internal fun PatrickDecor(bottomInset: Dp, startX: Dp, perched: Boolean, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
@@ -77,14 +78,14 @@ internal fun PatrickDecor(bottomInset: Dp, startX: Dp, perched: Boolean, modifie
             for ((i, spot) in spots.withIndex()) {
                 val r = (if (i % 2 == 0) 7.5f else 5.5f) * dp * scale
                 val at = Offset(x0 + room * spot.first, ry * spot.second + r * 0.6f * (1f - t))
-                if (cutouts.hit(androidx.compose.ui.geometry.Rect(at.x - r * 2.2f, at.y - r * 2.2f, at.x + r * 2.2f, at.y + r * 2.2f), 0f)) continue
+                if (cutouts.hit(Rect(at.x - r * 2.2f, at.y - r * 2.2f, at.x + r * 2.2f, at.y + r * 2.2f), 0f)) continue
                 drawPatrickSkyThing(at, r, i, t)
             }
 
             val floor = size.height - bottomInset.toPx()
             if (!perched) drawPatrickFoot(x0, size.width, floor, dp, wide, t)
             if (wide) {
-                // a rainbow ending in the bottom right corner, a cloud at its foot and a pot of gold under it
+                // rainbow ending bottom right, a cloud at its foot and a pot of gold under it
                 val lift = 1f - t
                 val radius = 118 * dp
                 val centre = Offset(size.width - radius - 16 * dp, size.height + 4 * dp + radius * 0.6f * lift)
@@ -96,8 +97,7 @@ internal fun PatrickDecor(bottomInset: Dp, startX: Dp, perched: Boolean, modifie
     }
 }
 
-// the left page of an open book: bunting across the top, a rainbow with its clouds in the middle of the page, the
-// pot of gold, the hat and the clovers at the foot
+// left page of an open book: bunting on top, a rainbow with clouds mid-page, pot of gold, hat and clovers at the foot
 @Composable
 internal fun PatrickPageDecor(modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
@@ -111,7 +111,7 @@ internal fun PatrickPageDecor(modifier: Modifier) {
         val w = size.width
         val h = size.height
         drawBunting(0f, w, 56 * dp, dp, colors.wire, cutouts, t)
-        // small, and in the free space under the profile card, clear of the rows of the menu below it
+        // small, in the free space under the profile card, clear of the menu rows
         val radius = minOf(w * 0.22f, 84 * dp, h * 0.1f)
         val centre = Offset(w * 0.5f, h * 0.33f + 14 * dp * (1f - t))
         drawRainbow(centre, radius, radius * 0.075f, 0.92f * t)
@@ -120,7 +120,7 @@ internal fun PatrickPageDecor(modifier: Modifier) {
         val sky = listOf(0.12f to 0.26f, 0.88f to 0.28f, 0.17f to 0.33f, 0.83f to 0.2f)
         for ((i, spot) in sky.withIndex()) {
             val at = Offset(w * spot.first, h * spot.second + 12 * dp * (1f - t))
-            if (cutouts.hit(androidx.compose.ui.geometry.Rect(at.x - 20 * dp, at.y - 20 * dp, at.x + 20 * dp, at.y + 20 * dp), 0f)) continue
+            if (cutouts.hit(Rect(at.x - 20 * dp, at.y - 20 * dp, at.x + 20 * dp, at.y + 20 * dp), 0f)) continue
             drawPatrickSkyThing(at, (if (i % 2 == 0) 9f else 7f) * dp, i, t)
         }
         drawPatrickFoot(0f, w, h, dp, wide = false, t = t)
@@ -129,11 +129,14 @@ internal fun PatrickPageDecor(modifier: Modifier) {
 
 private fun cloudColor(dark: Boolean) = if (dark) Color.White.copy(alpha = 0.92f) else Color(0xFFBBD3EA)
 
-// things standing on [floor] at both ends of the span from [x0] to [x1]
+// things on [floor] at both ends of [x0]..[x1]
 private fun DrawScope.drawPatrickFoot(x0: Float, x1: Float, floor: Float, dp: Float, wide: Boolean, t: Float) {
     val lift = 1f - t
     fun pot(x: Float, width: Float) = drawPotOfGold(Offset(x, floor - width * 0.85f * 0.32f + width * 0.85f * lift), width, t)
-    fun hat(x: Float, width: Float, tilt: Float) = drawLeprechaunHat(Offset(x, floor - width * 0.95f * 0.35f + width * 0.95f * lift), width, t, tilt)
+    fun hat(x: Float, width: Float, tilt: Float) {
+        val h = width * 0.95f
+        drawLeprechaunHat(Offset(x, floor - h * 0.35f + h * lift), width, t, tilt)
+    }
     fun clover(x: Float, size: Float, leaves: Int, tilt: Float = 0f) =
         drawShamrock(Offset(x, floor - size * 0.5f + size * 1.2f * lift), size, Clover, t, leaves, tilt)
     pot(x0 + 54 * dp, 52 * dp)
@@ -149,7 +152,7 @@ private fun DrawScope.drawPatrickFoot(x0: Float, x1: Float, floor: Float, dp: Fl
     }
 }
 
-// a clover, a gold coin or a four leaf clover, in the sky under the bunting
+// clover, coin or four-leaf clover under the bunting
 private fun DrawScope.drawPatrickSkyThing(at: Offset, r: Float, index: Int, t: Float) {
     when (index % 3) {
         0 -> drawShamrock(at, r * 2.4f, CloverLight, t, 3, (index * 17 % 40 - 20).toFloat())
@@ -159,7 +162,7 @@ private fun DrawScope.drawPatrickSkyThing(at: Offset, r: Float, index: Int, t: F
 }
 
 // pennants hung in swags along the top, in runs that end with a hook beside a camera hole
-private fun DrawScope.drawBunting(x0: Float, x1: Float, ry: Float, unit: Float, wire: Color, cutouts: List<androidx.compose.ui.geometry.Rect>, t: Float) {
+private fun DrawScope.drawBunting(x0: Float, x1: Float, ry: Float, unit: Float, wire: Color, cutouts: List<Rect>, t: Float) {
     val sag = ry * 0.3f
     val y = 2 * unit
     val runs = freeRuns(cutouts, x0, x1, ry, unit)
@@ -200,7 +203,7 @@ private fun DrawScope.drawBunting(x0: Float, x1: Float, ry: Float, unit: Float, 
     }
 }
 
-// a clover of [leaves] heart shaped leaves meeting in the middle, with a curved stem; [size] is about its full width
+// a clover with [leaves] heart-shaped leaves and a curved stem; [size] is about its full width
 internal fun DrawScope.drawShamrock(center: Offset, size: Float, color: Color, alpha: Float = 1f, leaves: Int = 3, tilt: Float = 0f) {
     val r = size * 0.4f
     val c = color.copy(alpha = color.alpha * alpha)
@@ -217,7 +220,11 @@ internal fun DrawScope.drawShamrock(center: Offset, size: Float, color: Color, a
             rotate(first + step * i, center) {
                 val leaf = Path().apply {
                     moveTo(center.x, center.y)
-                    cubicTo(center.x - 1.1f * r, center.y - 0.55f * r, center.x - 0.75f * r, center.y - 1.55f * r, center.x, center.y - 0.95f * r)
+                    cubicTo(
+                        center.x - 1.1f * r, center.y - 0.55f * r,
+                        center.x - 0.75f * r, center.y - 1.55f * r,
+                        center.x, center.y - 0.95f * r,
+                    )
                     cubicTo(center.x + 0.75f * r, center.y - 1.55f * r, center.x + 1.1f * r, center.y - 0.55f * r, center.x, center.y)
                     close()
                 }
@@ -236,7 +243,7 @@ internal fun DrawScope.drawCoin(center: Offset, r: Float, alpha: Float = 1f) {
     drawOval(Color.White.copy(alpha = 0.55f * alpha), Offset(center.x - r * 0.55f, center.y - r * 0.62f), Size(r * 0.42f, r * 0.24f))
 }
 
-// a rainbow standing on [center]: six bands, the outer one [outer] from the middle, each [band] thick
+// a rainbow standing on [center]: six bands, outer radius [outer], each [band] thick
 private fun DrawScope.drawRainbow(center: Offset, outer: Float, band: Float, alpha: Float) {
     for ((i, color) in RainbowBands.withIndex()) {
         val radius = outer - band * (i + 0.5f)
@@ -258,7 +265,12 @@ private fun DrawScope.drawCloud(center: Offset, width: Float, color: Color, alph
     drawCircle(c, width * 0.2f, Offset(center.x - width * 0.26f, center.y - width * 0.02f))
     drawCircle(c, width * 0.26f, Offset(center.x + width * 0.02f, center.y - width * 0.12f))
     drawCircle(c, width * 0.19f, Offset(center.x + width * 0.3f, center.y))
-    drawRoundRect(c, Offset(center.x - width * 0.46f, center.y - width * 0.02f), Size(width * 0.96f, width * 0.2f), CornerRadius(width * 0.1f))
+    drawRoundRect(
+        c,
+        Offset(center.x - width * 0.46f, center.y - width * 0.02f),
+        Size(width * 0.96f, width * 0.2f),
+        CornerRadius(width * 0.1f),
+    )
 }
 
 // a black iron pot running over with gold; [width] is its full width
@@ -269,7 +281,12 @@ internal fun DrawScope.drawPotOfGold(center: Offset, width: Float, alpha: Float 
     val rimRy = h * 0.09f
     val bottom = center.y + h * 0.5f
     for (side in listOf(-1f, 1f)) {
-        drawRoundRect(Iron.copy(alpha = alpha), Offset(center.x + side * width * 0.28f - width * 0.06f, bottom - h * 0.06f), Size(width * 0.12f, h * 0.1f), CornerRadius(width * 0.03f))
+        drawRoundRect(
+            Iron.copy(alpha = alpha),
+            Offset(center.x + side * width * 0.28f - width * 0.06f, bottom - h * 0.06f),
+            Size(width * 0.12f, h * 0.1f),
+            CornerRadius(width * 0.03f),
+        )
     }
     drawOval(Color(0xFF1E2128).copy(alpha = alpha), Offset(center.x - rimRx, rimY - rimRy), Size(rimRx * 2, rimRy * 2))
     for (i in -3..3) {
@@ -310,11 +327,17 @@ internal fun DrawScope.drawLeprechaunHat(center: Offset, width: Float, alpha: Fl
         val bandTop = brimY - h * 0.2f
         drawRect(Color(0xFF111A14).copy(alpha = alpha), Offset(left, bandTop), Size(crown.width, h * 0.16f))
         val buckle = Size(width * 0.17f, h * 0.2f)
-        drawRoundRect(Coin.copy(alpha = alpha), Offset(center.x - buckle.width / 2, bandTop - h * 0.02f), buckle, CornerRadius(width * 0.02f), style = Stroke(width * 0.035f))
+        drawRoundRect(
+            Coin.copy(alpha = alpha),
+            Offset(center.x - buckle.width / 2, bandTop - h * 0.02f),
+            buckle,
+            CornerRadius(width * 0.02f),
+            style = Stroke(width * 0.035f),
+        )
     }
 }
 
-// grass, snow's counterpart, along the top edge of the floating bar: green lumps with the things of the day standing on it
+// grass lumps on the floating bar's top edge with the day's things standing on them (snow's counterpart)
 internal fun DrawScope.drawPatrickPerch() {
     val dp = density
     drawMound(60 * dp, 2 * dp, 76 * dp, Color(0xFF86E09A), Color(0xFF2FA35B))

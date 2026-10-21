@@ -3,8 +3,8 @@ package com.romanianguy.klover.data.events
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
-// [group] is what a profile's choice belongs to: Christmas and Christmas with the New Year are one season, so a profile
-// that took the Christmas border keeps it when the New Year joins in
+// [group] is what a profile's choice belongs to: Christmas and Christmas with the New Year are one season, so a
+// profile's Christmas border carries on when the New Year joins in
 enum class SeasonalEvent(val key: String, val group: String = key) {
     Halloween("halloween"),
     StPatricks("st-patricks"),
@@ -31,9 +31,8 @@ object SeasonalEvents {
         else -> LEAD_DAYS
     }
 
-    // Christmas and the New Year are too close for two windows of their own, so they share one stretch of three parts:
-    // Christmas for the two weeks before the day, then Christmas with the New Year from the day after Christmas, until
-    // a week after New Year's Day
+    // Christmas and the New Year are too close for separate windows, so they share one stretch: Christmas for the two
+    // weeks before the day, then Christmas with the New Year from Dec 26 until a week after New Year's Day
     fun peak(event: SeasonalEvent, year: Int): LocalDate = when (event) {
         SeasonalEvent.Halloween -> LocalDate.of(year, 10, 31)
         SeasonalEvent.StPatricks -> LocalDate.of(year, 3, 17)

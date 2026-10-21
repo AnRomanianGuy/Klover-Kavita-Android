@@ -361,7 +361,8 @@ private fun StreakPill(
     val ringColor = colors.primary
     val sparkColors = listOf(colors.primary, colors.tertiary, colors.secondary)
     val description = if (streak.atRisk) {
-        pluralStringResource(R.plurals.reader_streak_keep_description, streak.secondsToKeep.toInt(), streak.days, streak.secondsToKeep.toInt())
+        val seconds = streak.secondsToKeep.toInt()
+        pluralStringResource(R.plurals.reader_streak_keep_description, seconds, streak.days, seconds)
     } else {
         stringResource(R.string.reader_streak, streak.days)
     }

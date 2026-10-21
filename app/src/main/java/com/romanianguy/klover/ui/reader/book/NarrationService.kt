@@ -209,7 +209,12 @@ class NarrationService : Service() {
                 .apply { acquire(WAKE_LOCK_MS) }
         }
         if (!noisyRegistered) {
-            ContextCompat.registerReceiver(this, noisy, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), ContextCompat.RECEIVER_NOT_EXPORTED)
+            ContextCompat.registerReceiver(
+                this,
+                noisy,
+                IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY),
+                ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
             noisyRegistered = true
         }
     }

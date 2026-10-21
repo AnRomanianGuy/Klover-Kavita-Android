@@ -218,21 +218,37 @@ private fun SpreadHalves(
             val leftWidth = with(density) { hinge.left.toDp() }
             val gap = with(density) { hinge.width.toDp() }
             Box(Modifier.width(leftWidth).fillMaxHeight().then(leftFx)) {
-                if (left != null) CompositionLocalProvider(LocalPageZoom provides leftZoom) { source.Page(left, Alignment.CenterEnd, Modifier.fillMaxSize()) }
+                if (left != null) {
+                    CompositionLocalProvider(LocalPageZoom provides leftZoom) {
+                        source.Page(left, Alignment.CenterEnd, Modifier.fillMaxSize())
+                    }
+                }
                 if (left != null && shade != null) PageShade(shade)
             }
             Spacer(Modifier.width(gap))
             Box(Modifier.weight(1f).fillMaxHeight().then(rightFx)) {
-                if (right != null) CompositionLocalProvider(LocalPageZoom provides rightZoom) { source.Page(right, Alignment.CenterStart, Modifier.fillMaxSize()) }
+                if (right != null) {
+                    CompositionLocalProvider(LocalPageZoom provides rightZoom) {
+                        source.Page(right, Alignment.CenterStart, Modifier.fillMaxSize())
+                    }
+                }
                 if (right != null && shade != null) PageShade(shade)
             }
         } else {
             Box(Modifier.weight(1f).fillMaxHeight().then(leftFx)) {
-                if (left != null) CompositionLocalProvider(LocalPageZoom provides leftZoom) { source.Page(left, Alignment.CenterEnd, Modifier.fillMaxSize()) }
+                if (left != null) {
+                    CompositionLocalProvider(LocalPageZoom provides leftZoom) {
+                        source.Page(left, Alignment.CenterEnd, Modifier.fillMaxSize())
+                    }
+                }
                 if (left != null && shade != null) PageShade(shade)
             }
             Box(Modifier.weight(1f).fillMaxHeight().then(rightFx)) {
-                if (right != null) CompositionLocalProvider(LocalPageZoom provides rightZoom) { source.Page(right, Alignment.CenterStart, Modifier.fillMaxSize()) }
+                if (right != null) {
+                    CompositionLocalProvider(LocalPageZoom provides rightZoom) {
+                        source.Page(right, Alignment.CenterStart, Modifier.fillMaxSize())
+                    }
+                }
                 if (right != null && shade != null) PageShade(shade)
             }
         }

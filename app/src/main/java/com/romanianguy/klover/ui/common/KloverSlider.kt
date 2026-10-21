@@ -8,8 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 
-// A slider that shows the value it is given, as the plain Slider(value, ...) did before Material replaced it with the one
-// that keeps its own state
+// like the old Slider(value, ...), before Material replaced it with a stateful one
 @Composable
 fun KloverSlider(
     value: Float,

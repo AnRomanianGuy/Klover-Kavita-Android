@@ -19,13 +19,12 @@ import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.resume
 
-// the links Kavita wrote (book-resources?file=..., sometimes scheme-less or relative); a downloaded book answers from
-// disk,
-// otherwise the app's own client fetches them
+// the links Kavita wrote (book-resources?file=..., sometimes without a scheme or relative); a downloaded book
+// answers from disk, otherwise the app's own client fetches them
 internal class BookImages(
     serverUrl: String,
     private val client: OkHttpClient,
-    // where the fonts a book brings are kept, so they are not fetched again
+    // where a book's fonts are kept, so they're fetched once
     private val cacheDir: File? = null,
     private val local: (rawQuery: String?) -> LocalResource?,
 ) {
@@ -42,8 +41,8 @@ internal class BookImages(
         return localFile(url)?.file ?: url.toString()
     }
 
-    // The file of a font the book brings along, fetched once and kept; null if it cannot be had or is not a font Android can
-    // read. A book that sends something large as a font is not trusted
+    // the file of a font the book brings, fetched once and kept; null if it can't be had or Android can't read it.
+    // Fonts over 8 MB are refused
     suspend fun fontFile(src: String): File? {
         val url = resolve(src) ?: return null
         val file = localFile(url)?.file ?: fetched(url)
@@ -90,7 +89,7 @@ internal class BookImages(
         }
     }
 
-    // a file that is not a font would only fail later, when the text is laid out
+    // check now; a bad font would only fail later, during layout
     private fun validFont(file: File): Boolean = try {
         android.graphics.fonts.Font.Builder(file).build()
         true

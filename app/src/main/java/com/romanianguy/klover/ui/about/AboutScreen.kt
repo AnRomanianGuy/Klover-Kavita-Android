@@ -87,10 +87,11 @@ fun AboutTab(viewModel: AboutViewModel = koinViewModel()) {
 
     val metrics = resources.displayMetrics
     val screen = "${(metrics.widthPixels / metrics.density).toInt()} x ${(metrics.heightPixels / metrics.density).toInt()} dp"
+    val reported = ui.serverVersion
     val serverVersion = when {
-        ui.serverVersion == null -> "..."
-        ui.serverVersion!!.isBlank() -> unknown
-        else -> ui.serverVersion!!
+        reported == null -> "..."
+        reported.isBlank() -> unknown
+        else -> reported
     }
 
     Column(
@@ -214,7 +215,7 @@ private fun UpdatesCard(viewModel: AboutViewModel, ui: AboutUi) {
         val status = when {
             ui.checking -> stringResource(R.string.about_update_checking)
             ui.checkResult is CheckResult.Failed -> stringResource(R.string.about_update_failed)
-            found != null -> stringResource(R.string.update_available, found!!.version)
+            found != null -> stringResource(R.string.update_available, found?.version.orEmpty())
             ui.checkResult is CheckResult.UpToDate -> stringResource(R.string.about_update_current)
             !enabled -> stringResource(R.string.about_update_off)
             else -> stringResource(R.string.about_update_idle)

@@ -59,12 +59,12 @@ private fun fromNumbers(names: List<String>): List<InnerChapter>? {
     // Most pages must say a chapter, or the matches are a coincidence (a "c" in a name).
     if (numbers.count { it != null } < names.size * 0.8) return null
     // Pages that say nothing (a cover first, say) belong to the chapter they sit next to.
-    val labelled = ArrayList<String?>(numbers)
-    var carry: String? = null
-    for (i in labelled.indices) if (labelled[i] != null) carry = labelled[i] else labelled[i] = carry
-    val firstKnown = labelled.firstOrNull { it != null } ?: return null
-    for (i in labelled.indices) if (labelled[i] == null) labelled[i] = firstKnown
-    val keys = labelled.map { it!! }
+    val firstKnown = numbers.firstOrNull { it != null } ?: return null
+    var carry = firstKnown
+    val keys = numbers.map { number ->
+        if (number != null) carry = number
+        carry
+    }
     val severalVolumes = keys.map { it.substringBefore('|') }.filter { it.isNotEmpty() }.distinct().size > 1
     return build(keys) { key ->
         val volume = key.substringBefore('|')

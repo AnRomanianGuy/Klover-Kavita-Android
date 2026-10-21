@@ -46,11 +46,10 @@ private val Stem = Color(0xFF5B8A32)
 private val StemDark = Color(0xFF3F6420)
 private val Glow = Color(0xFFFFE08A)
 
-// what the event puts on the screen, drawn over the app and never in the way of a touch: webs and a spider in the top
-// corners (kept in the band of the status bar, clear of the top bar), bats, pumpkins on the bottom corners and one leaning
-// into the bottom right corner. With a book open on two pages this goes on the right one, the screen, and there is more of
-// it on a wide window. [startX] is where that page starts; [perched] says the pumpkins sit on the floating bar instead of
-// the corners
+// Halloween decor, drawn over the app and never in the way of a touch: webs and a spider in the top corners (inside
+// the status bar band), bats, pumpkins in the bottom corners and a big one leaning into the bottom right. On an open
+// book it goes on the right page; wide windows get more. [startX] is where that page starts, [perched] puts the
+// pumpkins on the floating bar
 @Composable
 fun SeasonalDecor(bottomInset: Dp, modifier: Modifier = Modifier, startX: Dp = 0.dp, perched: Boolean = false) {
     val event = LocalActiveEvent.current ?: return
@@ -62,8 +61,7 @@ fun SeasonalDecor(bottomInset: Dp, modifier: Modifier = Modifier, startX: Dp = 0
     }
 }
 
-// the left page of an open book is decorated too. It is drawn behind that page's controls, so every button, row and card
-// on the page stays on top of it
+// the left page of an open book gets decor too, drawn behind its controls so buttons, rows and cards stay on top
 @Composable
 fun SeasonalPageDecor(modifier: Modifier = Modifier) {
     val event = LocalActiveEvent.current ?: return
@@ -91,14 +89,20 @@ private fun HalloweenPageDecor(modifier: Modifier) {
             drawWeb(Offset(0f, 0f), 150 * dp, 120 * dp, 1f, strand)
             drawWeb(Offset(w, 0f), 118 * dp, 96 * dp, -1f, strand)
         }
-        // the spider hangs down the empty middle of the page, its thread running behind the profile card
+        // the spider hangs in the empty middle of the page, its thread behind the profile card
         val thread = (h * 0.22f).coerceAtMost(210 * dp) * overshoot(t)
         drawSpider(Offset(w * 0.74f, 0f), thread, dp, colors.spider, strand.copy(alpha = 0.7f * t))
         val bats = listOf(
             Triple(0.18f, 0.29f, 24f), Triple(0.34f, 0.36f, 17f), Triple(0.50f, 0.3f, 21f), Triple(0.62f, 0.41f, 15f),
         )
         for ((fx, fy, span) in bats) {
-            drawBat(Offset(w * fx, h * fy + 12 * dp * (1f - t)), span * dp, colors.bat.copy(alpha = t), tilt = (span.toInt() % 3 - 1) * 10f, flap = if (span > 20f) 1f else 0.6f)
+            drawBat(
+                Offset(w * fx, h * fy + 12 * dp * (1f - t)),
+                span * dp,
+                colors.bat.copy(alpha = t),
+                tilt = (span.toInt() % 3 - 1) * 10f,
+                flap = if (span > 20f) 1f else 0.6f,
+            )
         }
         // pumpkins at the foot of the page, the Continue button above them
         fun peek(x: Float, width: Float) {
@@ -114,7 +118,7 @@ private fun HalloweenPageDecor(modifier: Modifier) {
 
 private class HalloweenColors(val strand: Color, val spider: Color, val bat: Color) {
     companion object {
-        // the colours come from the app's own: the webs are its text colour, the spider and the bats lean on its accents
+        // colours follow the app's: webs use the text colour, spider and bats lean on the accents
         fun of(scheme: androidx.compose.material3.ColorScheme): HalloweenColors {
             val dark = scheme.surface.luminance() < 0.5f
             return HalloweenColors(
@@ -126,7 +130,7 @@ private class HalloweenColors(val strand: Color, val spider: Color, val bat: Col
     }
 }
 
-// arrives once when the screen opens and then stays as it is
+// arrives once when the screen opens, then stays
 @Composable
 internal fun rememberArrival(): Animatable<Float, androidx.compose.animation.core.AnimationVector1D> {
     val reduced = LocalAppSettings.current.reducedMotion()
@@ -144,7 +148,7 @@ private fun HalloweenDecor(bottomInset: Dp, startX: Dp, perched: Boolean, modifi
     val strand = colors.strand
     val spider = colors.spider
     val bat = colors.bat
-    // the top decorations stay inside the band of the status bar, so they never sit on the top bar's title or buttons
+    // top decor stays inside the status bar band, clear of the top bar's title and buttons
     val band = (WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 6.dp).coerceIn(34.dp, 64.dp)
     val arrive = rememberArrival()
     val cutouts = rememberCutouts()
@@ -155,7 +159,7 @@ private fun HalloweenDecor(bottomInset: Dp, startX: Dp, perched: Boolean, modifi
             val dp = density
             val x0 = startX.toPx()
             val room = size.width - x0
-            // a wide window, or the page of an open book, has room for more
+            // wide windows and open-book pages have room for more
             val wide = startX.value > 0f || room > 520 * dp
             val ry = band.toPx()
             val color = strand.copy(alpha = strand.alpha * t)
@@ -164,7 +168,7 @@ private fun HalloweenDecor(bottomInset: Dp, startX: Dp, perched: Boolean, modifi
                 drawWeb(Offset(size.width, 0f), (if (wide) 120 else 84) * dp, ry, -1f, color)
             }
 
-            // the spider lowers itself on its thread and swings a little past where it stops
+            // the spider lowers itself on its thread and swings a bit past where it stops
             val scale = (band.value / 54f).coerceIn(0.62f, 1f)
             val thread = ry * 0.3f * overshoot(t)
             val spiderX = x0 + (if (wide) 46 else 84) * dp
@@ -184,7 +188,7 @@ private fun HalloweenDecor(bottomInset: Dp, startX: Dp, perched: Boolean, modifi
                 drawBat(at, s, bat.copy(alpha = t), tilt = ((i % 3) - 1) * 10f, flap = if (i % 2 == 0) 1f else 0.6f)
             }
 
-            // pumpkins in the bottom corners, over what is there (on a phone they sit on the floating bar instead)
+            // pumpkins in the bottom corners, over what's there (on phones they sit on the floating bar)
             val floor = size.height - bottomInset.toPx()
             if (!perched) {
                 fun peek(x: Float, width: Float) {
@@ -202,7 +206,7 @@ private fun HalloweenDecor(bottomInset: Dp, startX: Dp, perched: Boolean, modifi
                 }
             }
             if (wide) {
-                // one big pumpkin leaning into the bottom right corner with half of it out of the screen
+                // one big pumpkin leaning into the bottom right corner, half off screen
                 val big = 96 * dp
                 drawPumpkin(
                     Offset(size.width - 2 * dp, size.height + 2 * dp + big * 0.5f * (1f - t)),
@@ -215,8 +219,7 @@ private fun HalloweenDecor(bottomInset: Dp, startX: Dp, perched: Boolean, modifi
     }
 }
 
-// pumpkins sitting on the top corners of the thing this is put on, such as the floating bar. Over it, or with [behind] set
-// peeking out from behind it
+// pumpkins on the top corners of the floating bar: over it, or peeking out from behind with [behind]
 @Composable
 fun Modifier.eventPerch(behind: Boolean = false): Modifier {
     val event = LocalActiveEvent.current ?: return this
@@ -245,15 +248,15 @@ fun Modifier.eventPerch(behind: Boolean = false): Modifier {
     }
 }
 
-// a little more than 1 on the way, then 1
+// overshoots 1 a little on the way, then settles at 1
 internal fun overshoot(t: Float): Float {
     val c = 1.9f
     val x = t - 1f
     return 1f + (c + 1f) * x * x * x + c * x * x
 }
 
-// a web in a corner, [rx] wide and [ry] tall: thick strands out from the corner, a thin thread winding round them that sags
-// between the strands, fading towards the outside, with a few drops of dew and loose threads
+// a web in a corner, [rx] wide and [ry] tall: thick strands out from the corner, a thin thread winding round them
+// and sagging between strands, fading outwards, with a few dew drops and loose threads
 private fun DrawScope.drawWeb(corner: Offset, rx: Float, ry: Float, dir: Float, color: Color) {
     val strands = 7
     val rings = 6
@@ -279,8 +282,13 @@ private fun DrawScope.drawWeb(corner: Offset, rx: Float, ry: Float, dir: Float, 
             val end = point(r, to)
             val start = point(r, from)
             path.quadraticTo(control.x, control.y, end.x, end.y)
-            // a drop hangs where the thread sags most, on some of the rings
-            if ((k + i) % 3 == 0 && k > 1) dew += Offset(0.25f * start.x + 0.5f * control.x + 0.25f * end.x, 0.25f * start.y + 0.5f * control.y + 0.25f * end.y)
+            // a dew drop where the thread sags most, on some rings
+            if ((k + i) % 3 == 0 && k > 1) {
+                dew += Offset(
+                    0.25f * start.x + 0.5f * control.x + 0.25f * end.x,
+                    0.25f * start.y + 0.5f * control.y + 0.25f * end.y,
+                )
+            }
         }
         drawPath(path, fade, style = capture)
     }
@@ -299,8 +307,8 @@ private fun DrawScope.drawWeb(corner: Offset, rx: Float, ry: Float, dir: Float, 
     }
 }
 
-// [unit] is what a dp is worth here, smaller on a short band. A friendly cartoon spider on its thread: a round purple body
-// with a highlight and a few spots, a big head with round eyes, and eight legs that arch up at the knee
+// a friendly cartoon spider on its thread: round purple body with a highlight and spots, big head with round eyes,
+// eight legs arching up at the knee. [unit] is what a dp is worth here (smaller on a short band)
 private fun DrawScope.drawSpider(top: Offset, thread: Float, unit: Float, body: Color, line: Color) {
     val light = lerp(body, Color.White, 0.42f)
     val dark = lerp(body, Color.Black, 0.45f)
@@ -308,7 +316,7 @@ private fun DrawScope.drawSpider(top: Offset, thread: Float, unit: Float, body: 
     val abdomen = Offset(top.x, top.y + thread + 11 * unit)
     val head = Offset(top.x, top.y + thread + 25 * unit)
 
-    // the legs sit behind the body: each side has four, the upper segment rising to a knee, the lower one coming down
+    // legs behind the body: four a side, upper segment rising to a knee, lower one coming down
     class Leg(val startX: Float, val startY: Float, val kneeX: Float, val kneeY: Float, val footX: Float, val footY: Float)
     val legs = listOf(
         Leg(3f, -5f, 13f, -20f, 25f, -9f),
@@ -335,7 +343,7 @@ private fun DrawScope.drawSpider(top: Offset, thread: Float, unit: Float, body: 
         }
     }
 
-    // the abdomen: round, shaded from the top left, with a shine and a few spots
+    // abdomen: round, shaded from top left, with a shine and spots
     val ar = Size(20f * unit, 23f * unit)
     val aTop = Offset(abdomen.x - ar.width / 2f, abdomen.y - ar.height / 2f)
     drawOval(
@@ -350,7 +358,7 @@ private fun DrawScope.drawSpider(top: Offset, thread: Float, unit: Float, body: 
     drawCircle(spot, 1.4f * unit, Offset(abdomen.x - 4.2f * unit, abdomen.y + 4.5f * unit))
     drawCircle(spot, 1.4f * unit, Offset(abdomen.x + 4.2f * unit, abdomen.y + 4.5f * unit))
 
-    // the head: big and round, with two round eyes that look down, and a small smile
+    // head: big and round, two eyes looking down, a small smile
     val hr = 8.6f * unit
     drawCircle(Brush.radialGradient(listOf(light, body, dark), Offset(head.x - 2.5f * unit, head.y - 3f * unit), 11f * unit), hr, head)
     drawCircle(dark.copy(alpha = 0.8f), hr, head, style = Stroke(0.9f * unit))
@@ -368,13 +376,16 @@ private fun DrawScope.drawSpider(top: Offset, thread: Float, unit: Float, body: 
     drawPath(smile, dark, style = Stroke(1.1f * unit, cap = StrokeCap.Round))
 }
 
-// a bat in flight: wings with three finger bones and a scalloped edge, shaded from the body outwards, a head with ears
-// and glowing eyes. [tilt] leans it, [flap] is how high the wings are held (1 up, less is more spread)
+// a bat in flight: wings with three finger bones and a scalloped edge, shaded from the body outwards, head with
+// ears and glowing eyes. [tilt] leans it, [flap] is how high the wings are held (1 up, less = more spread)
 private fun DrawScope.drawBat(center: Offset, span: Float, color: Color, tilt: Float = 0f, flap: Float = 1f) {
     val light = lerp(color, Color.White, 0.28f)
     val dark = lerp(color, Color.Black, 0.5f)
     rotate(tilt, center) {
-        fun p(dir: Float, x: Float, y: Float) = Offset(center.x + dir * x * span, center.y + y * span * flap.coerceAtLeast(0.4f).let { if (y < 0f) it else 0.7f + 0.3f * it })
+        fun p(dir: Float, x: Float, y: Float): Offset {
+            val lift = flap.coerceAtLeast(0.4f).let { if (y < 0f) it else 0.7f + 0.3f * it }
+            return Offset(center.x + dir * x * span, center.y + y * span * lift)
+        }
         for (dir in listOf(-1f, 1f)) {
             val shoulder = p(dir, 0.1f, -0.02f)
             val wrist = p(dir, 0.55f, -0.36f)
@@ -393,7 +404,14 @@ private fun DrawScope.drawBat(center: Offset, span: Float, color: Color, tilt: F
             wing.quadraticTo(p(dir, 0.46f, 0.14f).x, p(dir, 0.46f, 0.14f).y, tip4.x, tip4.y)
             wing.quadraticTo(p(dir, 0.2f, 0.1f).x, p(dir, 0.2f, 0.1f).y, back.x, back.y)
             wing.close()
-            drawPath(wing, Brush.linearGradient(listOf(dark, color, light), Offset(center.x, center.y), Offset(center.x + dir * span, center.y - 0.2f * span)))
+            drawPath(
+                wing,
+                Brush.linearGradient(
+                    listOf(dark, color, light),
+                    Offset(center.x, center.y),
+                    Offset(center.x + dir * span, center.y - 0.2f * span),
+                ),
+            )
             val bone = Stroke(width = (span * 0.035f).coerceAtLeast(0.8f), cap = StrokeCap.Round)
             for (tip in listOf(tip1, tip2, tip3, tip4)) {
                 val b = Path()
@@ -402,8 +420,16 @@ private fun DrawScope.drawBat(center: Offset, span: Float, color: Color, tilt: F
                 drawPath(b, dark.copy(alpha = 0.7f), style = bone)
             }
         }
-        drawOval(Brush.verticalGradient(listOf(light, dark), center.y - 0.2f * span, center.y + 0.26f * span), Offset(center.x - 0.1f * span, center.y - 0.16f * span), Size(0.2f * span, 0.42f * span))
-        drawCircle(Brush.radialGradient(listOf(light, color), Offset(center.x - 0.02f * span, center.y - 0.2f * span), 0.12f * span), 0.1f * span, Offset(center.x, center.y - 0.17f * span))
+        drawOval(
+            Brush.verticalGradient(listOf(light, dark), center.y - 0.2f * span, center.y + 0.26f * span),
+            Offset(center.x - 0.1f * span, center.y - 0.16f * span),
+            Size(0.2f * span, 0.42f * span),
+        )
+        drawCircle(
+            Brush.radialGradient(listOf(light, color), Offset(center.x - 0.02f * span, center.y - 0.2f * span), 0.12f * span),
+            0.1f * span,
+            Offset(center.x, center.y - 0.17f * span),
+        )
         for (side in listOf(-1f, 1f)) {
             val ear = Path()
             ear.moveTo(center.x + side * 0.02f * span, center.y - 0.24f * span)
@@ -411,13 +437,17 @@ private fun DrawScope.drawBat(center: Offset, span: Float, color: Color, tilt: F
             ear.lineTo(center.x + side * 0.12f * span, center.y - 0.2f * span)
             ear.close()
             drawPath(ear, color)
-            drawCircle(Color(0xFFE8F26B), (span * 0.018f).coerceAtLeast(0.7f), Offset(center.x + side * 0.04f * span, center.y - 0.18f * span))
+            drawCircle(
+                Color(0xFFE8F26B),
+                (span * 0.018f).coerceAtLeast(0.7f),
+                Offset(center.x + side * 0.04f * span, center.y - 0.18f * span),
+            )
         }
     }
 }
 
-// a lit jack-o'-lantern: a wide body of five ribs, each shaded round with a highlight and a darker edge, a curled stem with
-// a tendril and a leaf, and a face lit from inside by a candle. [width] is its full width, [alpha] fades it in
+// a lit jack-o'-lantern: wide body of five ribs shaded round, curled stem with a tendril and a leaf, face lit by a
+// candle. [width] is its full width, [alpha] fades it in
 internal fun DrawScope.drawPumpkin(center: Offset, width: Float, alpha: Float = 1f, tilt: Float = 0f) {
     if (tilt == 0f) drawUprightPumpkin(center, width, alpha) else rotate(tilt, center) { drawUprightPumpkin(center, width, alpha) }
 }
@@ -427,16 +457,20 @@ private fun DrawScope.drawUprightPumpkin(center: Offset, width: Float, alpha: Fl
     val top = center.y - h / 2f
     fun c(argb: Long, a: Float = 1f) = Color(argb).copy(alpha = (alpha * a).coerceIn(0f, 1f))
 
-    // the glow of the candle on its surroundings, and the shadow it sits in
+    // candle glow on the surroundings, and the shadow it sits in
     drawCircle(Brush.radialGradient(listOf(c(0xFFFFA43A, 0.2f), Color.Transparent), center, width * 0.66f), width * 0.66f, center)
     val shadowTop = Offset(center.x - width * 0.46f, center.y + h * 0.36f)
     drawOval(
-        Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.4f * alpha), Color.Transparent), Offset(center.x, shadowTop.y + h * 0.1f), width * 0.5f),
+        Brush.radialGradient(
+            listOf(Color.Black.copy(alpha = 0.4f * alpha), Color.Transparent),
+            Offset(center.x, shadowTop.y + h * 0.1f),
+            width * 0.5f,
+        ),
         shadowTop,
         Size(width * 0.92f, h * 0.22f),
     )
 
-    // the ribs, back to front: outer ones darkest, the one in the middle lightest; each is shaded round, light from above left
+    // ribs back to front: outer ones darkest, middle lightest, each shaded round, light from above left
     class Rib(val at: Float, val w: Float, val light: Long, val mid: Long, val dark: Long)
     val ribs = listOf(
         Rib(-0.34f, 0.36f, 0xFFE8841A, 0xFFC25A0B, 0xFF8F3E05),
@@ -455,7 +489,7 @@ private fun DrawScope.drawUprightPumpkin(center: Offset, width: Float, alpha: Fl
             maxOf(rw, h) * 0.78f,
         )
         drawOval(brush, Offset(left, top), Size(rw, h))
-        // the darker rim of the rib, and a thin light line inside it where the light catches
+        // darker rim of the rib with a thin light line inside where the light catches
         drawOval(c(0xFF8C3A05, 0.8f), Offset(left, top), Size(rw, h), style = Stroke(seam))
         drawOval(c(0xFFFFD28A, 0.22f), Offset(left + rw * 0.1f, top + h * 0.06f), Size(rw * 0.8f, h * 0.88f), style = Stroke(seam * 0.8f))
     }
@@ -465,7 +499,7 @@ private fun DrawScope.drawUprightPumpkin(center: Offset, width: Float, alpha: Fl
     // the dip around the stem
     drawOval(c(0xFF7A3304, 0.55f), Offset(center.x - width * 0.14f, top - h * 0.03f), Size(width * 0.28f, h * 0.13f))
 
-    // the stem: curved, shaded across, cut at the top; a tendril that curls and a leaf
+    // stem: curved, shaded across, cut at the top; a curling tendril and a leaf
     val stem = Path()
     stem.moveTo(center.x - width * 0.07f, top + h * 0.05f)
     stem.quadraticTo(center.x - width * 0.06f, top - h * 0.14f, center.x + width * 0.06f, top - h * 0.2f)
@@ -495,7 +529,13 @@ private fun DrawScope.drawUprightPumpkin(center: Offset, width: Float, alpha: Fl
     leaf.quadraticTo(center.x - width * 0.2f, top - h * 0.16f, center.x - width * 0.36f, top - h * 0.05f)
     leaf.quadraticTo(center.x - width * 0.22f, top + h * 0.1f, center.x - width * 0.06f, top + h * 0.0f)
     leaf.close()
-    drawPath(leaf, Brush.linearGradient(listOf(c(0xFF86AB45), c(0xFF3F6420)), Offset(center.x - width * 0.06f, top - h * 0.1f), Offset(center.x - width * 0.36f, top))
+    drawPath(
+        leaf,
+        Brush.linearGradient(
+            listOf(c(0xFF86AB45), c(0xFF3F6420)),
+            Offset(center.x - width * 0.06f, top - h * 0.1f),
+            Offset(center.x - width * 0.36f, top),
+        ),
     )
     val vein = Path()
     vein.moveTo(center.x - width * 0.07f, top - h * 0.0f)

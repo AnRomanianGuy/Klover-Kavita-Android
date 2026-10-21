@@ -129,7 +129,12 @@ val appModule = module {
     }
     single { ChapterLookup(get(named("public")), File(androidContext().cacheDir, "lookup")) }
     single {
-        UpdateChecker(get(named("public")), BuildConfig.UPDATE_URL, BuildConfig.VERSION_NAME, File(androidContext().filesDir, "update.json"))
+        UpdateChecker(
+            get(named("public")),
+            BuildConfig.UPDATE_URL,
+            BuildConfig.VERSION_NAME,
+            File(androidContext().filesDir, "update.json"),
+        )
     }
     single { PdfCache(get(), File(androidContext().cacheDir, "pdf")) }
     // Reading statistics, pace and the accuracy of the estimates are kept per Kavita account.

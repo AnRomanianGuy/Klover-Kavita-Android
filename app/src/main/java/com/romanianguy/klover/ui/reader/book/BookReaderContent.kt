@@ -158,15 +158,14 @@ internal fun BookReaderContent(
     var section by rememberSaveable(ready.chapterId) { mutableIntStateOf(ready.startPage.coerceIn(0, sections - 1)) }
     var screen by remember { mutableIntStateOf(0) }
     var screens by remember { mutableIntStateOf(1) }
-    // where the next document opens, as a fraction of its screens (1 = last, going back)
+    // where the next section opens, as a share of its screens (1 = last, going back)
     val resume = remember { ResumePoint() }
 
     var html by remember { mutableStateOf<Loadable<String>>(Loadable.Loading) }
-    // the section the html in `html` belongs to
+    // the section `html` belongs to
     var htmlSection by remember { mutableIntStateOf(-1) }
     var attempt by remember { mutableIntStateOf(0) }
-    // the text of sections already fetched: the ones next to the one being read are fetched ahead, so turning into one does
-    // not wait for the server
+    // sections already fetched; the neighbours are fetched ahead so a turn doesn't wait for the server
     val fetched = remember { HashMap<Int, String>() }
     LaunchedEffect(section, attempt) {
         val target = section
@@ -192,12 +191,12 @@ internal fun BookReaderContent(
 
     val controller = remember { BookPageController() }
     val readAloud = rememberReadAloud()
-    // the voice runs on its own, with the screen off too, so reading is its state, not the page's
+    // the voice runs on its own (screen off too), so reading is its state, not the page's
     val wantsPlay by readAloud::active
     val paused by readAloud::paused
     val sleepMinutes by readAloud::sleepMinutes // 0 off, -1 end of section
     val askNotifications = rememberNotificationAsker()
-    // section text as the page has it, so a spoken position maps to the screen
+    // section text as the page sees it, so a spoken position maps to a screen
     var sectionText by remember { mutableStateOf("") }
     var textReady by remember { mutableStateOf(false) }
     LaunchedEffect(prefs.ttsSpeed) { readAloud.setSpeed(prefs.ttsSpeed) }
@@ -214,7 +213,7 @@ internal fun BookReaderContent(
     LaunchedEffect(section) {
         sectionText = ""
         textReady = false
-        // the voice moved on to this section by itself and is already reading it; anything else starts the section over
+        // the voice already moved on to this section by itself; anything else starts the section over
         if (!(readAloud.active && readAloud.section == section)) {
             readAloud.reset(resume.fraction.takeIf { it < 0.95f } ?: 0f)
         }
@@ -281,47 +280,45 @@ internal fun BookReaderContent(
             bookStyles = prefs.bookStyles,
         )
     }
-    // parsing is slow on long sections, so off the main thread
+    // parsing long sections is slow, so do it off the main thread
     val model by produceState<BookModel?>(null, html) {
         value = null
         value = (html as? Loadable.Ready)?.let { withContext(Dispatchers.Default) { parseBookSection(it.value) } }
     }
 
-    // The document on the page, and the one coming in after a turn into the next or the previous section. The old pages stay
-    // until the new section is laid out, and then the two slide, as the screens within a section do, instead of the page
-    // going blank and the new one appearing
+    // what's on the page, and what's coming in after a turn to the next or previous section.
+    // The old pages stay until the new section is laid out, then they slide like screens inside a section
     var showing by remember { mutableStateOf<Arrival?>(null) }
     var arriving by remember { mutableStateOf<Arrival?>(null) }
     var arrivalKeys by remember { mutableIntStateOf(0) }
     var readyKey by remember { mutableIntStateOf(-1) }
     val slide = remember { Animatable(0f) }
-    // held like a book (two columns that turn as pages), a turn into another section is the page turning too: the last
-    // screen of one section and the first of the next are the two sides of the leaf
+    // held like a book, a turn into another section is a page turn too: the last screen of one section and
+    // the first of the next are the two sides of the leaf
     val bookTurn = layout.dual && tabletop == null && (layout.hinge != null || prefs.pageTurn == PageTurn.Flip)
     var turning by remember { mutableStateOf<Turn?>(null) }
-    // the leaf has been drawn once and the pages themselves step aside for it
+    // the leaf is on screen, so the pages can step aside
     var turnLive by remember { mutableStateOf(false) }
     val turn = remember { Animatable(0f) }
-    // a drag that went over into the next section: how far the old pages had been dragged (share of the width), and which
-    // way, so the slide goes on from there
+    // a drag that went over into the next section: how far the old pages were dragged (share of the width) and
+    // which way, so the slide carries on from there
     var heldBy by remember { mutableFloatStateOf(0f) }
     var heldDirection by remember { mutableIntStateOf(0) }
-    // and how fast it was going (widths a second)
+    // and how fast (widths a second)
     var heldSpeed by remember { mutableFloatStateOf(0f) }
     val crossing = remember { booleanArrayOf(false) }
     val still = LocalAppSettings.current.reducedMotion()
     val stillNow by rememberUpdatedState(still)
     val bookTurnNow by rememberUpdatedState(bookTurn)
-    // The sections next to the one on show, laid out and waiting (in the book posture), so the leaf can be pulled over the end
-    // of a section by a finger, and a tap turns it at once. edge is how far the leaf has been turned (0 to 1) when it is
-    // pulled or let go, edgeDirection which way (0 when there is none)
+    // neighbouring sections, laid out and waiting (book posture), so a finger can pull the leaf over the end of a
+    // section and a tap turns at once. edge is how far the leaf is turned (0 to 1), edgeDirection which way (0 = none)
     val standbys = remember { mutableStateListOf<Arrival>() }
     var edgeDirection by remember { mutableIntStateOf(0) }
     var edge by remember { mutableFloatStateOf(0f) }
     val edgeScope = rememberCoroutineScope()
     LaunchedEffect(model) {
         val parsed = model ?: return@LaunchedEffect
-        // the section the leaf has just turned to is already there, laid out
+        // the section the leaf just turned to is already showing
         if (showing?.section == htmlSection) return@LaunchedEffect
         val old = showing
         val step = if (old == null) 0 else htmlSection - old.section
@@ -343,18 +340,17 @@ internal fun BookReaderContent(
         if (bookTurn && from != null && to != null) {
             turning = Turn(from, to, coming.direction > 0)
             turn.snapTo(0f)
-            // The leaf and the pages under it are put together and drawn once, standing still, before it starts to turn, so
-            // that the first frames of the turn are not the slow ones (and the spring has not run on by the time they appear)
+            // draw the leaf and the pages under it once, standing still, so the first frames of the turn aren't the slow ones
             repeat(WARM_FRAMES) { withFrameNanos { } }
             turnLive = true
             turn.animateTo(1f, spring(dampingRatio = 1f, stiffness = 260f))
             turnLive = false
             turning = null
         } else {
-            // from where the pages were let go, if they were dragged
+            // carry on from where the pages were let go, if they were dragged
             val held = heldDirection == coming.direction
             slide.snapTo(if (held) heldBy else 0f)
-            // the new pages are drawn once, out of sight, before they move in
+            // draw the new pages once, out of sight, before they move in
             repeat(WARM_FRAMES) { withFrameNanos { } }
             slide.animateTo(1f, spring(dampingRatio = 1f, stiffness = 600f), initialVelocity = if (held) heldSpeed else 0f)
             heldSpeed = 0f
@@ -364,13 +360,13 @@ internal fun BookReaderContent(
         heldBy = 0f
         slide.snapTo(0f)
     }
-    // a section that does not report in is shown all the same
+    // show a section that never reports in anyway
     LaunchedEffect(incoming?.key) {
         val coming = incoming ?: return@LaunchedEffect
         delay(ARRIVAL_WAIT_MS)
         readyKey = coming.key
     }
-    // the load is slow: say so, over the old pages
+    // slow load: show a spinner over the old pages
     var slow by remember { mutableStateOf(false) }
     LaunchedEffect(html is Loadable.Loading) {
         slow = false
@@ -379,7 +375,7 @@ internal fun BookReaderContent(
             slow = true
         }
     }
-    // once a section is on the page, the ones either side of it are fetched, and only a few are kept
+    // fetch the sections either side of the one on the page, and keep only a few
     LaunchedEffect(showing?.section) {
         val at = showing?.section ?: return@LaunchedEffect
         for (n in listOf(at + 1, at - 1)) {
@@ -392,7 +388,7 @@ internal fun BookReaderContent(
             fetched.remove(far)
         }
     }
-    // at the last screen of a section the next one is made ready, at the first the one before it
+    // at the last screen get the next section ready, at the first the previous one
     LaunchedEffect(showing?.key, screen, screens, bookTurn, arriving?.key) {
         if (!bookTurn) {
             standbys.clear()
@@ -445,7 +441,7 @@ internal fun BookReaderContent(
         orientation = prefs.readerOrientation,
     )
 
-    // the leaf has turned over to the section waiting in [waiting]: it is the one on the page now, as if it had been opened
+    // the leaf turned over to the waiting section: it's the one on the page now
     fun promote(waiting: Arrival) {
         resume.fraction = waiting.start
         section = waiting.section
@@ -458,12 +454,13 @@ internal fun BookReaderContent(
         textReady = true
     }
 
-    // The leaf is let go [from] a turn of 0 to 1, going [speed] widths a second: it is turned on to the neighbouring section
-    // or put back
+    // the leaf was let go at [from] (0 to 1) going [speed] widths a second: finish the turn or put it back
     suspend fun finishEdge(direction: Int, from: Float, speed: Float, commit: Boolean) {
         val waiting = standbys.firstOrNull { it.direction == direction }
         if (commit && waiting != null) {
-            if (!stillNow) animate(from, 1f, initialVelocity = speed, animationSpec = spring(dampingRatio = 1f, stiffness = 260f)) { v, _ -> edge = v }
+            if (!stillNow) {
+                animate(from, 1f, initialVelocity = speed, animationSpec = spring(dampingRatio = 1f, stiffness = 260f)) { v, _ -> edge = v }
+            }
             if (direction > 0) viewModel.notePages(1)
             promote(waiting)
         } else if (!stillNow) {
@@ -473,7 +470,7 @@ internal fun BookReaderContent(
         edge = 0f
     }
 
-    // a tap, a key: the section that waits turns in at once, the leaf having been drawn once standing still first
+    // a tap or key: turn to the waiting section at once, after drawing the leaf once standing still
     fun turnToWaiting(direction: Int): Boolean {
         val waiting = standbys.firstOrNull { it.direction == direction } ?: return false
         if (!bookTurnNow || stillNow || edgeDirection != 0 || waiting.probe.layout == null || showing?.probe?.layout == null) return false
@@ -492,6 +489,8 @@ internal fun BookReaderContent(
     }
 
     fun turn(delta: Int) {
+        // don't interrupt a turn in progress
+        if (edgeDirection != 0 || arriving != null) return
         val target = screen + delta
         crossing[0] = false
         when {
@@ -519,7 +518,7 @@ internal fun BookReaderContent(
         }
     }
 
-    // what the voice needs to go on by itself, and the name in the media notification (not the book's in incognito)
+    // what the voice needs to carry on alone, and the media notification name (not the book's in incognito)
     val resources = LocalResources.current
     val aloudTitle = if (prefs.incognito) stringResource(R.string.read_aloud) else ready.info.seriesName.orEmpty()
     val aloudChapter = if (prefs.incognito) "" else ready.info.title?.takeIf { it.isNotBlank() } ?: ready.info.chapterTitle.orEmpty()
@@ -536,7 +535,7 @@ internal fun BookReaderContent(
             onAdvanced = { index -> viewModel.saveProgress(index) },
         )
     }
-    // the voice went on to another section while the page was not looking (screen off): the page catches up
+    // the voice moved to another section while the screen was off: catch the page up
     LaunchedEffect(readAloud.section) {
         val voice = readAloud.section
         if (readAloud.active && voice >= 0 && voice != section) openSection(voice, readAloud.progress)
@@ -560,7 +559,7 @@ internal fun BookReaderContent(
         )
     }
 
-    // rest of this section plus the later ones; unseen sections use the server's word count, offline the seen ones
+    // rest of this section plus later ones; unseen sections use the server's word count, offline the seen ones
     val words by viewModel.bookWords.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.loadBookWords() }
     val seen = remember { androidx.compose.runtime.mutableStateMapOf<Int, Int>() }
@@ -590,15 +589,9 @@ internal fun BookReaderContent(
     val insights: @Composable () -> Unit = {
         val aloud = if (wantsPlay && textReady && sectionText.isNotEmpty()) {
             val inSection = (sectionText.length - readAloud.position).coerceAtLeast(0)
-            val toBookEnd = prefs.ttsAutoNext && bookCharsLeft(inSection, section, sections, seen, words) != null
-            val chars = if (toBookEnd) bookCharsLeft(
-                inSection,
-                section,
-                sections,
-                seen,
-                words,
-            )!! else inSection.toFloat()
-            // the speed wavers, so re-estimate only every few seconds
+            val toBookEnd = if (prefs.ttsAutoNext) bookCharsLeft(inSection, section, sections, seen, words) else null
+            val chars = toBookEnd ?: inSection.toFloat()
+            // speech speed wavers, so only re-estimate every few seconds
             val target = chars / speaking.charsPerSecond(prefs.ttsSpeed)
             val now = SystemClock.elapsedRealtime()
             val seconds = if (now - aloudClock[0] >= ALOUD_REFRESH_MS) {
@@ -607,7 +600,7 @@ internal fun BookReaderContent(
             } else {
                 aloudSmoother.scaled(chars.coerceAtLeast(1f), target)
             }
-            ReadAloudLeft(seconds.toLong(), if (toBookEnd) LeftScope.Book else LeftScope.Section)
+            ReadAloudLeft(seconds.toLong(), if (toBookEnd != null) LeftScope.Book else LeftScope.Section)
         } else {
             null
         }
@@ -621,7 +614,7 @@ internal fun BookReaderContent(
         )
     }
 
-    // for pages that are on their way out: they answer nothing
+    // for pages on their way out: they answer nothing
     val quietListener = remember {
         object : BookPageListener {
             override fun onReady(index: Int, total: Int) = Unit
@@ -729,7 +722,7 @@ internal fun BookReaderContent(
                 onNext = { turn(+1) },
             ),
     ) {
-        // the cover for the media control, only in the open book's name (not in incognito)
+        // cover for the media control (not in incognito)
         NarrationCover(
             enabled = wantsPlay && !prefs.incognito,
             url = ready.info.seriesId.takeIf { it > 0 }?.let { urls.seriesCover(it) },
@@ -739,6 +732,7 @@ internal fun BookReaderContent(
         when (html) {
             is Loadable.Failed -> ErrorState(stringResource(R.string.error_generic), onRetry = { attempt++ })
             else -> {
+                val pageBox = if (tabletop != null) Modifier.fillMaxWidth().height(tabletop.pageHeight) else Modifier.fillMaxSize()
                 for (slot in listOfNotNull(showing) + standbys.toList() + listOfNotNull(arriving)) {
                     key(slot.key) {
                         val coming = slot === arriving
@@ -749,7 +743,7 @@ internal fun BookReaderContent(
                             model = slot.model,
                             style = style,
                             start = BookStart(slot.start),
-                            // the pages on their way out take no part: no turning, no counting of the screens
+                            // pages on their way out take no part
                             controller = if (leaving || parked) idleController else controller,
                             listener = when {
                                 leaving || parked -> quietListener
@@ -764,10 +758,10 @@ internal fun BookReaderContent(
                                 else -> listener
                             },
                             images = images,
-                            modifier = (if (tabletop != null) Modifier.fillMaxWidth().height(tabletop.pageHeight) else Modifier.fillMaxSize())
+                            modifier = pageBox
                                 .foldSettle(layout.hinge != null && layout.dual)
                                 .graphicsLayer {
-                                    // the pages let go in a drag stay where they were until the slide takes them on
+                                    // pages let go in a drag stay put until the slide takes over
                                     val progress = max(slide.value, heldBy)
                                     translationX = when {
                                         coming -> direction * windowWidthPx * (1f - progress)
@@ -775,10 +769,11 @@ internal fun BookReaderContent(
                                         arriving == null -> -heldDirection * windowWidthPx * heldBy
                                         else -> 0f
                                     }
-                                    // the new pages are not seen before they are laid out; while the leaf turns, it shows them
-                                    alpha = if (parked || turnLive || (edgeDirection != 0 && edge > 0f) || (coming && readyKey != slot.key)) 0f else 1f
+                                    // new pages stay hidden until laid out; the leaf shows them while it turns
+                                    val hidden = parked || turnLive || (edgeDirection != 0 && edge > 0f) || (coming && readyKey != slot.key)
+                                    alpha = if (hidden) 0f else 1f
                                 },
-                            // held like a book, the two columns turn as pages
+                            // held like a book, the columns turn as pages
                             fold = if (bookTurn) layout.hinge?.center?.x ?: (windowWidthPx / 2f) else null,
                             probe = slot.probe,
                             interactive = !parked,
@@ -786,7 +781,7 @@ internal fun BookReaderContent(
                     }
                 }
                 if (edgeDirection != 0) {
-                    // the leaf turning over the end of the section to the one that waits, pulled by a finger or let go
+                    // the leaf turning over the end of the section to the waiting one (pulled or let go)
                     val here = showing?.probe?.screen()
                     val there = standbys.firstOrNull { it.direction == edgeDirection }?.probe?.screen()
                     if (here != null && there != null) {
@@ -806,8 +801,8 @@ internal fun BookReaderContent(
                     }
                 }
                 turning?.let { t ->
-                    // the leaf: forward, the right page of the old section turns over and the new section lies under it; back,
-                    // the left page of the old one turns back and the earlier section is on the other side
+                    // forward: the old section's right page turns over onto the new one; back: its left page turns back onto
+                    // the earlier section
                     val pages = remember(t) { BookLayout(if (t.forward) listOf(t.from, t.to) else listOf(t.to, t.from)) }
                     FlippingScreens(
                         layout = pages,
@@ -1153,14 +1148,14 @@ private fun TableOfContents(
     }
 }
 
-// a document of the book as the page shows it: the section it is, what it parsed to, where it opens (a share of its
-// screens) and which way it came in (1 from the right, -1 from the left, 0 not sliding)
+// one section as shown: its number, what it parsed to, where it opens (share of its screens) and the direction
+// it came in from (1 right, -1 left, 0 no slide)
 private class Arrival(val key: Int, val section: Int, val model: BookModel, val start: Float, val direction: Int) {
-    // what its BookView has laid out, for the leaf that turns over to it
+    // what its BookView laid out, for the leaf
     val probe = BookProbe()
 }
 
-// the two sides of a leaf that turns between sections: the screen it leaves and the screen it comes to
+// the two sides of a leaf between sections: the screen it leaves and the one it lands on
 private class Turn(val from: List<Piece>, val to: List<Piece>, val forward: Boolean)
 
 private const val ARRIVAL_WAIT_MS = 1_500L

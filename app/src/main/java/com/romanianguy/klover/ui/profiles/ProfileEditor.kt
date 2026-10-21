@@ -151,7 +151,13 @@ fun ProfileSeasonalRow(profile: SavedProfile, modifier: Modifier = Modifier) {
                 Column(
                     Modifier
                         .clip(RoundedCornerShape(18.dp))
-                        .then(if (chosen) Modifier.border(2.dp, scheme.onSurface.copy(alpha = 0.85f), RoundedCornerShape(18.dp)) else Modifier)
+                        .then(
+                            if (chosen) {
+                                Modifier.border(2.dp, scheme.onSurface.copy(alpha = 0.85f), RoundedCornerShape(18.dp))
+                            } else {
+                                Modifier
+                            },
+                        )
                         .clickable(role = Role.RadioButton) { store.setSeasonal(profile.key, if (on) event.id else null) }
                         .padding(horizontal = 14.dp, vertical = 10.dp)
                         .semantics {

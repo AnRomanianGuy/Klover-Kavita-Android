@@ -29,7 +29,7 @@ data class Candidate(val id: String, val titles: List<String>)
 
 internal fun normalizeTitle(title: String): String = title.lowercase().filter { it.isLetterOrDigit() }
 
-private fun words(title: String): Set<String> = title.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }.toSet()
+private fun words(title: String): Set<String> = title.lowercase().split(NOT_WORD).filter { it.isNotEmpty() }.toSet()
 
 // same title as a query (ignoring case and punctuation) or sharing 80% of its words; a wrong match shows wrong
 // chapters, so unsure is null
@@ -188,3 +188,5 @@ class ChapterLookup(
         const val DAY = 24L * 60 * 60 * 1000
     }
 }
+
+private val NOT_WORD = Regex("[^\\p{L}\\p{N}]+")

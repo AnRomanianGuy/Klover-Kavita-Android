@@ -37,9 +37,10 @@ private class GitHubRelease(
 @Serializable
 private class UpdateFile(val checkedAt: Long = 0, val found: UpdateInfo? = null, val skipped: String? = null)
 
-// Asks the releases page of the app whether there is a newer version than [current], each time the app is opened but not
-// more often than every [CHECK_EVERY_MS] (the releases page lets a network ask about 60 times an hour), and remembers the answer, so the announcement is there at the next start even without a connection. It only reads; the
-// person is sent to the page to download. Nothing about them is sent: the address is public and the request is plain
+// Asks the releases page whether there is a newer version than [current], every time the app is opened but at most
+// once per [CHECK_EVERY_MS] (an unauthenticated network gets about 60 requests an hour from GitHub), and remembers the
+// answer so the announcement is there next start even offline. It only reads: the person is sent to the page to
+// download. Nothing about them is sent, the address is public and the request is plain.
 class UpdateChecker(
     private val client: OkHttpClient,
     private val url: String,
@@ -64,7 +65,10 @@ class UpdateChecker(
             .mapNotNull { r -> parseVersion(r.tag)?.let { it to r } }
             .maxByOrNull { it.first }?.second
         val found = newest?.takeIf { isNewerVersion(it.tag, current) }
-            ?.let { UpdateInfo(it.tag.trim().removePrefix("v"), it.name.orEmpty().ifBlank { "Klover " + it.tag }, it.body.orEmpty().trim(), it.url) }
+            ?.let {
+                val name = it.name.orEmpty().ifBlank { "Klover " + it.tag }
+                UpdateInfo(it.tag.trim().removePrefix("v"), name, it.body.orEmpty().trim(), it.url)
+            }
         update(UpdateFile(now(), found, saved.skipped))
         return if (found != null) CheckResult.Found(found) else CheckResult.UpToDate
     }
@@ -81,7 +85,11 @@ class UpdateChecker(
             .header("User-Agent", "Klover/$current")
             .build()
         client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) null else KavitaJson.decodeFromString(ListSerializer(GitHubRelease.serializer()), response.body.string())
+            if (!response.isSuccessful) {
+                null
+            } else {
+                KavitaJson.decodeFromString(ListSerializer(GitHubRelease.serializer()), response.body.string())
+            }
         }
     } catch (e: IOException) {
         null
