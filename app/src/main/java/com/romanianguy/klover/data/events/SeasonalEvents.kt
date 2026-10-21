@@ -24,6 +24,11 @@ object SeasonalEvents {
     const val LEAD_DAYS = 14L
     const val TAIL_DAYS = 7L
 
+    // St. Patrick's Day is a smaller day: a week before and a week after
+    const val SHORT_LEAD_DAYS = 7L
+
+    fun lead(event: SeasonalEvent): Long = if (event == SeasonalEvent.StPatricks) SHORT_LEAD_DAYS else LEAD_DAYS
+
     // Christmas and the New Year are too close for two windows of their own, so they share one stretch of three parts:
     // Christmas for the two weeks before the day, then Christmas with the New Year from the day after Christmas, until
     // a week after New Year's Day
@@ -36,7 +41,7 @@ object SeasonalEvents {
 
     fun start(event: SeasonalEvent, year: Int): LocalDate = when (event) {
         SeasonalEvent.ChristmasNewYear -> peak(SeasonalEvent.Christmas, year).plusDays(1)
-        else -> peak(event, year).minusDays(LEAD_DAYS)
+        else -> peak(event, year).minusDays(lead(event))
     }
 
     fun end(event: SeasonalEvent, year: Int): LocalDate = when (event) {

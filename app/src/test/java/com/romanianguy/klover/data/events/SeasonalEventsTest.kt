@@ -24,7 +24,7 @@ class SeasonalEventsTest {
 
     @Test
     fun theRestOfTheYearHasNoEvent() {
-        for ((m, d) in listOf(1 to 9, 2 to 20, 3 to 2, 3 to 25, 6 to 21, 9 to 30, 11 to 8, 12 to 10)) assertNull("$m/$d", on(2026, m, d))
+        for ((m, d) in listOf(1 to 9, 2 to 20, 3 to 9, 3 to 25, 6 to 21, 9 to 30, 11 to 8, 12 to 10)) assertNull("$m/$d", on(2026, m, d))
     }
 
     @Test
@@ -50,9 +50,9 @@ class SeasonalEventsTest {
     }
 
     @Test
-    fun stPatricksDayStartsTwoWeeksBeforeAndStaysAWeekAfter() {
-        assertNull("the day before the window", on(2026, 3, 2))
-        assertEquals(SeasonalEvent.StPatricks, on(2026, 3, 3)?.event)
+    fun stPatricksDayStartsAWeekBeforeAndStaysAWeekAfter() {
+        assertNull("the day before the window", on(2026, 3, 9))
+        assertEquals(SeasonalEvent.StPatricks, on(2026, 3, 10)?.event)
         assertEquals(SeasonalEvent.StPatricks, on(2026, 3, 17)?.event)
         assertEquals(SeasonalEvent.StPatricks, on(2026, 3, 24)?.event)
         assertNull("the day after the week", on(2026, 3, 25))
@@ -61,8 +61,8 @@ class SeasonalEventsTest {
 
     @Test
     fun leapYearsDoNotMoveStPatricksDay() {
-        assertEquals(SeasonalEvent.StPatricks, on(2028, 3, 3)?.event)
-        assertNull(on(2028, 3, 2))
+        assertEquals(SeasonalEvent.StPatricks, on(2028, 3, 10)?.event)
+        assertNull(on(2028, 3, 9))
     }
 
     @Test
@@ -135,7 +135,7 @@ class SeasonalEventsTest {
         }
         assertEquals(SeasonalEvents.LEAD_DAYS + SeasonalEvents.TAIL_DAYS + 1, halloween.toLong())
         assertEquals("Dec 11 to Dec 25", 15, christmas)
-        assertEquals("Mar 3 to Mar 24", SeasonalEvents.LEAD_DAYS + SeasonalEvents.TAIL_DAYS + 1, patricks.toLong())
+        assertEquals("Mar 10 to Mar 24", SeasonalEvents.SHORT_LEAD_DAYS + SeasonalEvents.TAIL_DAYS + 1, patricks.toLong())
         // Jan 1 to 8 of this year's start from the last winter, Dec 26 to 31 are this winter's
         assertEquals(8 + 6, mixed)
     }
