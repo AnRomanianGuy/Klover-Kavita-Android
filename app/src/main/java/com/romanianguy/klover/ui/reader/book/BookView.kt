@@ -79,9 +79,9 @@ interface BookPageListener {
     fun onSwipe(direction: Int)
 
     // A swipe that was let go past the first or last screen: the reader may be opening the next section. If it is, it
-    // answers true and takes the page from where it was let go, [travel] being the share of the width it had been dragged,
-    // so it does not spring back to the middle first
-    fun onSwipeOut(direction: Int, travel: Float): Boolean = false
+    // answers true and takes the page from where it was let go, [travel] being the share of the width it had been dragged and
+    // [speed] how many widths a second the finger was going, so it does not spring back to the middle first
+    fun onSwipeOut(direction: Int, travel: Float, speed: Float): Boolean = false
 
     fun onTap(zone: Int)
 
@@ -100,6 +100,16 @@ internal class Highlight(val sentenceFrom: Int, val sentenceTo: Int, val wordFro
     companion object {
         val None = Highlight(-1, -1, -1, -1)
     }
+}
+
+// what a BookView has laid out and which screen it is on, for the reader to take the pages from when it turns from one section
+// to the next
+internal class BookProbe {
+    var layout: BookLayout? = null
+    var current: Int = 0
+
+    // the pieces of the screen on show, or null before the first layout
+    fun screen(): List<Piece>? = layout?.screens?.getOrNull(current)
 }
 
 @Stable
@@ -134,6 +144,7 @@ internal fun BookView(
     // where the book's fold is (x, in view pixels) when the columns are two pages of a book, or null to slide screens
     // instead
     fold: Float? = null,
+    probe: BookProbe? = null,
 ) {
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
@@ -155,6 +166,8 @@ internal fun BookView(
     var offset by remember(model) { mutableFloatStateOf(0f) }
     val place = remember(model) { intArrayOf(-1, 0) } // [anchor, 1 once reported ready]
     val animation = remember(model) { arrayOfNulls<Job>(1) }
+    // how fast the finger was going when it let go (pixels a second, signed like the drag), for the page to go on at that speed
+    val released = remember(model) { floatArrayOf(0f) }
 
     LaunchedEffect(model) {
         controller.speech = model.speech
@@ -179,6 +192,8 @@ internal fun BookView(
     }
 
     fun publish(l: BookLayout) {
+        probe?.layout = l
+        probe?.current = current
         controller.textLeft = if (l.hasText) (model.speech.length - l.firstSpeechOn(current)).coerceAtLeast(0) else 0
     }
 
@@ -231,7 +246,11 @@ internal fun BookView(
             return
         }
         if (abs(to - current) == 1 && width > 0f) {
-            animate(offset, -(to - current) * width, animationSpec = spring) { v, _ -> offset = v }
+            val target = -(to - current) * width
+            // the speed the page was let go at, if it is towards where it is going; a tap or a key starts from rest
+            val speed = released[0].takeIf { it * (target - offset) > 0f } ?: 0f
+            released[0] = 0f
+            animate(offset, target, initialVelocity = speed, animationSpec = spring) { v, _ -> offset = v }
         }
         current = to
         offset = 0f
@@ -303,6 +322,7 @@ internal fun BookView(
                         offset > width * 0.2f || (velocity > FLING && offset > 0f) -> -1
                         else -> 0
                     }
+                    released[0] = if (dir != 0) velocity else 0f
                     if (dir != 0) {
                         // the reader decides, and asks for the slide or for the neighbouring section
                         currentListener.value.onSwipe(dir)
@@ -310,11 +330,12 @@ internal fun BookView(
                     val l = layout
                     val moves = dir != 0 && l != null && (current + dir) in 0 until l.count
                     if (!moves) {
-                        val taken = dir != 0 && width > 0f && currentListener.value.onSwipeOut(dir, abs(offset) / width)
+                        val taken = dir != 0 && width > 0f && currentListener.value.onSwipeOut(dir, abs(offset) / width, abs(velocity) / width)
+                        released[0] = 0f
                         if (taken) {
                             offset = 0f
                         } else {
-                            animation[0] = scope.launch { animate(offset, 0f, animationSpec = spring) { v, _ -> offset = v } }
+                            animation[0] = scope.launch { animate(offset, 0f, initialVelocity = velocity, animationSpec = spring) { v, _ -> offset = v } }
                         }
                     }
                 },
@@ -355,7 +376,7 @@ internal fun BookView(
 private const val SETTLED = 0.002f
 
 @Composable
-private fun FlippingScreens(
+internal fun FlippingScreens(
     layout: BookLayout,
     current: Int,
     offset: () -> Float,

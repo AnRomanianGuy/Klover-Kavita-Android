@@ -63,6 +63,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -72,6 +73,8 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
@@ -125,6 +128,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import org.koin.compose.koinInject
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -157,10 +161,20 @@ internal fun BookReaderContent(
     // the section the html in `html` belongs to
     var htmlSection by remember { mutableIntStateOf(-1) }
     var attempt by remember { mutableIntStateOf(0) }
+    // the text of sections already fetched: the ones next to the one being read are fetched ahead, so turning into one does
+    // not wait for the server
+    val fetched = remember { HashMap<Int, String>() }
     LaunchedEffect(section, attempt) {
         val target = section
+        val ahead = fetched[target]
+        if (ahead != null) {
+            html = Loadable.Ready(ahead)
+            htmlSection = target
+            return@LaunchedEffect
+        }
         html = Loadable.Loading
         val loaded = loadable { viewModel.bookSection(target) }
+        (loaded as? Loadable.Ready)?.let { fetched[target] = it.value }
         html = loaded
         htmlSection = target
     }
@@ -277,10 +291,19 @@ internal fun BookReaderContent(
     var arrivalKeys by remember { mutableIntStateOf(0) }
     var readyKey by remember { mutableIntStateOf(-1) }
     val slide = remember { Animatable(0f) }
+    // held like a book (two columns that turn as pages), a turn into another section is the page turning too: the last
+    // screen of one section and the first of the next are the two sides of the leaf
+    val bookTurn = layout.dual && tabletop == null && (layout.hinge != null || prefs.pageTurn == PageTurn.Flip)
+    var turning by remember { mutableStateOf<Turn?>(null) }
+    // the leaf has been drawn once and the pages themselves step aside for it
+    var turnLive by remember { mutableStateOf(false) }
+    val turn = remember { Animatable(0f) }
     // a drag that went over into the next section: how far the old pages had been dragged (share of the width), and which
     // way, so the slide goes on from there
     var heldBy by remember { mutableFloatStateOf(0f) }
     var heldDirection by remember { mutableIntStateOf(0) }
+    // and how fast it was going (widths a second)
+    var heldSpeed by remember { mutableFloatStateOf(0f) }
     val crossing = remember { booleanArrayOf(false) }
     val still = LocalAppSettings.current.reducedMotion()
     LaunchedEffect(model) {
@@ -300,9 +323,27 @@ internal fun BookReaderContent(
     LaunchedEffect(incoming?.key, readyKey) {
         val coming = incoming ?: return@LaunchedEffect
         if (readyKey != coming.key) return@LaunchedEffect
-        // from where the pages were let go, if they were dragged
-        slide.snapTo(if (heldDirection == coming.direction) heldBy else 0f)
-        slide.animateTo(1f, spring(dampingRatio = 1f, stiffness = 600f))
+        val from = showing?.probe?.screen()
+        val to = coming.probe.screen()
+        if (bookTurn && from != null && to != null) {
+            turning = Turn(from, to, coming.direction > 0)
+            turn.snapTo(0f)
+            // The leaf and the pages under it are put together and drawn once, standing still, before it starts to turn, so
+            // that the first frames of the turn are not the slow ones (and the spring has not run on by the time they appear)
+            repeat(WARM_FRAMES) { withFrameNanos { } }
+            turnLive = true
+            turn.animateTo(1f, spring(dampingRatio = 1f, stiffness = 260f))
+            turnLive = false
+            turning = null
+        } else {
+            // from where the pages were let go, if they were dragged
+            val held = heldDirection == coming.direction
+            slide.snapTo(if (held) heldBy else 0f)
+            // the new pages are drawn once, out of sight, before they move in
+            repeat(WARM_FRAMES) { withFrameNanos { } }
+            slide.animateTo(1f, spring(dampingRatio = 1f, stiffness = 600f), initialVelocity = if (held) heldSpeed else 0f)
+            heldSpeed = 0f
+        }
         showing = coming
         arriving = null
         heldBy = 0f
@@ -321,6 +362,19 @@ internal fun BookReaderContent(
         if (html is Loadable.Loading) {
             delay(SLOW_LOAD_MS)
             slow = true
+        }
+    }
+    // once a section is on the page, the ones either side of it are fetched, and only a few are kept
+    LaunchedEffect(showing?.section) {
+        val at = showing?.section ?: return@LaunchedEffect
+        for (n in listOf(at + 1, at - 1)) {
+            if (n !in 0 until sections || fetched.containsKey(n)) continue
+            (loadable { viewModel.bookSection(n) } as? Loadable.Ready)?.let { fetched[n] = it.value }
+        }
+        while (fetched.size > 4) {
+            val far = fetched.keys.maxByOrNull { abs(it - at) } ?: break
+            if (abs(far - at) <= 1) break
+            fetched.remove(far)
         }
     }
     val idleController = remember { BookPageController() }
@@ -544,10 +598,11 @@ internal fun BookReaderContent(
 
             override fun onSwipe(direction: Int) = turn(direction)
 
-            override fun onSwipeOut(direction: Int, travel: Float): Boolean {
+            override fun onSwipeOut(direction: Int, travel: Float, speed: Float): Boolean {
                 if (!crossing[0] || still) return false
                 heldDirection = direction
                 heldBy = travel.coerceIn(0f, 0.9f)
+                heldSpeed = speed.coerceIn(0f, 6f)
                 return true
             }
 
@@ -625,17 +680,30 @@ internal fun BookReaderContent(
                                         arriving == null -> -heldDirection * windowWidthPx * heldBy
                                         else -> 0f
                                     }
-                                    // the new pages are not seen before they are laid out
-                                    alpha = if (coming && readyKey != slot.key) 0f else 1f
+                                    // the new pages are not seen before they are laid out; while the leaf turns, it shows them
+                                    alpha = if (turnLive || (coming && readyKey != slot.key)) 0f else 1f
                                 },
                             // held like a book, the two columns turn as pages
-                            fold = if (layout.dual && tabletop == null && (layout.hinge != null || prefs.pageTurn == PageTurn.Flip)) {
-                                layout.hinge?.center?.x ?: (windowWidthPx / 2f)
-                            } else {
-                                null
-                            },
+                            fold = if (bookTurn) layout.hinge?.center?.x ?: (windowWidthPx / 2f) else null,
+                            probe = slot.probe,
                         )
                     }
+                }
+                turning?.let { t ->
+                    // the leaf: forward, the right page of the old section turns over and the new section lies under it; back,
+                    // the left page of the old one turns back and the earlier section is on the other side
+                    val pages = remember(t) { BookLayout(if (t.forward) listOf(t.from, t.to) else listOf(t.to, t.from)) }
+                    FlippingScreens(
+                        layout = pages,
+                        current = if (t.forward) 0 else 1,
+                        offset = { if (t.forward) -turn.value * windowWidthPx else turn.value * windowWidthPx },
+                        size = IntSize(windowWidthPx.toInt(), 1),
+                        fold = layout.hinge?.center?.x ?: (windowWidthPx / 2f),
+                        rtl = layoutDirection == LayoutDirection.Rtl,
+                        style = style,
+                        controller = idleController,
+                        images = images,
+                    )
                 }
                 if (showing == null || (slow && html is Loadable.Loading)) LoadingState()
             }
@@ -971,7 +1039,14 @@ private fun TableOfContents(
 
 // a document of the book as the page shows it: the section it is, what it parsed to, where it opens (a share of its
 // screens) and which way it came in (1 from the right, -1 from the left, 0 not sliding)
-private class Arrival(val key: Int, val section: Int, val model: BookModel, val start: Float, val direction: Int)
+private class Arrival(val key: Int, val section: Int, val model: BookModel, val start: Float, val direction: Int) {
+    // what its BookView has laid out, for the leaf that turns over to it
+    val probe = BookProbe()
+}
+
+// the two sides of a leaf that turns between sections: the screen it leaves and the screen it comes to
+private class Turn(val from: List<Piece>, val to: List<Piece>, val forward: Boolean)
 
 private const val ARRIVAL_WAIT_MS = 1_500L
+private const val WARM_FRAMES = 2
 private const val SLOW_LOAD_MS = 500L
