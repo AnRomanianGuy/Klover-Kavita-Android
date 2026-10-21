@@ -20,14 +20,16 @@ data class ActiveEvent(val event: SeasonalEvent, val year: Int, val peak: LocalD
 }
 
 object SeasonalEvents {
-    // an event starts two weeks before its day and stays for a week after it
+    // Christmas starts two weeks before its day, Halloween and St. Patrick's Day a week before it; every event stays for a
+    // week after its day
     const val LEAD_DAYS = 14L
+    const val SHORT_LEAD_DAYS = 7L
     const val TAIL_DAYS = 7L
 
-    // St. Patrick's Day is a smaller day: a week before and a week after
-    const val SHORT_LEAD_DAYS = 7L
-
-    fun lead(event: SeasonalEvent): Long = if (event == SeasonalEvent.StPatricks) SHORT_LEAD_DAYS else LEAD_DAYS
+    fun lead(event: SeasonalEvent): Long = when (event) {
+        SeasonalEvent.Halloween, SeasonalEvent.StPatricks -> SHORT_LEAD_DAYS
+        else -> LEAD_DAYS
+    }
 
     // Christmas and the New Year are too close for two windows of their own, so they share one stretch of three parts:
     // Christmas for the two weeks before the day, then Christmas with the New Year from the day after Christmas, until

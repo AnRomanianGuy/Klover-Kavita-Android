@@ -10,9 +10,9 @@ class SeasonalEventsTest {
     private fun on(year: Int, month: Int, day: Int) = SeasonalEvents.active(LocalDate.of(year, month, day))
 
     @Test
-    fun halloweenStartsTwoWeeksBeforeTheDay() {
-        assertNull("the day before the window", on(2026, 10, 16))
-        assertEquals(SeasonalEvent.Halloween, on(2026, 10, 17)?.event)
+    fun halloweenStartsAWeekBeforeTheDay() {
+        assertNull("the day before the window", on(2026, 10, 23))
+        assertEquals(SeasonalEvent.Halloween, on(2026, 10, 24)?.event)
     }
 
     @Test
@@ -38,13 +38,13 @@ class SeasonalEventsTest {
 
     @Test
     fun leapYearsDoNotMoveIt() {
-        assertEquals(SeasonalEvent.Halloween, on(2028, 10, 17)?.event)
-        assertNull(on(2028, 10, 16))
+        assertEquals(SeasonalEvent.Halloween, on(2028, 10, 24)?.event)
+        assertNull(on(2028, 10, 23))
     }
 
     @Test
     fun theDaysToTheDayCountDownAndGoNegative() {
-        assertEquals(14, on(2026, 10, 17)!!.daysToPeak(LocalDate.of(2026, 10, 17)))
+        assertEquals(7, on(2026, 10, 24)!!.daysToPeak(LocalDate.of(2026, 10, 24)))
         assertEquals(0, on(2026, 10, 31)!!.daysToPeak(LocalDate.of(2026, 10, 31)))
         assertEquals(-7, on(2026, 11, 7)!!.daysToPeak(LocalDate.of(2026, 11, 7)))
     }
@@ -133,7 +133,7 @@ class SeasonalEventsTest {
             }
             day = day.plusDays(1)
         }
-        assertEquals(SeasonalEvents.LEAD_DAYS + SeasonalEvents.TAIL_DAYS + 1, halloween.toLong())
+        assertEquals(SeasonalEvents.SHORT_LEAD_DAYS + SeasonalEvents.TAIL_DAYS + 1, halloween.toLong())
         assertEquals("Dec 11 to Dec 25", 15, christmas)
         assertEquals("Mar 10 to Mar 24", SeasonalEvents.SHORT_LEAD_DAYS + SeasonalEvents.TAIL_DAYS + 1, patricks.toLong())
         // Jan 1 to 8 of this year's start from the last winter, Dec 26 to 31 are this winter's
