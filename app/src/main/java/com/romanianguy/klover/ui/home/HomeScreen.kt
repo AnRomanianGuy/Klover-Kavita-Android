@@ -41,7 +41,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -56,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.romanianguy.klover.R
 import com.romanianguy.klover.data.downloads.DownloadBadge
+import com.romanianguy.klover.data.garden.YearRecap
 import com.romanianguy.klover.data.history.LastReadStore
 import com.romanianguy.klover.data.model.GroupedSeriesDto
 import com.romanianguy.klover.data.model.SeriesDto
@@ -93,7 +96,9 @@ import com.romanianguy.klover.ui.navigation.LocalFloatingBarInset
 import com.romanianguy.klover.ui.profiles.ProfileButton
 import com.romanianguy.klover.ui.stats.ContinueCard
 import com.romanianguy.klover.ui.stats.StatsCard
+import com.romanianguy.klover.ui.stats.YearRecapSheet
 import com.romanianguy.klover.ui.stats.rememberStatsSummary
+import com.romanianguy.klover.ui.stats.rememberYearNotice
 import com.romanianguy.klover.ui.update.UpdateCard
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -116,6 +121,9 @@ fun HomeScreen(
     val wantToReadFor = rememberWantToReadControls()
     val seriesDownloadFor = rememberSeriesDownloadControls()
     val statsSummary = rememberStatsSummary()
+    val yearNotice = rememberYearNotice()
+    // kept apart from the notice, so the sheet stays if the day runs out while it is open
+    var yearSheet by remember { mutableStateOf<YearRecap?>(null) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     Scaffold(
@@ -196,6 +204,8 @@ fun HomeScreen(
                                 onClick = onOpenStats,
                                 continueWith = lastRead.takeIf { it.exists },
                                 onContinue = onContinue,
+                                yearReady = yearNotice != null,
+                                onYear = { yearSheet = yearNotice },
                                 modifier = Modifier.padding(horizontal = 16.dp),
                             )
                         }
@@ -236,6 +246,7 @@ fun HomeScreen(
             }
         }
     }
+    yearSheet?.let { YearRecapSheet(it, onDismiss = { yearSheet = null }) }
 }
 
 private fun <T> LazyListScope.section(

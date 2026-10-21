@@ -20,10 +20,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.History
@@ -398,77 +400,101 @@ fun StatsCard(
     modifier: Modifier = Modifier,
     continueWith: LastRead? = null,
     onContinue: (chapterId: Int) -> Unit = {},
+    yearReady: Boolean = false,
+    onYear: () -> Unit = {},
 ) {
     // on a narrow screen (a fold's cover display) the card is compact: smaller bars and less padding so each line of words fits
     BoxWithConstraints(modifier.fillMaxWidth()) {
-    val narrow = maxWidth < 420.dp
-    Surface(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-    ) {
-        Column {
-        Row(
-            Modifier.padding(horizontal = if (narrow) 16.dp else 20.dp, vertical = if (narrow) 12.dp else 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        val narrow = maxWidth < 420.dp
+        val sidePadding = if (narrow) 16.dp else 20.dp
+        Surface(
+            onClick = onClick,
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column {
                 Row(
+                    Modifier.padding(horizontal = sidePadding, vertical = if (narrow) 12.dp else 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Icon(Icons.Filled.LocalFireDepartment, contentDescription = null, modifier = Modifier.size(22.dp))
-                    Text(
-                        if (summary.currentStreak > 0) pluralStringResource(
-                            R.plurals.stats_streak,
-                            summary.currentStreak,
-                            summary.currentStreak,
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(Icons.Filled.LocalFireDepartment, contentDescription = null, modifier = Modifier.size(22.dp))
+                            Text(
+                                if (summary.currentStreak > 0) pluralStringResource(
+                                    R.plurals.stats_streak,
+                                    summary.currentStreak,
+                                    summary.currentStreak,
+                                )
+                                else stringResource(R.string.stats_no_streak),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                        }
+                        Text(
+                            stringResource(R.string.stats_this_week) + " · " + formatDuration(summary.weekSeconds),
+                            style = MaterialTheme.typography.bodyMedium,
                         )
-                        else stringResource(R.string.stats_no_streak),
-                        style = MaterialTheme.typography.titleMedium,
+                    }
+                    Spacer(Modifier.size(if (narrow) 10.dp else 12.dp))
+                    if (narrow) {
+                        WeekChart(
+                            summary.last7,
+                            barHeight = 26.dp,
+                            showLabels = false,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.width(72.dp),
+                            gap = 3.dp,
+                        )
+                    } else {
+                        WeekChart(
+                            summary.last7,
+                            barHeight = 36.dp,
+                            showLabels = false,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.widthIn(max = 120.dp),
+                        )
+                    }
+                }
+                if (yearReady) {
+                    Box(
+                        Modifier.fillMaxWidth().padding(end = sidePadding, bottom = if (narrow) 10.dp else 12.dp),
+                        contentAlignment = Alignment.CenterEnd,
+                    ) { YearReadyPill(onYear, narrow) }
+                }
+                if (continueWith != null) {
+                    ContinueRow(
+                        continueWith,
+                        onContinue,
+                        narrow,
+                        Modifier.padding(start = sidePadding, end = sidePadding, bottom = if (narrow) 12.dp else 14.dp),
                     )
                 }
-                Text(
-                    stringResource(R.string.stats_this_week) + " · " + formatDuration(summary.weekSeconds),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
             }
-            Spacer(Modifier.size(if (narrow) 10.dp else 12.dp))
-            if (narrow) {
-                WeekChart(
-                    summary.last7,
-                    barHeight = 26.dp,
-                    showLabels = false,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.width(72.dp),
-                    gap = 3.dp,
-                )
-            } else {
-                WeekChart(
-                    summary.last7,
-                    barHeight = 36.dp,
-                    showLabels = false,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.widthIn(max = 120.dp),
-                )
-            }
-        }
-        if (continueWith != null) {
-            ContinueRow(
-                continueWith,
-                onContinue,
-                narrow,
-                Modifier.padding(
-                    start = if (narrow) 16.dp else 20.dp,
-                    end = if (narrow) 16.dp else 20.dp,
-                    bottom = if (narrow) 12.dp else 14.dp,
-                ),
-            )
-        }
         }
     }
+}
+
+@Composable
+private fun YearReadyPill(onClick: () -> Unit, compact: Boolean) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+    ) {
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = if (compact) 4.dp else 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+            Text(stringResource(R.string.year_ready), style = MaterialTheme.typography.labelLarge)
+        }
     }
 }
 

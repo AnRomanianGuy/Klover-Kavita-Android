@@ -8,6 +8,7 @@ import com.romanianguy.klover.data.downloads.DownloadManager
 import com.romanianguy.klover.data.downloads.DownloadStore
 import com.romanianguy.klover.data.files.PdfCache
 import com.romanianguy.klover.data.garden.BadgeWatcher
+import com.romanianguy.klover.data.garden.YearRecapNotice
 import com.romanianguy.klover.data.history.Bookmarks
 import com.romanianguy.klover.data.history.LastReadStore
 import com.romanianguy.klover.data.history.ReadingHistory
@@ -137,6 +138,7 @@ val appModule = module {
     single { PdfCache(get(), File(androidContext().cacheDir, "pdf")) }
     single<AccountStorage> { AccountFiles(File(androidContext().filesDir, "stats"), get(), get()) }
     single { ReadingStats(get(), get()) }
+    single { YearRecapNotice(get(), get()) }
     single { LastReadStore(get(), get()) }
     single { ReadingHistory(get(), get()) }
     single { Bookmarks(get(), get()) }

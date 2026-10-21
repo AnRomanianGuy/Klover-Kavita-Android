@@ -107,4 +107,5 @@
     <string name="year_share">Share</string>
     <string name="year_share_text">My %1$d in reading, made with Klover</string>
     <string name="year_share_title">Share your year</string>
+    <string name="year_ready">Year activity ready</string>
 </resources>
