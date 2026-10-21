@@ -56,6 +56,7 @@ fun SeasonalDecor(bottomInset: Dp, modifier: Modifier = Modifier, startX: Dp = 0
     val event = LocalActiveEvent.current ?: return
     when (event.event) {
         SeasonalEvent.Halloween -> HalloweenDecor(bottomInset, startX, perched, modifier)
+        SeasonalEvent.StPatricks -> PatrickDecor(bottomInset, startX, perched, modifier)
         SeasonalEvent.Christmas -> WinterDecor(false, bottomInset, startX, perched, modifier)
         SeasonalEvent.ChristmasNewYear -> WinterDecor(true, bottomInset, startX, perched, modifier)
     }
@@ -68,6 +69,7 @@ fun SeasonalPageDecor(modifier: Modifier = Modifier) {
     val event = LocalActiveEvent.current ?: return
     when (event.event) {
         SeasonalEvent.Halloween -> HalloweenPageDecor(modifier)
+        SeasonalEvent.StPatricks -> PatrickPageDecor(modifier)
         SeasonalEvent.Christmas -> WinterPageDecor(false, modifier)
         SeasonalEvent.ChristmasNewYear -> WinterPageDecor(true, modifier)
     }
@@ -226,6 +228,9 @@ fun Modifier.eventPerch(behind: Boolean = false): Modifier {
                 drawPumpkin(Offset(size.width - 24 * dp, -5 * dp), 36 * dp)
                 drawPumpkin(Offset(size.width - 54 * dp, 0f), 22 * dp)
             }
+        }
+        SeasonalEvent.StPatricks -> {
+            { drawPatrickPerch() }
         }
         SeasonalEvent.Christmas -> {
             { drawWinterPerch(newYear = false) }

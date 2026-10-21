@@ -137,6 +137,7 @@ fun ProfileSeasonalRow(profile: SavedProfile, modifier: Modifier = Modifier) {
     val name = stringResource(
         when (event.event) {
             SeasonalEvent.Halloween -> R.string.profile_seasonal_halloween
+            SeasonalEvent.StPatricks -> R.string.profile_seasonal_st_patricks
             SeasonalEvent.Christmas -> R.string.profile_seasonal_christmas
             SeasonalEvent.ChristmasNewYear -> R.string.profile_seasonal_christmas_newyear
         },

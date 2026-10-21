@@ -24,7 +24,7 @@ class SeasonalEventsTest {
 
     @Test
     fun theRestOfTheYearHasNoEvent() {
-        for ((m, d) in listOf(1 to 9, 3 to 15, 6 to 21, 9 to 30, 11 to 8, 12 to 10)) assertNull("$m/$d", on(2026, m, d))
+        for ((m, d) in listOf(1 to 9, 2 to 20, 3 to 2, 3 to 25, 6 to 21, 9 to 30, 11 to 8, 12 to 10)) assertNull("$m/$d", on(2026, m, d))
     }
 
     @Test
@@ -47,6 +47,22 @@ class SeasonalEventsTest {
         assertEquals(14, on(2026, 10, 17)!!.daysToPeak(LocalDate.of(2026, 10, 17)))
         assertEquals(0, on(2026, 10, 31)!!.daysToPeak(LocalDate.of(2026, 10, 31)))
         assertEquals(-7, on(2026, 11, 7)!!.daysToPeak(LocalDate.of(2026, 11, 7)))
+    }
+
+    @Test
+    fun stPatricksDayStartsTwoWeeksBeforeAndStaysAWeekAfter() {
+        assertNull("the day before the window", on(2026, 3, 2))
+        assertEquals(SeasonalEvent.StPatricks, on(2026, 3, 3)?.event)
+        assertEquals(SeasonalEvent.StPatricks, on(2026, 3, 17)?.event)
+        assertEquals(SeasonalEvent.StPatricks, on(2026, 3, 24)?.event)
+        assertNull("the day after the week", on(2026, 3, 25))
+        assertEquals("st-patricks-2026", on(2026, 3, 10)?.id)
+    }
+
+    @Test
+    fun leapYearsDoNotMoveStPatricksDay() {
+        assertEquals(SeasonalEvent.StPatricks, on(2028, 3, 3)?.event)
+        assertNull(on(2028, 3, 2))
     }
 
     @Test
@@ -103,12 +119,14 @@ class SeasonalEventsTest {
     @Test
     fun everyDayOfTheYearHasAtMostOneEventAndTheCountIsRight() {
         var halloween = 0
+        var patricks = 0
         var christmas = 0
         var mixed = 0
         var day = LocalDate.of(2026, 1, 1)
         while (day.year == 2026) {
             when (SeasonalEvents.active(day)?.event) {
                 SeasonalEvent.Halloween -> halloween++
+                SeasonalEvent.StPatricks -> patricks++
                 SeasonalEvent.Christmas -> christmas++
                 SeasonalEvent.ChristmasNewYear -> mixed++
                 null -> Unit
@@ -117,6 +135,7 @@ class SeasonalEventsTest {
         }
         assertEquals(SeasonalEvents.LEAD_DAYS + SeasonalEvents.TAIL_DAYS + 1, halloween.toLong())
         assertEquals("Dec 11 to Dec 25", 15, christmas)
+        assertEquals("Mar 3 to Mar 24", SeasonalEvents.LEAD_DAYS + SeasonalEvents.TAIL_DAYS + 1, patricks.toLong())
         // Jan 1 to 8 of this year's start from the last winter, Dec 26 to 31 are this winter's
         assertEquals(8 + 6, mixed)
     }

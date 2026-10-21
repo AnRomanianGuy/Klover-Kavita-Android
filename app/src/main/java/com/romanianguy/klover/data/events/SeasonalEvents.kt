@@ -7,6 +7,7 @@ import java.time.temporal.ChronoUnit
 // that took the Christmas border keeps it when the New Year joins in
 enum class SeasonalEvent(val key: String, val group: String = key) {
     Halloween("halloween"),
+    StPatricks("st-patricks"),
     Christmas("christmas"),
     ChristmasNewYear("christmas-newyear", group = "christmas"),
 }
@@ -28,6 +29,7 @@ object SeasonalEvents {
     // a week after New Year's Day
     fun peak(event: SeasonalEvent, year: Int): LocalDate = when (event) {
         SeasonalEvent.Halloween -> LocalDate.of(year, 10, 31)
+        SeasonalEvent.StPatricks -> LocalDate.of(year, 3, 17)
         SeasonalEvent.Christmas -> LocalDate.of(year, 12, 25)
         SeasonalEvent.ChristmasNewYear -> LocalDate.of(year + 1, 1, 1)
     }

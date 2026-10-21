@@ -81,12 +81,13 @@
     <string name="settings_update_check">Tell me about new versions</string>
     <string name="settings_update_check_hint">Asks the Klover releases page on GitHub each time you open the app. Nothing about you is sent, and nothing is installed by itself.</string>
     <string name="settings_seasonal">Seasonal events</string>
-    <string name="settings_seasonal_hint">Decorations and a special profile border around holidays: Halloween, Christmas (from two weeks before) and the New Year (until a week after). Your colours are never changed.</string>
+    <string name="settings_seasonal_hint">Decorations and a special profile border around holidays: Halloween, St. Patrick\'s Day, Christmas and the New Year, from two weeks before to a week after. Your colours are never changed.</string>
     <string name="profile_seasonal">%1$s border</string>
     <string name="profile_seasonal_regular">Regular</string>
     <string name="profile_seasonal_halloween">Halloween</string>
     <string name="profile_seasonal_christmas">Christmas</string>
     <string name="profile_seasonal_christmas_newyear">Christmas and New Year</string>
+    <string name="profile_seasonal_st_patricks">St. Patrick\'s Day</string>
     <string name="profile_seasonal_hint">It goes back to the regular ring when the event is over.</string>
     <string name="settings_storage">Storage</string>
     <string name="settings_storage_cache">Image cache</string>

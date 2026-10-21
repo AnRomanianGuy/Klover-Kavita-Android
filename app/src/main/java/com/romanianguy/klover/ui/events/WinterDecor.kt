@@ -54,7 +54,7 @@ private val PartyColors = listOf(Gold, Magenta, Ice, Color.White, Ruby)
 internal val ChristmasRing = listOf(Ruby, Mint, Ruby, Mint, Ruby)
 internal val NewYearRing = listOf(Ruby, Gold, Mint, Gold, Ruby)
 
-private class WinterColors(val wire: Color, val flake: Color) {
+internal class WinterColors(val wire: Color, val flake: Color) {
     companion object {
         // the wire and the flakes lean on the app's own light or dark, so they are seen on both
         fun of(scheme: ColorScheme): WinterColors {
@@ -222,15 +222,7 @@ private fun DrawScope.drawGarland(x0: Float, x1: Float, ry: Float, unit: Float, 
     val palette = if (newYear) PartyColors else ChristmasBulbs
     // The wire is hung in runs. A camera hole on the top edge splits the span in two: each run ends at the top edge beside
     // the hole, with a small hook, and starts again on the other side, so nothing is cut through or half hidden
-    val gaps = cutouts.filter { it.top < ry && it.bottom > 0f && it.right > x0 && it.left < x1 }.sortedBy { it.left }
-    val runs = ArrayList<Pair<Float, Float>>()
-    var from = x0
-    for (gap in gaps) {
-        val left = gap.left - 9 * unit
-        if (left > from) runs += from to left
-        from = maxOf(from, gap.right + 9 * unit)
-    }
-    if (from < x1) runs += from to x1
+    val runs = freeRuns(cutouts, x0, x1, ry, unit)
     translate(top = -ry * 0.8f * (1f - t)) {
         var n = 0
         for ((start, end) in runs) {
@@ -417,10 +409,14 @@ private fun DrawScope.drawClock(center: Offset, size: Float, alpha: Float) {
 
 // a lump of snow lying on an edge: [width] wide, resting on [baseY], rounded at both ends and a little over the edge, with a
 // smaller lump on top, so it reads as a pile and not as a wedge that sticks out past a rounded corner
-private fun DrawScope.drawSnowMound(centerX: Float, baseY: Float, width: Float) {
+private fun DrawScope.drawSnowMound(centerX: Float, baseY: Float, width: Float) =
+    drawMound(centerX, baseY, width, Color.White, Color(0xFFDCE9F7))
+
+// the same lump in other colours: the grass of St. Patrick's Day uses it
+internal fun DrawScope.drawMound(centerX: Float, baseY: Float, width: Float, top: Color, bottom: Color) {
     val sink = density * 1.5f
     val h = width * 0.2f
-    val lump = Brush.verticalGradient(listOf(Color.White, Color(0xFFDCE9F7)), startY = baseY - h * 1.6f, endY = baseY + sink)
+    val lump = Brush.verticalGradient(listOf(top, bottom), startY = baseY - h * 1.6f, endY = baseY + sink)
     drawRoundRect(lump, Offset(centerX - width / 2, baseY - h), Size(width, h + sink), CornerRadius((h + sink) / 2))
     drawRoundRect(lump, Offset(centerX - width * 0.3f, baseY - h * 1.6f), Size(width * 0.5f, h * 1.2f), CornerRadius(h * 0.6f))
 }
@@ -447,7 +443,7 @@ internal fun DrawScope.drawWinterPerch(newYear: Boolean) {
 private val Silver = Color(0xFFE6EDF5)
 
 // a sparkle: four points, with the sides drawn in towards the middle
-private fun DrawScope.drawSparkle(center: Offset, r: Float, color: Color, alpha: Float) {
+internal fun DrawScope.drawSparkle(center: Offset, r: Float, color: Color, alpha: Float) {
     val path = Path().apply {
         moveTo(center.x, center.y - r)
         quadraticTo(center.x, center.y, center.x + r, center.y)

@@ -61,6 +61,8 @@ import com.romanianguy.klover.data.events.SeasonalEvent
 import com.romanianguy.klover.ui.events.ChristmasRing
 import com.romanianguy.klover.ui.events.LocalActiveEvent
 import com.romanianguy.klover.ui.events.NewYearRing
+import com.romanianguy.klover.ui.events.PatrickRing
+import com.romanianguy.klover.ui.events.drawShamrock
 import com.romanianguy.klover.ui.events.drawBauble
 import com.romanianguy.klover.ui.events.drawPumpkin
 import com.romanianguy.klover.ui.events.drawStar
@@ -168,6 +170,7 @@ fun ProfileAvatar(profile: SavedProfile, size: Dp, modifier: Modifier = Modifier
                 val width = this.size.width
                 when (event!!.event) {
                     SeasonalEvent.Halloween -> drawPumpkin(corner, width * 0.38f)
+                    SeasonalEvent.StPatricks -> drawShamrock(corner, width * 0.36f, Color(0xFF2FA35B), 1f, 4, 8f)
                     SeasonalEvent.Christmas -> drawTree(corner.copy(y = corner.y + width * 0.04f), width * 0.34f)
                     SeasonalEvent.ChristmasNewYear -> {
                         drawBauble(corner, width * 0.15f, Color(0xFFD83B3B))
@@ -185,6 +188,7 @@ private val HalloweenRing = listOf(
 
 private fun ringColors(event: SeasonalEvent) = when (event) {
     SeasonalEvent.Halloween -> HalloweenRing
+    SeasonalEvent.StPatricks -> PatrickRing
     SeasonalEvent.Christmas -> ChristmasRing
     SeasonalEvent.ChristmasNewYear -> NewYearRing
 }
