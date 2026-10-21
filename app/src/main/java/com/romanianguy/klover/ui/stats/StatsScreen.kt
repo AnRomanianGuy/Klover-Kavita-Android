@@ -460,19 +460,17 @@ fun StatsCard(
                         )
                     }
                 }
-                if (yearReady) {
-                    Box(
-                        Modifier.fillMaxWidth().padding(end = sidePadding, bottom = if (narrow) 10.dp else 12.dp),
-                        contentAlignment = Alignment.CenterEnd,
-                    ) { YearReadyPill(onYear, narrow) }
-                }
-                if (continueWith != null) {
-                    ContinueRow(
-                        continueWith,
-                        onContinue,
-                        narrow,
-                        Modifier.padding(start = sidePadding, end = sidePadding, bottom = if (narrow) 12.dp else 14.dp),
-                    )
+                if (continueWith != null || yearReady) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(start = sidePadding, end = sidePadding, bottom = if (narrow) 12.dp else 14.dp),
+                        horizontalArrangement = if (continueWith != null) Arrangement.SpaceBetween else Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (continueWith != null) {
+                            ContinueRow(continueWith, onContinue, narrow, Modifier.weight(1f, fill = false))
+                        }
+                        if (yearReady) YearReadyPill(onYear, narrow, Modifier.padding(start = 10.dp))
+                    }
                 }
             }
         }
@@ -480,15 +478,16 @@ fun StatsCard(
 }
 
 @Composable
-private fun YearReadyPill(onClick: () -> Unit, compact: Boolean) {
+private fun YearReadyPill(onClick: () -> Unit, compact: Boolean, modifier: Modifier = Modifier) {
     Surface(
         onClick = onClick,
+        modifier = modifier,
         shape = CircleShape,
         color = MaterialTheme.colorScheme.tertiaryContainer,
         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
     ) {
         Row(
-            Modifier.padding(horizontal = 12.dp, vertical = if (compact) 4.dp else 6.dp),
+            Modifier.height(if (compact) 36.dp else 40.dp).padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
