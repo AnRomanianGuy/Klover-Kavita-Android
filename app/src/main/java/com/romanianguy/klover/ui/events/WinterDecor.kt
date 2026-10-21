@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -78,6 +79,7 @@ internal fun WinterDecor(newYear: Boolean, bottomInset: Dp, startX: Dp, perched:
     val colors = remember(scheme) { WinterColors.of(scheme) }
     val band = (WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 6.dp).coerceIn(34.dp, 64.dp)
     val arrive = rememberArrival()
+    val cutouts = rememberCutouts()
 
     Box(modifier.fillMaxSize().clearAndSetSemantics { }) {
         Canvas(Modifier.fillMaxSize()) {
@@ -90,13 +92,13 @@ internal fun WinterDecor(newYear: Boolean, bottomInset: Dp, startX: Dp, perched:
             val ry = band.toPx()
             val scale = (band.value / 54f).coerceIn(0.62f, 1f)
 
-            drawGarland(x0, size.width, ry, dp * scale, colors.wire, newYear, t)
+            drawGarland(x0, size.width, ry, dp * scale, colors.wire, newYear, cutouts, t)
             val spots = if (wide) {
                 listOf(0.26f to 0.74f, 0.34f to 0.8f, 0.42f to 0.72f, 0.5f to 0.8f, 0.57f to 0.74f)
             } else {
                 listOf(0.38f to 0.78f, 0.47f to 0.74f, 0.55f to 0.8f)
             }
-            drawSky(spots, x0, room, ry, dp * scale, colors.flake, newYear, t)
+            drawSky(spots, x0, room, ry, dp * scale, colors.flake, newYear, cutouts, t)
 
             val floor = size.height - bottomInset.toPx()
             if (!perched) {
@@ -118,16 +120,20 @@ internal fun WinterPageDecor(newYear: Boolean, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
     val colors = remember(scheme) { WinterColors.of(scheme) }
     val arrive = rememberArrival()
+    val cutouts = rememberCutouts()
     Canvas(modifier.fillMaxSize().clearAndSetSemantics { }) {
         val t = arrive.value
         val dp = density
         val w = size.width
         val h = size.height
-        drawGarland(0f, w, 56 * dp, dp, colors.wire, newYear, t)
+        drawGarland(0f, w, 56 * dp, dp, colors.wire, newYear, cutouts, t)
         val sky = listOf(0.18f to 0.29f, 0.34f to 0.36f, 0.5f to 0.3f, 0.62f to 0.41f)
         for ((i, spot) in sky.withIndex()) {
             val r = (if (i % 2 == 0) 13f else 9f) * dp
-            drawSkyThing(Offset(w * spot.first, h * spot.second + 12 * dp * (1f - t)), r, i, colors.flake, newYear, t)
+            val at = Offset(w * spot.first, h * spot.second + 12 * dp * (1f - t))
+            if (!cutouts.hit(Rect(at.x - r * 2.2f, at.y - r * 2.2f, at.x + r * 2.2f, at.y + r * 2.2f), 0f)) {
+                drawSkyThing(at, r, i, colors.flake, newYear, t)
+            }
         }
         drawFoot(0f, w, h, dp, wide = false, newYear = newYear, t = t)
     }
@@ -174,16 +180,19 @@ private fun DrawScope.drawFoot(x0: Float, x1: Float, floor: Float, dp: Float, wi
     }
 }
 
-private fun DrawScope.drawSky(spots: List<Pair<Float, Float>>, x0: Float, room: Float, ry: Float, unit: Float, flake: Color, newYear: Boolean, t: Float) {
+private fun DrawScope.drawSky(spots: List<Pair<Float, Float>>, x0: Float, room: Float, ry: Float, unit: Float, flake: Color, newYear: Boolean, cutouts: List<Rect>, t: Float) {
     for ((i, spot) in spots.withIndex()) {
         val r = (if (i % 2 == 0) 7.5f else 5.5f) * unit
-        drawSkyThing(Offset(x0 + room * spot.first, ry * spot.second + r * 0.6f * (1f - t)), r, i, flake, newYear, t)
+        val at = Offset(x0 + room * spot.first, ry * spot.second + r * 0.6f * (1f - t))
+        if (cutouts.hit(Rect(at.x - r * 2.2f, at.y - r * 2.2f, at.x + r * 2.2f, at.y + r * 2.2f), 0f)) continue
+        drawSkyThing(at, r, i, flake, newYear, t)
     }
     if (newYear) {
         // a little confetti on the top, in the colours of the party
         for (i in 0 until 26) {
             val x = x0 + room * (((i * 37) % 100) / 100f)
             val y = ry * (0.12f + ((i * 53) % 60) / 100f) + 6 * unit * (1f - t)
+            if (cutouts.hit(Rect(x - 4 * unit, y - 4 * unit, x + 4 * unit, y + 4 * unit), 0f)) continue
             rotate((i * 47 % 180).toFloat(), Offset(x, y)) {
                 drawRoundRect(
                     PartyColors[i % PartyColors.size].copy(alpha = 0.9f * t),
@@ -207,7 +216,7 @@ private fun DrawScope.drawSkyThing(at: Offset, r: Float, index: Int, flake: Colo
 }
 
 // pine and light along the top: a wire in swags with a bulb hanging from each of three points of every swag
-private fun DrawScope.drawGarland(x0: Float, x1: Float, ry: Float, unit: Float, wire: Color, newYear: Boolean, t: Float) {
+private fun DrawScope.drawGarland(x0: Float, x1: Float, ry: Float, unit: Float, wire: Color, newYear: Boolean, cutouts: List<Rect>, t: Float) {
     val room = x1 - x0
     val swags = (room / (118 * unit)).roundToInt().coerceAtLeast(2)
     val step = room / swags
@@ -224,14 +233,22 @@ private fun DrawScope.drawGarland(x0: Float, x1: Float, ry: Float, unit: Float, 
                 moveTo(a.x, a.y)
                 quadraticTo(c.x, c.y, b.x, b.y)
             }
-            drawPath(path, wire.copy(alpha = wire.alpha * t), style = Stroke(1.6f * unit, cap = StrokeCap.Round))
-            if (newYear && i > 0) drawStreamer(a, ry * 0.9f, unit, PartyColors[(i + 1) % 3], t, i)
+            // the wire passes behind the camera, if there is one: it is left out where it would be
+            aroundCutouts(cutouts) {
+                drawPath(path, wire.copy(alpha = wire.alpha * t), style = Stroke(1.6f * unit, cap = StrokeCap.Round))
+            }
+            if (newYear && i > 0 && !cutouts.hit(Rect(a.x - 6 * unit, a.y, a.x + 6 * unit, a.y + ry * 0.9f), 2 * unit)) {
+                drawStreamer(a, ry * 0.9f, unit, PartyColors[(i + 1) % 3], t, i)
+            }
             for (k in 1..3) {
                 val u = k / 4f
                 val v = 1f - u
                 val px = v * v * a.x + 2 * v * u * c.x + u * u * b.x
                 val py = v * v * a.y + 2 * v * u * c.y + u * u * b.y
-                drawBulb(Offset(px, py + 5.5f * unit), 4.2f * unit, palette[n % palette.size], t)
+                val bulb = Offset(px, py + 5.5f * unit)
+                if (!cutouts.hit(Rect(bulb.x - 6 * unit, bulb.y - 8 * unit, bulb.x + 6 * unit, bulb.y + 5 * unit), 0f)) {
+                    drawBulb(bulb, 4.2f * unit, palette[n % palette.size], t)
+                }
                 n++
             }
         }

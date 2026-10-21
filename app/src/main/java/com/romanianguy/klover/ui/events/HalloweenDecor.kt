@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -77,14 +78,17 @@ private fun HalloweenPageDecor(modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
     val colors = remember(scheme) { HalloweenColors.of(scheme) }
     val arrive = rememberArrival()
+    val cutouts = rememberCutouts()
     Canvas(modifier.fillMaxSize().clearAndSetSemantics { }) {
         val t = arrive.value
         val dp = density
         val w = size.width
         val h = size.height
         val strand = colors.strand.copy(alpha = colors.strand.alpha * t)
-        drawWeb(Offset(0f, 0f), 150 * dp, 120 * dp, 1f, strand)
-        drawWeb(Offset(w, 0f), 118 * dp, 96 * dp, -1f, strand)
+        aroundCutouts(cutouts) {
+            drawWeb(Offset(0f, 0f), 150 * dp, 120 * dp, 1f, strand)
+            drawWeb(Offset(w, 0f), 118 * dp, 96 * dp, -1f, strand)
+        }
         // the spider hangs down the empty middle of the page, its thread running behind the profile card
         val thread = (h * 0.22f).coerceAtMost(210 * dp) * overshoot(t)
         drawSpider(Offset(w * 0.74f, 0f), thread, dp, colors.spider, strand.copy(alpha = 0.7f * t))
@@ -141,6 +145,7 @@ private fun HalloweenDecor(bottomInset: Dp, startX: Dp, perched: Boolean, modifi
     // the top decorations stay inside the band of the status bar, so they never sit on the top bar's title or buttons
     val band = (WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 6.dp).coerceIn(34.dp, 64.dp)
     val arrive = rememberArrival()
+    val cutouts = rememberCutouts()
 
     Box(modifier.fillMaxSize().clearAndSetSemantics { }) {
         Canvas(Modifier.fillMaxSize()) {
@@ -152,13 +157,18 @@ private fun HalloweenDecor(bottomInset: Dp, startX: Dp, perched: Boolean, modifi
             val wide = startX.value > 0f || room > 520 * dp
             val ry = band.toPx()
             val color = strand.copy(alpha = strand.alpha * t)
-            drawWeb(Offset(x0, 0f), (if (wide) 150 else 112) * dp, ry, 1f, color)
-            drawWeb(Offset(size.width, 0f), (if (wide) 120 else 84) * dp, ry, -1f, color)
+            aroundCutouts(cutouts) {
+                drawWeb(Offset(x0, 0f), (if (wide) 150 else 112) * dp, ry, 1f, color)
+                drawWeb(Offset(size.width, 0f), (if (wide) 120 else 84) * dp, ry, -1f, color)
+            }
 
             // the spider lowers itself on its thread and swings a little past where it stops
             val scale = (band.value / 54f).coerceIn(0.62f, 1f)
             val thread = ry * 0.3f * overshoot(t)
-            drawSpider(Offset(x0 + (if (wide) 46 else 84) * dp, 0f), thread, dp * scale, spider, color.copy(alpha = 0.7f * t))
+            val spiderX = x0 + (if (wide) 46 else 84) * dp
+            if (!cutouts.hit(Rect(spiderX - 16 * dp, 0f, spiderX + 16 * dp, ry), 0f)) {
+                drawSpider(Offset(spiderX, 0f), thread, dp * scale, spider, color.copy(alpha = 0.7f * t))
+            }
 
             val spots = if (wide) {
                 listOf(0.26f to 0.34f, 0.34f to 0.62f, 0.42f to 0.26f, 0.5f to 0.58f, 0.57f to 0.3f)
@@ -167,7 +177,9 @@ private fun HalloweenDecor(bottomInset: Dp, startX: Dp, perched: Boolean, modifi
             }
             for ((i, spot) in spots.withIndex()) {
                 val s = (if (i % 2 == 0) 22f else 16f) * dp * scale
-                drawBat(Offset(x0 + room * spot.first, ry * spot.second + s * 0.4f * (1f - t)), s, bat.copy(alpha = t), tilt = ((i % 3) - 1) * 10f, flap = if (i % 2 == 0) 1f else 0.6f)
+                val at = Offset(x0 + room * spot.first, ry * spot.second + s * 0.4f * (1f - t))
+                if (cutouts.hit(Rect(at.x - s, at.y - s, at.x + s, at.y + s), 0f)) continue
+                drawBat(at, s, bat.copy(alpha = t), tilt = ((i % 3) - 1) * 10f, flap = if (i % 2 == 0) 1f else 0.6f)
             }
 
             // pumpkins in the bottom corners, over what is there (on a phone they sit on the floating bar instead)

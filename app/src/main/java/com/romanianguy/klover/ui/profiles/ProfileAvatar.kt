@@ -163,14 +163,15 @@ fun ProfileAvatar(profile: SavedProfile, size: Dp, modifier: Modifier = Modifier
         }
         if (seasonal) {
             Canvas(Modifier.matchParentSize()) {
-                val corner = Offset(this.size.width * 0.8f, this.size.height * 0.8f)
+                // the top right corner: the check mark of the picker sits on the bottom right one
+                val corner = Offset(this.size.width * 0.8f, this.size.height * 0.22f)
                 val width = this.size.width
                 when (event!!.event) {
                     SeasonalEvent.Halloween -> drawPumpkin(corner, width * 0.38f)
-                    SeasonalEvent.Christmas -> drawTree(corner.copy(y = corner.y - width * 0.03f), width * 0.34f)
+                    SeasonalEvent.Christmas -> drawTree(corner.copy(y = corner.y + width * 0.04f), width * 0.34f)
                     SeasonalEvent.ChristmasNewYear -> {
                         drawBauble(corner, width * 0.15f, Color(0xFFD83B3B))
-                        drawStar(Offset(width * 0.93f, width * 0.64f), width * 0.1f, Color(0xFFFFC94D))
+                        drawStar(Offset(width * 0.92f, width * 0.08f), width * 0.1f, Color(0xFFFFC94D))
                     }
                 }
             }
