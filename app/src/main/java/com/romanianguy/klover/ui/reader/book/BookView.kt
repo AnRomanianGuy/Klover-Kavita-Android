@@ -42,6 +42,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.style.ResolvedTextDirection
 import androidx.compose.ui.unit.IntOffset
@@ -138,7 +142,9 @@ internal fun BookView(
 
     var size by remember { mutableStateOf(IntSize.Zero) }
     val sizes = remember(model) { mutableStateMapOf<String, IntSize>() }
-    var measured by remember(model) { mutableStateOf(model.images.isEmpty()) }
+    // the fonts the book brings, by family, once they are in
+    val fontFamilies = remember(model) { mutableStateMapOf<String, FontFamily>() }
+    var measured by remember(model) { mutableStateOf(model.images.isEmpty() && model.fonts.isEmpty()) }
     var layout by remember(model) { mutableStateOf<BookLayout?>(null) }
     var current by remember(model) { mutableIntStateOf(0) }
     var offset by remember(model) { mutableFloatStateOf(0f) }
@@ -147,11 +153,20 @@ internal fun BookView(
 
     LaunchedEffect(model) {
         controller.speech = model.speech
-        if (model.images.isEmpty()) return@LaunchedEffect
+        if (model.images.isEmpty() && model.fonts.isEmpty()) return@LaunchedEffect
         val gate = Semaphore(6)
         coroutineScope {
             val jobs = model.images.map { src ->
                 launch { gate.withPermit { images.size(src)?.let { sizes[src] = it } } }
+            } + model.fonts.groupBy { it.family }.map { (family, list) ->
+                launch {
+                    val loaded = list.mapNotNull { f ->
+                        images.fontFile(f.src)?.let { file ->
+                            Font(file, if (f.bold) FontWeight.Bold else FontWeight.Normal, if (f.italic) FontStyle.Italic else FontStyle.Normal)
+                        }
+                    }
+                    if (loaded.isNotEmpty()) fontFamilies[family] = FontFamily(loaded)
+                }
             }
             withTimeoutOrNull(IMAGE_SIZE_WAIT_MS) { jobs.joinAll() }
             measured = true
@@ -164,7 +179,7 @@ internal fun BookView(
 
     LaunchedEffect(model, style, size, measured) {
         if (size == IntSize.Zero || !measured) return@LaunchedEffect
-        snapshotFlow { sizes.toMap() }.collectLatest { known ->
+        snapshotFlow { sizes.toMap() to fontFamilies.toMap() }.collectLatest { (known, loadedFonts) ->
             val result = withContext(Dispatchers.Default) {
                 layoutBook(
                     model,
@@ -175,6 +190,7 @@ internal fun BookView(
                     direction,
                     resolver,
                     known,
+                    loadedFonts,
                 ) { ensureActive() }
             }
             layout = result

@@ -260,7 +260,7 @@ internal fun BookReaderContent(
     }
     val client = koinInject<OkHttpClient>()
     val images = remember(serverUrl, viewModel, client) {
-        BookImages(serverUrl, client) { query -> viewModel.localBookResource(query) }
+        BookImages(serverUrl, client, context.cacheDir) { query -> viewModel.localBookResource(query) }
     }
 
     var overlayVisible by rememberSaveable { mutableStateOf(false) }

@@ -51,10 +51,13 @@ SERIES_BY_ID = {x["id"]: x for x in SERIES}
 # ---- a book made to exercise the EPUB reader: CSS, SVG, tables, lists, page breaks (series STYLE_TEST) ----
 STYLE_TEST = 34
 SERIES.append({"id": STYLE_TEST, "name": "Style Test (EPUB)", "originalName": "Style Test", "localizedName": "Style Test",
-               "sortName": "Style Test", "pages": 7, "pagesRead": 0, "format": 3, "libraryId": 3, "libraryName": "Books", "userRating": 0})
+               "sortName": "Style Test", "pages": 8, "pagesRead": 0, "format": 3, "libraryId": 3, "libraryName": "Books", "userRating": 0})
 SERIES_BY_ID[STYLE_TEST] = SERIES[-1]
 
-STYLE_TITLES = ["Selectors and spacing", "Pictures and SVG", "Tables", "Lists and breaks", "Poems and ruby", "Odds and ends", "Generated text and spans"]
+STYLE_TITLES = ["Selectors and spacing", "Pictures and SVG", "Tables", "Lists and breaks", "Poems and ruby", "Odds and ends", "Generated text and spans",
+                "Floats, fonts, pictures in lines"]
+# a TrueType file served to the book as its own font (--font PATH); none is kept in the repository
+FONT_FILE = ""
 
 SAMPLE_SVG = (
     '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="140" viewBox="0 0 240 140">'
@@ -145,6 +148,22 @@ def style_test_html(cid, page, host):
             '<div class="verse"><p>Line one of a verse</p><p>Line two, a little shorter</p><p>Line three</p></div>'
             '<p>Ruby text: <ruby>漢字<rp>(</rp><rt>かんじ</rt><rp>)</rp></ruby> should read as the base text only.</p>'
             '<pre>preformatted   text\n  keeps its   spaces</pre></div>'
+        )
+    if page == 7:
+        para = f"{WORDS}{WORDS}"
+        return (
+            "<style>"
+            f"@font-face{{font-family:'Test Face';src:url({base}font.ttf) format('truetype')}}"
+            " .reading-section .fancy{font-family:'Test Face', serif;font-size:1.25em}"
+            " .reading-section img.fl{float:left;width:32%;margin:0 .8em .2em 0}"
+            " .reading-section img.fr{float:right;width:30%;margin:0 0 .2em .8em}</style>"
+            '<div class="chapter"><h1>Floats, fonts, pictures in lines</h1>'
+            f'<p>An icon <img class="emoji" src="{base}logo.svg" alt="logo"> in the middle of a sentence, and a small picture '
+            f'<img src="{base}fig3.png" height="22" alt="tiny"> sized by the book, both stay in their line.</p>'
+            f'<img class="fl" src="{base}fig2.png" alt="left figure"><p>{para}</p><p>{WORDS}</p>'
+            f'<img class="fr" src="{base}fig3.png" alt="right figure"><p>{para}</p>'
+            '<p class="fancy">This paragraph is set in a font the book brings along, whatever the reader font is.</p>'
+            f'<p>{WORDS}</p></div>'
         )
     if page == 6:
         return (
@@ -245,7 +264,7 @@ def pages_for(s):
     if s == WEBTOON:
         return 12
     fmt = SERIES_BY_ID[s]["format"]
-    return 8 if fmt == 4 else (7 if s == STYLE_TEST else 6) if fmt == 3 else PAGES
+    return 8 if fmt == 4 else (8 if s == STYLE_TEST else 6) if fmt == 3 else PAGES
 
 
 def decode_chapter(cid):
@@ -689,7 +708,7 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/Series/chapter":
             # The word count the time-left estimate starts a book from. The EPUB's real text is about 48000 characters, i.e. roughly
             # 8000 words, so this count is a good deal too low - which is what lets the estimate learn how far counts can be off.
-            return self.send(200, {"id": int(g("chapterId")), "pages": 7, "wordCount": 7000})
+            return self.send(200, {"id": int(g("chapterId")), "pages": 8, "wordCount": 8000})
         if p == "/api/Reader/continue-point":
             return self.send(200, continue_point(g("seriesId")))
         if p == "/api/Reader/get-progress":
@@ -732,6 +751,11 @@ class Handler(BaseHTTPRequestHandler):
         if m:
             return self.send(200, [{"title": book_section_title(i), "part": "", "page": i, "children": []} for i in range(6)])
         m = re.fullmatch(r"/api/book/(\d+)/book-resources", p, re.I)
+        if m and q.get("file", [""])[0].endswith(".ttf"):
+            if not FONT_FILE:
+                return self.send(404, "")
+            with open(FONT_FILE, "rb") as f:
+                return self.send(200, f.read(), "font/ttf")
         if m and q.get("file", [""])[0].endswith(".svg"):
             return self.send(200, SAMPLE_SVG, "image/svg+xml")
         if m:
@@ -747,9 +771,11 @@ if __name__ == "__main__":
     ap.add_argument("--token-ttl", type=int, default=0)
     ap.add_argument("--showcase", action="store_true", help="serve original generated artwork and prose (for screenshots and recordings)")
     ap.add_argument("--loose", type=int, default=0, help="chapters that belong to no volume, listed twice like Kavita does")
+    ap.add_argument("--font", default="", help="a .ttf file to serve to the style test book as its embedded font")
     ap.add_argument("--delay", type=float, default=0.0, help="seconds to wait before serving each page / picture / PDF")
     args = ap.parse_args()
     Handler.ttl = args.token_ttl
+    FONT_FILE = args.font
     LOOSE = args.loose
     if args.showcase:
         install_showcase()

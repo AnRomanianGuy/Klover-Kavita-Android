@@ -3,6 +3,8 @@ package com.romanianguy.klover.ui.reader.book
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
@@ -25,6 +27,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
+import java.util.IdentityHashMap
 import kotlin.math.max
 import kotlin.math.min
 
@@ -120,7 +123,25 @@ private class Laid(
     val keepWithNext: Boolean,
     val rightPx: Float = 0f,
     val table: TableLaid? = null,
+    val float: FloatGroup? = null,
 )
+
+// text that flows beside a picture: [fromLine] until [toLine] of the layout, [y] below the top of the picture
+private class FloatText(
+    val block: TextBlock,
+    val layout: TextLayoutResult,
+    val x: Float,
+    val width: Float,
+    val y: Float,
+    val fromLine: Int,
+    val toLine: Int,
+)
+
+// a picture on one side with the text that flows round it; they are placed together
+private class FloatGroup(val side: Int, val gap: Float, val height: Float, val texts: List<FloatText>)
+
+// a picture standing in a line of text, at character [index]
+private class Slot(val index: Int, val src: String, val alt: String)
 
 private class CellLaid(val block: TextBlock, val layout: TextLayoutResult, val x: Float, val w: Float)
 
@@ -137,7 +158,7 @@ private fun contrast(a: Color, b: Color): Float {
     return if (la > lb) la / lb else lb / la
 }
 
-private fun TextBlock.annotated(style: BookStyle, baseSp: Float): AnnotatedString = buildAnnotatedString {
+private fun TextBlock.annotated(style: BookStyle, baseSp: Float, fonts: Map<String, FontFamily> = emptyMap()): AnnotatedString = buildAnnotatedString {
     append(text)
     for (s in spans) {
         val f = s.fmt
@@ -153,7 +174,7 @@ private fun TextBlock.annotated(style: BookStyle, baseSp: Float): AnnotatedStrin
             color = if (f.link != null) style.link else own ?: Color.Unspecified,
             fontWeight = if (f.bold) FontWeight.Bold else null,
             fontStyle = if (f.italic) FontStyle.Italic else null,
-            fontFamily = if (f.mono) FontFamily.Monospace else null,
+            fontFamily = if (f.mono) FontFamily.Monospace else f.font?.takeIf { style.bookStyles }?.let { fonts[it] },
             fontSize = if (f.sizeRel != 1f) (baseSp * scale * f.sizeRel).sp else TextUnit.Unspecified,
             letterSpacing = if (style.bookStyles && f.spacing != 0f) (f.spacing * baseSp * scale).sp else TextUnit.Unspecified,
             baselineShift = when (f.baseline) {
@@ -182,6 +203,7 @@ private fun TextBlock.textStyle(style: BookStyle, baseSp: Float): TextStyle {
     }
     val first = box.firstEm
     val indent = when {
+        continued -> TextIndent.None
         hang > 0f -> TextIndent(0.sp, (hang * size).sp)
         style.bookStyles && first != null && kind == Kind.Para -> TextIndent((first.coerceAtLeast(0f) * baseSp).sp, 0.sp)
         style.indent && kind == Kind.Para -> TextIndent((1.5f * size).sp, 0.sp)
@@ -214,6 +236,7 @@ internal fun layoutBook(
     direction: LayoutDirection,
     resolver: FontFamily.Resolver,
     imageSizes: Map<String, IntSize>,
+    fonts: Map<String, FontFamily>,
     checkActive: () -> Unit,
 ): BookLayout {
     val dp = density.density
@@ -232,16 +255,116 @@ internal fun layoutBook(
 
     val measurer = TextMeasurer(resolver, density, direction, 0)
 
-    fun measure(block: TextBlock, text: TextStyle, width: Float, style: BookStyle) = measurer.measure(
-        text = block.annotated(style, baseSp),
-        style = text,
-        // the whole width, so centred and right aligned lines have room to move in
-        constraints = width.toInt().coerceAtLeast(1).let { Constraints(minWidth = it, maxWidth = it) },
-        layoutDirection = direction,
-        density = density,
-        fontFamilyResolver = resolver,
-        skipCache = true,
-    )
+    // where the pictures in lines of text of each laid out block are, by layout
+    val slots = IdentityHashMap<TextLayoutResult, List<Slot>>()
+
+    // The room each picture in a line of text takes, as the book asks for it, else a little more than the height of the line
+    // in the shape the picture has (square while that is not known)
+    fun placeholders(block: TextBlock, width: Float): Pair<List<AnnotatedString.Range<Placeholder>>, List<Slot>> {
+        val ranges = ArrayList<AnnotatedString.Range<Placeholder>>()
+        val found = ArrayList<Slot>()
+        for (sp in block.spans) {
+            val image = sp.fmt.image ?: continue
+            for (i in sp.start until sp.end) {
+                if (block.text.getOrNull(i) != PICTURE_CHAR) continue
+                val emPx = with(density) { (baseSp * block.scale * sp.fmt.sizeRel).sp.toPx() }
+                val natural = imageSizes[image.src]
+                val aspect = if (natural != null && natural.height > 0) natural.width.toFloat() / natural.height else 1f
+                var h = image.heightEm?.times(emPx)
+                var w = image.widthEm?.times(emPx)
+                when {
+                    h != null && w == null -> w = h * aspect
+                    w != null && h == null -> h = w / aspect
+                    h == null && w == null -> {
+                        h = 1.15f * emPx
+                        w = h * aspect
+                    }
+                }
+                val height = h!!.coerceIn(0.3f * emPx, 3f * emPx)
+                val wide = w!!.coerceIn(0.3f * emPx, width * 0.9f)
+                ranges += AnnotatedString.Range(
+                    Placeholder(with(density) { wide.toSp() }, with(density) { height.toSp() }, PlaceholderVerticalAlign.TextCenter),
+                    i,
+                    i + 1,
+                )
+                found += Slot(i, image.src, image.alt)
+            }
+        }
+        return ranges to found
+    }
+
+    fun measure(block: TextBlock, text: TextStyle, width: Float, style: BookStyle): TextLayoutResult {
+        val (ranges, found) = placeholders(block, width)
+        val result = measurer.measure(
+            text = block.annotated(style, baseSp, fonts),
+            style = text,
+            placeholders = ranges,
+            // the whole width, so centred and right aligned lines have room to move in
+            constraints = width.toInt().coerceAtLeast(1).let { Constraints(minWidth = it, maxWidth = it) },
+            layoutDirection = direction,
+            density = density,
+            fontFamilyResolver = resolver,
+            skipCache = true,
+        )
+        if (found.isNotEmpty()) slots[result] = found
+        return result
+    }
+
+    // the pictures that stand in the lines of a piece of text, where the layout has made room for them
+    fun inlinePieces(piece: TextPiece): List<ImagePiece> {
+        val found = slots[piece.layout] ?: return emptyList()
+        val rects = piece.layout.placeholderRects
+        val out = ArrayList<ImagePiece>()
+        for ((k, slot) in found.withIndex()) {
+            if (slot.index < piece.charFrom || slot.index >= piece.charTo) continue
+            val r = rects.getOrNull(k) ?: continue
+            out += ImagePiece(ImageBlock(slot.src, slot.alt), piece.x + r.left, piece.y - piece.top + r.top, r.width, r.height)
+        }
+        return out
+    }
+
+    // the space above and below a block of text
+    fun spacing(block: TextBlock): Pair<Float, Float> {
+        val size = em * block.scale
+        var (before, after) = when (block.kind) {
+            Kind.Heading -> (1.0f * size) to (0.45f * size)
+            Kind.ListItem -> 0f to (0.25f * em)
+            else -> 0f to paraGap
+        }
+        if (bookSpacing && block.kind != Kind.Pre) {
+            block.box.beforeEm?.let { before = it * em }
+            block.box.afterEm?.let { after = it * em }
+        }
+        // the rest of a paragraph that went on under a picture follows on from the lines above
+        if (block.continued) before = 0f
+        return before to after
+    }
+
+    // a picture's size on the page: its own, or what the book asks for, kept within a column
+    fun pictureSize(block: ImageBlock): Pair<Float, Float> {
+        val natural = block.natural ?: imageSizes[block.src]
+        var w: Float
+        var h: Float
+        if (natural != null && natural.width > 0 && natural.height > 0) {
+            w = natural.width * dp
+            h = natural.height * dp
+        } else {
+            // Not measured (yet): a plausible frame, so the page is laid out and can be fixed up when the
+            // size is known.
+            w = colW
+            h = colW * 0.75f
+        }
+        val wantedW = block.widthShare?.let { colW * it } ?: block.widthDp?.let { it * dp }
+        if (wantedW != null) {
+            h = if (block.heightDp != null && block.widthShare == null) block.heightDp * dp else h * wantedW / w
+            w = wantedW
+        } else if (block.heightDp != null) {
+            w = w * block.heightDp * dp / h
+            h = block.heightDp * dp
+        }
+        val scale = min(1f, min(colW / w, colH / h))
+        return (w * scale) to (h * scale)
+    }
 
     // a table: the columns share the width by how wide their text wants to be, every cell is one block of text
     fun table(t: TableBlock): TableLaid {
@@ -307,54 +430,82 @@ internal fun layoutBook(
         return TableLaid(rows, widths.sum(), padX, padY)
     }
 
+    // A picture the book floats to one side, with the text after it that flows round it. The lines that begin beside the
+    // picture are laid out narrower; if the paragraph goes on below it, the rest becomes a block of its own at the full width.
+    // Null when it is better as a picture on its own: its size is not known yet, it is wide, or no text follows
+    val blocks = ArrayList(model.blocks)
+
+    fun floating(i: Int): Pair<Laid, Int>? {
+        val image = blocks[i] as ImageBlock
+        if (image.natural == null && imageSizes[image.src] == null && image.widthShare == null && image.widthDp == null) return null
+        val (w, h) = pictureSize(image)
+        if (w > colW * 0.62f || w < 8f) return null
+        val gap = 0.8f * em
+        val limit = min(h, colH)
+        val texts = ArrayList<FloatText>()
+        var used = 0f
+        var previousAfter = 0f
+        var consumed = 1
+        var j = i + 1
+        while (j < blocks.size && used < limit - 0.5f) {
+            val t = blocks[j] as? TextBlock ?: break
+            if (t.kind == Kind.Heading || t.kind == Kind.Pre) break
+            val book = style.bookStyles
+            val indent = ((if (book) t.box.indent else t.indent) * 1.4f + (if (book) t.box.leftEm else 0f)) * em
+            val right = if (book) t.box.rightEm * em else 0f
+            val width = colW - w - gap - indent - right
+            if (width < 6 * em) break
+            val layout = measure(t, t.textStyle(style, baseSp), width, style)
+            val (before, after) = spacing(t)
+            val start = if (texts.isEmpty()) 0f else used + max(previousAfter, before)
+            if (start >= limit - 0.5f) break
+            // the lines that begin beside the picture
+            var lines = 0
+            while (lines < layout.lineCount && start + layout.getLineTop(lines) < limit - 0.5f) lines++
+            if (lines == 0) break
+            texts += FloatText(t, layout, indent, width, start, 0, lines)
+            used = start + layout.getLineBottom(lines - 1)
+            previousAfter = after
+            if (lines < layout.lineCount) {
+                blocks[j] = t.slice(layout.getLineEnd(lines - 1))
+                consumed = j - i
+                break
+            }
+            j++
+            consumed = j - i
+        }
+        if (texts.isEmpty()) return null
+        val group = FloatGroup(image.side, gap, max(h, used), texts)
+        return Laid(image, null, 0f, w, h, 0.3f * em, paraGap, false, float = group) to consumed
+    }
+
     // 1. Measure every block at the width it will have.
-    val laid = ArrayList<Laid>(model.blocks.size)
-    for (block in model.blocks) {
+    val laid = ArrayList<Laid>(blocks.size)
+    var next = 0
+    while (next < blocks.size) {
+        val block = blocks[next]
         checkActive()
+        if (block is ImageBlock && block.side != 0) {
+            val group = floating(next)
+            if (group != null) {
+                laid += group.first
+                next += group.second
+                continue
+            }
+        }
         laid += when (block) {
             is TextBlock -> {
-                val size = em * block.scale
                 val book = style.bookStyles
                 val indent = ((if (book) block.box.indent else block.indent) * 1.4f + (if (book) block.box.leftEm else 0f)) * em
                 val right = if (book) block.box.rightEm * em else 0f
                 val width = (colW - indent - right).coerceAtLeast(48f)
                 val layout = measure(block, block.textStyle(style, baseSp), width, style)
-                var (before, after) = when (block.kind) {
-                    Kind.Heading -> (1.0f * size) to (0.45f * size)
-                    Kind.ListItem -> 0f to (0.25f * em)
-                    else -> 0f to paraGap
-                }
-                if (bookSpacing && block.kind != Kind.Pre) {
-                    block.box.beforeEm?.let { before = it * em }
-                    block.box.afterEm?.let { after = it * em }
-                }
+                val (before, after) = spacing(block)
                 Laid(block, layout, indent, 0f, 0f, before, after, block.kind == Kind.Heading, right)
             }
 
             is ImageBlock -> {
-                val natural = block.natural ?: imageSizes[block.src]
-                var w: Float
-                var h: Float
-                if (natural != null && natural.width > 0 && natural.height > 0) {
-                    w = natural.width * dp
-                    h = natural.height * dp
-                } else {
-                    // Not measured (yet): a plausible frame, so the page is laid out and can be fixed up when the
-                    // size is known.
-                    w = colW
-                    h = colW * 0.75f
-                }
-                val wantedW = block.widthShare?.let { colW * it } ?: block.widthDp?.let { it * dp }
-                if (wantedW != null) {
-                    h = if (block.heightDp != null && block.widthShare == null) block.heightDp * dp else h * wantedW / w
-                    w = wantedW
-                } else if (block.heightDp != null) {
-                    w = w * block.heightDp * dp / h
-                    h = block.heightDp * dp
-                }
-                val scale = min(1f, min(colW / w, colH / h))
-                w *= scale
-                h *= scale
+                val (w, h) = pictureSize(block)
                 Laid(block, null, 0f, w, h, 0.3f * em, 0.6f * em, false)
             }
 
@@ -367,6 +518,7 @@ internal fun layoutBook(
 
             BreakBlock -> Laid(block, null, 0f, 0f, 0f, 0f, 0f, false)
         }
+        next++
     }
 
     // 2. Pour them into columns.
@@ -409,7 +561,7 @@ internal fun layoutBook(
                 if (first || current.isEmpty()) current += RulePiece(x, at, table.width)
                 for (cell in row.cells) {
                     val lines = cell.layout.lineCount
-                    current += TextPiece(
+                    val piece = TextPiece(
                         block = cell.block,
                         layout = cell.layout,
                         x = x + cell.x + table.padX,
@@ -420,12 +572,44 @@ internal fun layoutBook(
                         charFrom = 0,
                         charTo = cell.layout.getLineEnd(lines - 1),
                     )
+                    current += piece
+                    current += inlinePieces(piece)
                 }
                 current += RulePiece(x, at + row.height, table.width)
                 y = at + row.height
                 first = false
             }
             previousAfter = item.after
+            continue
+        }
+        val group = item.float
+        if (group != null) {
+            val spacing = if (current.isEmpty()) 0f else max(previousAfter, item.before)
+            if (y + spacing + group.height > colH && current.isNotEmpty()) nextColumn()
+            val at = if (current.isEmpty()) 0f else y + max(previousAfter, item.before)
+            val picture = item.block as ImageBlock
+            current += ImagePiece(picture, if (group.side < 0) 0f else colW - item.imageW, at, item.imageW, min(item.imageH, colH))
+            val shift = if (group.side < 0) item.imageW + group.gap else 0f
+            for (t in group.texts) {
+                val top = t.layout.getLineTop(t.fromLine)
+                val piece = TextPiece(
+                    block = t.block,
+                    layout = t.layout,
+                    x = t.x + shift,
+                    y = at + t.y,
+                    w = t.width,
+                    h = t.layout.getLineBottom(t.toLine - 1) - top,
+                    top = top,
+                    charFrom = t.layout.getLineStart(t.fromLine),
+                    charTo = t.layout.getLineEnd(t.toLine - 1),
+                )
+                current += piece
+                current += inlinePieces(piece)
+            }
+            y = at + group.height
+            // the rest of a paragraph that went on below the picture follows straight on, with no gap between paragraphs
+            val goesOn = (laid.getOrNull(index + 1)?.block as? TextBlock)?.continued == true
+            previousAfter = if (goesOn) 0f else item.after
             continue
         }
         val layout = item.layout
@@ -474,7 +658,7 @@ internal fun layoutBook(
             val last = line + fit - 1
             val at = y + spacing
             val height = layout.getLineBottom(last) - firstTop
-            current += TextPiece(
+            val piece = TextPiece(
                 block = block,
                 layout = layout,
                 x = item.indentPx,
@@ -485,6 +669,8 @@ internal fun layoutBook(
                 charFrom = layout.getLineStart(line),
                 charTo = layout.getLineEnd(last),
             )
+            current += piece
+            current += inlinePieces(piece)
             y = at + height
             line += fit
             if (line < lines) nextColumn()

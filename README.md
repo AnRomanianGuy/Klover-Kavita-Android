@@ -376,11 +376,14 @@ If something here matters to you, say so in an issue. That is how I decide what 
 I would rather you hear it from me:
 
 - **EPUB limits.** The reader uses its own layout, not a browser. It follows a good part of the book's CSS, but not all of
-  it: no floating pictures (a picture stands on a line of its own), no embedded fonts and no pictures inside a line of
-  text. A drop cap is shown as a big first letter that stays on the first line, not sunk into the lines below it. A
-  table cell that spans rows leaves its place empty in the rows under it, and the lines still run through it. Text a
-  stylesheet adds with `::before` / `::after` is shown when it is plain text (counters and pictures are not). A
-  letter-spacing request is dropped in justified paragraphs.
+  it. A picture the book floats to a side has the text flowing round it when it is narrower than about three fifths of
+  the column (wider ones stand on their own), and only for the paragraphs right after it. A small picture in the middle
+  of a sentence stays in its line when the book asks for it small or calls it an icon, a glyph or the like; a bigger
+  one splits the paragraph. Fonts a book brings along are used when "Use the book's own styling" is on and they are
+  TrueType or OpenType files (WOFF is not read). A drop cap is shown as a big first letter that stays on the first
+  line, not sunk into the lines below it. A table cell that spans rows leaves its place empty in the rows under it, and
+  the lines still run through it. Text a stylesheet adds with `::before` / `::after` is shown when it is plain text
+  (counters and pictures are not). A letter-spacing request is dropped in justified paragraphs.
 - **A PDF's sharper picture takes a moment.** When you zoom, the page first shows the soft picture and swaps in the
   sharp one a split second after you stop.
 - **Most testing was on an emulator.** The foldable features (book flip, spine, tabletop, posture changes) were built and

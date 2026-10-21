@@ -388,6 +388,74 @@ class BookStyleTest {
     }
 
     @Test
+    fun aSmallPictureInTheMiddleOfTextStaysInItsLine() {
+        val m = parse("<p>one <img class='emoji' src='a.png' alt='smile'> two <img src='b.png' height='16'> three</p>")
+        val t = m.texts().single()
+        assertEquals("one $PICTURE_CHAR two $PICTURE_CHAR three", t.text)
+        val pictures = t.spans.mapNotNull { it.fmt.image }
+        assertEquals(listOf("a.png", "b.png"), pictures.map { it.src })
+        assertEquals(1f, pictures[1].heightEm!!, 0.001f)
+        assertEquals("a picture in the line is a space when read out", "one   two   three", m.speech)
+        assertEquals(listOf("a.png", "b.png"), m.images)
+    }
+
+    @Test
+    fun aPictureOnItsOwnOrABigOneInsideTextStaysABlock() {
+        val m = parse("<p><img src='c.png'></p><p>text <img src='d.png'> more</p><p>text <img src='e.png' width='400'></p>")
+        assertEquals(listOf("c.png", "d.png", "e.png"), m.blocks.filterIsInstance<ImageBlock>().map { it.src })
+        assertTrue(m.texts().none { PICTURE_CHAR in it.text })
+    }
+
+    @Test
+    fun aPictureTheBookFloatsKnowsItsSide() {
+        val m = parse(
+            "<p>x</p><img src='l.png' align='left' width='100'><img src='r.png' style='float:right' width='100'>" +
+                "<div style='float:left'><img src='w.png' width='100'></div><img src='n.png' width='100'>",
+        )
+        val sides = m.blocks.filterIsInstance<ImageBlock>().associate { it.src to it.side }
+        assertEquals(mapOf("l.png" to -1, "r.png" to 1, "w.png" to -1, "n.png" to 0), sides)
+    }
+
+    @Test
+    fun aFloatedPictureIsNotSqueezedIntoTheLine() {
+        val m = parse("<p>text <img src='f.png' style='float:left' class='emoji'> more</p>")
+        assertEquals(1, m.blocks.filterIsInstance<ImageBlock>().size)
+        assertTrue(m.texts().none { PICTURE_CHAR in it.text })
+    }
+
+    @Test
+    fun theFontsABookBringsAreKeptWhenAndroidCanReadThem() {
+        val m = parse(
+            "<style>@font-face{font-family:'My Font';src:url(a.woff2) format('woff2'), url(Fonts/My.ttf) format('truetype');font-weight:bold}" +
+                " @font-face{font-family:Wide;src:url(w.woff)} p.f{font-family:'My Font', serif} p.w{font-family:Wide}</style>" +
+                "<p class='f'>one</p><p class='w'>two</p><p>three</p>",
+        )
+        assertEquals(listOf(EmbeddedFont("my font", "Fonts/My.ttf", bold = true, italic = false)), m.fonts)
+        assertEquals("my font", m.texts()[0].spans.single().fmt.font)
+        assertNull("a font that cannot be read is not named", m.texts()[1].spans.single().fmt.font)
+        assertNull(m.texts()[2].spans.single().fmt.font)
+    }
+
+    @Test
+    fun theAddressOfAFontKeepsItsLetters() {
+        val m = parse("<style>@font-face{font-family:F;src:url(Fonts/Ünder_Case.TTF)}</style><p>x</p>")
+        assertEquals("Fonts/Ünder_Case.TTF", m.fonts.single().src)
+    }
+
+    @Test
+    fun theRestOfAParagraphBelowAPictureStartsWhereTheLinesAboveStopped() {
+        val m = parse("<p>First part of it, then <b>bold text</b> and the end.</p>")
+        val t = m.texts().single()
+        val rest = t.slice(t.text.indexOf("bold text") - 1)
+        assertEquals("bold text and the end.", rest.text)
+        assertTrue(rest.continued)
+        assertEquals(t.speechStart + t.text.indexOf("bold text"), rest.speechStart)
+        assertTrue(rest.spans.first().fmt.bold)
+        assertEquals(0, rest.spans.first().start)
+        assertEquals(0f, rest.box.firstEm!!, 0f)
+    }
+
+    @Test
     fun aCellThatReachesDownAndAcrossKeepsItsWidthInTheRowsBelow() {
         val m = parse("<table><tr><td colspan='2' rowspan='2'>wide</td><td>x</td></tr><tr><td>y</td></tr></table>")
         val rows = m.blocks.filterIsInstance<TableBlock>().single().rows

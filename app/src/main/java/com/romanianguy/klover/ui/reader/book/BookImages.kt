@@ -13,7 +13,9 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
+import java.io.File
 import java.io.IOException
+import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.resume
 
@@ -23,6 +25,8 @@ import kotlin.coroutines.resume
 internal class BookImages(
     serverUrl: String,
     private val client: OkHttpClient,
+    // where the fonts a book brings are kept, so they are not fetched again
+    private val cacheDir: File? = null,
     private val local: (rawQuery: String?) -> LocalResource?,
 ) {
     private val base: HttpUrl? = "${serverUrl.trimEnd('/')}/".toHttpUrlOrNull()
@@ -36,6 +40,62 @@ internal class BookImages(
     fun model(src: String): Any? {
         val url = resolve(src) ?: return null
         return localFile(url)?.file ?: url.toString()
+    }
+
+    // The file of a font the book brings along, fetched once and kept; null if it cannot be had or is not a font Android can
+    // read. A book that sends something large as a font is not trusted
+    suspend fun fontFile(src: String): File? {
+        val url = resolve(src) ?: return null
+        val file = localFile(url)?.file ?: fetched(url)
+        return file?.takeIf { validFont(it) }
+    }
+
+    private suspend fun fetched(url: HttpUrl): File? {
+        val dir = cacheDir?.let { File(it, "book-fonts") } ?: return null
+        val key = MessageDigest.getInstance("SHA-256").digest(url.toString().toByteArray()).take(12).joinToString("") { "%02x".format(it) }
+        val target = File(dir, "$key.font")
+        if (target.isFile && target.length() > 0) return target
+        return withContext(Dispatchers.IO) {
+            try {
+                dir.mkdirs()
+                val response = client.newCall(Request.Builder().url(url).build()).await()
+                response.use { r ->
+                    if (!r.isSuccessful) return@withContext null
+                    val temp = File(dir, target.name + ".tmp")
+                    var total = 0L
+                    r.body.byteStream().use { input ->
+                        temp.outputStream().use { out ->
+                            val buffer = ByteArray(16 * 1024)
+                            while (true) {
+                                val n = input.read(buffer)
+                                if (n < 0) break
+                                total += n
+                                if (total > MAX_FONT_BYTES) {
+                                    temp.delete()
+                                    return@withContext null
+                                }
+                                out.write(buffer, 0, n)
+                            }
+                        }
+                    }
+                    if (!temp.renameTo(target)) {
+                        temp.copyTo(target, overwrite = true)
+                        temp.delete()
+                    }
+                    target
+                }
+            } catch (e: IOException) {
+                null
+            }
+        }
+    }
+
+    // a file that is not a font would only fail later, when the text is laid out
+    private fun validFont(file: File): Boolean = try {
+        android.graphics.fonts.Font.Builder(file).build()
+        true
+    } catch (e: Exception) {
+        false
     }
 
     // the picture's size in pixels, read from its header without decoding it, or `null` if that cannot be told
@@ -72,6 +132,7 @@ internal class BookImages(
 }
 
 private const val HEAD_BYTES = 64 * 1024
+private const val MAX_FONT_BYTES = 8L * 1024 * 1024
 
 // the size an SVG file asks for in its first tag, or the shape of its view box; null when it is not an SVG
 internal fun svgFileSize(head: String): IntSize? {

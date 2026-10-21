@@ -47,7 +47,21 @@ internal data class Fmt(
     val color: Color? = null,
     // in em
     val spacing: Float = 0f,
+    // a picture standing in the line of text, in the place of the one character this span covers
+    val image: InlineImage? = null,
+    // the name (lower case) of one of the book's own fonts
+    val font: String? = null,
 )
+
+// a picture set in a line of text, such as an icon or a character that is only a picture; its size is what the book asks
+// for, in em of the reader's text size
+internal data class InlineImage(val src: String, val alt: String, val widthEm: Float?, val heightEm: Float?)
+
+// a font the book brings along (@font-face); only the kinds Android can read are kept
+internal data class EmbeddedFont(val family: String, val src: String, val bold: Boolean, val italic: Boolean)
+
+// the character that stands for an inline picture in the text
+internal const val PICTURE_CHAR = '\uFFFC'
 
 internal class Span(val start: Int, val end: Int, val fmt: Fmt)
 
@@ -78,7 +92,27 @@ internal data class TextBlock(
     val hang: Float,
     val speechStart: Int,
     val box: BookBox = BookBox(indent = indent),
+    // the rest of a paragraph that went on below a picture the text flows round: it has no first line indent
+    val continued: Boolean = false,
 ) : BookBlock
+
+// the part of the block from character [from] on, for the lines below a picture that the text flows round
+internal fun TextBlock.slice(from: Int): TextBlock {
+    var cut = from.coerceIn(0, text.length)
+    // the space the line ended on is not the start of the next
+    while (cut < text.length && text[cut] == ' ') cut++
+    val kept = spans.mapNotNull { sp ->
+        if (sp.end <= cut) null else Span(maxOf(sp.start, cut) - cut, sp.end - cut, sp.fmt)
+    }
+    return copy(
+        text = text.substring(cut),
+        spans = kept,
+        speechStart = speechStart + cut,
+        box = box.copy(firstEm = 0f, beforeEm = 0f),
+        hang = 0f,
+        continued = true,
+    )
+}
 
 internal class ImageBlock(
     val src: String,
@@ -90,6 +124,8 @@ internal class ImageBlock(
     val widthShare: Float? = null,
     val widthDp: Float? = null,
     val heightDp: Float? = null,
+    // -1 floats to the left with the text flowing round it, 1 to the right, 0 stands on its own
+    val side: Int = 0,
 ) : BookBlock
 
 internal object RuleBlock : BookBlock
@@ -101,14 +137,30 @@ internal class TableCell(val block: TextBlock?, val span: Int, val header: Boole
 
 internal class TableBlock(val rows: List<List<TableCell>>) : BookBlock
 
-internal class BookModel(val blocks: List<BookBlock>, val speech: String) {
-    val images: List<String> = blocks.filterIsInstance<ImageBlock>().filter { it.svg == null }.map { it.src }.distinct()
+internal class BookModel(val blocks: List<BookBlock>, val speech: String, val fonts: List<EmbeddedFont> = emptyList()) {
+    // every picture file the section uses, those on their own and those in lines of text
+    val images: List<String> = pictureSources(blocks)
+}
+
+private fun pictureSources(blocks: List<BookBlock>): List<String> {
+    val out = ArrayList<String>()
+
+    fun inline(b: TextBlock) {
+        for (sp in b.spans) sp.fmt.image?.let { out.add(it.src) }
+    }
+    for (b in blocks) when (b) {
+        is ImageBlock -> if (b.svg == null) out.add(b.src)
+        is TextBlock -> inline(b)
+        is TableBlock -> b.rows.forEach { row -> row.forEach { c -> c.block?.let(::inline) } }
+        else -> Unit
+    }
+    return out.distinct()
 }
 
 internal fun parseBookSection(html: String): BookModel {
     val doc = Jsoup.parseBodyFragment(html)
     val css = BookCss.parse(doc.select("style").joinToString("\n") { it.data() })
-    return SectionParser(css.cascade(doc.body())).parse(doc.body())
+    return SectionParser(css.cascade(doc.body()), css.fonts).parse(doc.body())
 }
 
 // text length as the reader counts it, which is what the time-left estimate works with
@@ -117,7 +169,7 @@ fun sectionTextLength(html: String): Int = parseBookSection(html).speech.length
 internal class Decl(val value: String, val important: Boolean)
 
 // the stylesheet's rules, matched to the elements of one section with jsoup's selector engine
-internal class BookCss private constructor(private val rules: List<Rule>) {
+internal class BookCss private constructor(private val rules: List<Rule>, val fonts: List<EmbeddedFont> = emptyList()) {
     // [pseudo] is "before", "after" or "first-letter" for a rule about that part of the element, the selector being the
     // element's
     private class Rule(val selector: String, val specificity: Int, val order: Int, val decl: Map<String, Decl>, val pseudo: String? = null)
@@ -193,6 +245,9 @@ internal class BookCss private constructor(private val rules: List<Rule>) {
     companion object {
         val Empty = BookCss(emptyList())
 
+        private const val MAX_FONTS = 8
+        private val FONT_URL = Regex("url\\(\\s*(['\"]?)(.*?)\\1\\s*\\)(?:\\s*format\\(\\s*['\"]?([^'\")]*)['\"]?\\s*\\))?", RegexOption.IGNORE_CASE)
+
         private const val MAX_RULES = 4000
         private val COMMENT = Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL)
         private val AT_STATEMENT = Regex("@[a-zA-Z-]+[^;{}]*;")
@@ -212,11 +267,33 @@ internal class BookCss private constructor(private val rules: List<Rule>) {
         fun parse(text: String): BookCss {
             if (text.isBlank()) return Empty
             val rules = ArrayList<Rule>()
-            parseSheet(text.replace(COMMENT, ""), rules, intArrayOf(0))
-            return if (rules.isEmpty()) Empty else BookCss(rules.take(MAX_RULES))
+            val fonts = ArrayList<EmbeddedFont>()
+            parseSheet(text.replace(COMMENT, ""), rules, intArrayOf(0), fonts)
+            return if (rules.isEmpty() && fonts.isEmpty()) Empty else BookCss(rules.take(MAX_RULES), fonts.take(MAX_FONTS))
         }
 
-        private fun parseSheet(css: String, out: MutableList<Rule>, order: IntArray) {
+        // an @font-face: the first source Android can read (a TrueType or OpenType file; WOFF it cannot), with its weight
+        // and slant. The family's name is kept in lower case, as the rest of the values are
+        private fun fontFace(body: String): EmbeddedFont? {
+            val decl = parseDeclarations(body)
+            val family = decl["font-family"]?.value?.split(',')?.firstOrNull()?.trim()?.trim('"', '\'')?.lowercase()
+                ?.takeIf { it.isNotEmpty() } ?: return null
+            val src = decl["src"]?.value ?: return null
+            val url = FONT_URL.findAll(src).firstNotNullOfOrNull { m ->
+                val format = m.groupValues[3].lowercase()
+                val link = m.groupValues[2].trim()
+                val path = link.substringBefore('?').lowercase()
+                val readable = format in setOf("truetype", "opentype", "ttf", "otf") ||
+                    (format.isEmpty() && (path.endsWith(".ttf") || path.endsWith(".otf") || link.lowercase().contains(".ttf") || link.lowercase().contains(".otf")))
+                if (readable && link.isNotEmpty() && !link.startsWith("data:")) link else null
+            } ?: return null
+            val weight = decl["font-weight"]?.value?.lowercase().orEmpty()
+            val bold = weight == "bold" || weight == "bolder" || (weight.toIntOrNull() ?: 0) >= 600
+            val style = decl["font-style"]?.value?.lowercase().orEmpty()
+            return EmbeddedFont(family, url, bold, style == "italic" || style == "oblique")
+        }
+
+        private fun parseSheet(css: String, out: MutableList<Rule>, order: IntArray, fonts: MutableList<EmbeddedFont>) {
             var i = 0
             while (i < css.length) {
                 val open = css.indexOf('{', i)
@@ -227,7 +304,8 @@ internal class BookCss private constructor(private val rules: List<Rule>) {
                 i = close + 1
                 if (prelude.startsWith("@")) {
                     // only media for a screen; fonts, pages, animations and the rest are not used
-                    if (prelude.startsWith("@media") && appliesToScreen(prelude.removePrefix("@media").trim())) parseSheet(body, out, order)
+                    if (prelude.startsWith("@media") && appliesToScreen(prelude.removePrefix("@media").trim())) parseSheet(body, out, order, fonts)
+                    if (prelude.startsWith("@font-face")) fontFace(body)?.let(fonts::add)
                     continue
                 }
                 val decl = parseDeclarations(body)
@@ -320,8 +398,8 @@ internal class BookCss private constructor(private val rules: List<Rule>) {
                 val important = value.contains("!important", ignoreCase = true)
                 value = value.replace("!important", "", ignoreCase = true).trim()
                 if (value.isEmpty() || name.isEmpty()) continue
-                // the text of `content` keeps its letters as they are
-                expand(name, if (name == "content") value else value.lowercase(), important, out)
+                // the text of `content` and the address of a font keep their letters as they are
+                expand(name, if (name == "content" || name == "src") value else value.lowercase(), important, out)
             }
             return out
         }
@@ -449,7 +527,7 @@ private data class Ctx(
     val smallCaps: Boolean = false,
 )
 
-private class SectionParser(private val styles: BookCss.Cascade) {
+private class SectionParser(private val styles: BookCss.Cascade, private val fonts: List<EmbeddedFont> = emptyList()) {
     private val blocks = ArrayList<BookBlock>()
     private val buf = StringBuilder()
     private val spans = ArrayList<Span>()
@@ -488,7 +566,8 @@ private class SectionParser(private val styles: BookCss.Cascade) {
         fun place(b: TextBlock): TextBlock {
             if (speech.isNotEmpty()) speech.append('\n')
             val placed = b.copy(speechStart = speech.length)
-            speech.append(b.text)
+            // a picture in the line is a space when read out; the places in the text stay the same
+            speech.append(b.text.replace(PICTURE_CHAR, ' '))
             return placed
         }
         for (b in blocks) {
@@ -498,7 +577,7 @@ private class SectionParser(private val styles: BookCss.Cascade) {
                 else -> out += b
             }
         }
-        return BookModel(out, speech.toString())
+        return BookModel(out, speech.toString(), fonts)
     }
 
     private fun add(block: BookBlock) {
@@ -531,8 +610,10 @@ private class SectionParser(private val styles: BookCss.Cascade) {
             }
 
             "img" -> {
-                flush()
-                image(el, decl)
+                if (!inlineImage(el, decl, parent)) {
+                    flush()
+                    image(el, decl)
+                }
                 return
             }
 
@@ -744,7 +825,12 @@ private class SectionParser(private val styles: BookCss.Cascade) {
                 else -> f.copy(underline = f.underline || "underline" in d, strike = f.strike || "line-through" in d)
             }
         }
-        decl["font-family"]?.let { family -> if ("mono" in family || "courier" in family) f = f.copy(mono = true) }
+        decl["font-family"]?.let { family ->
+            if ("mono" in family || "courier" in family) f = f.copy(mono = true)
+            // one of the book's own fonts, when the list of families names one
+            val own = family.split(',').map { it.trim().trim('"', '\'') }.firstOrNull { name -> fonts.any { it.family == name } }
+            if (own != null) f = f.copy(font = own, mono = false)
+        }
         decl["vertical-align"]?.let { v ->
             when (v) {
                 "super" -> f = f.copy(baseline = 1, sizeRel = f.sizeRel * 0.75f)
@@ -900,9 +986,10 @@ private class SectionParser(private val styles: BookCss.Cascade) {
         return if (href.startsWith("http://", true) || href.startsWith("https://", true)) BookLink(section = null, url = href) else null
     }
 
-    private fun image(el: Element, decl: Map<String, String>) {
-        val src = el.attr("src").trim()
-        if (src.isBlank()) return
+    // the size a picture asks for, by attributes and then by the stylesheet: a share of the column, or dp
+    private class SizeHints(val share: Float?, val width: Float?, val height: Float?)
+
+    private fun sizeHints(el: Element, decl: Map<String, String>): SizeHints {
         var share: Float? = null
         var width: Float? = null
         var height: Float? = null
@@ -924,7 +1011,59 @@ private class SectionParser(private val styles: BookCss.Cascade) {
                 height = dp
             }
         }
-        add(ImageBlock(src, el.attr("alt"), widthShare = share?.coerceIn(0.05f, 1f), widthDp = width, heightDp = height))
+        return SizeHints(share, width, height)
+    }
+
+    // -1 for a picture the book floats to the left, 1 to the right: its own float or align, or that of the one thing that
+    // wraps it
+    private fun floatSide(el: Element, decl: Map<String, String>): Int {
+        fun side(v: String?) = when (v?.trim()?.lowercase()) {
+            "left", "inline-start" -> -1
+            "right", "inline-end" -> 1
+            else -> 0
+        }
+        side(decl["float"]).let { if (it != 0) return it }
+        side(el.attr("align")).let { if (it != 0) return it }
+        val wrapper = el.parent() ?: return 0
+        if (wrapper.normalName() in setOf("a", "span", "div", "figure", "p") && wrapper.children().size == 1 && wrapper.ownText().isBlank()) {
+            return side(styles.resolve(wrapper)["float"])
+        }
+        return 0
+    }
+
+    // A small picture in the middle of text, such as an icon or a character drawn as a picture, stays in its line. That is
+    // so when the paragraph has text, the book calls it an inline picture or aligns it with the text, or asks for it small
+    private fun inlineImage(el: Element, decl: Map<String, String>, ctx: Ctx): Boolean {
+        val src = el.attr("src").trim()
+        if (src.isBlank() || floatSide(el, decl) != 0) return false
+        val container = el.parents().firstOrNull { it.normalName() in BLOCKS || it.normalName() == "body" } ?: return false
+        if (container.text().isBlank()) return false
+        val hints = sizeHints(el, decl)
+        val named = el.className().lowercase().let { c -> INLINE_CLASSES.any { it in c } }
+        val aligned = decl["vertical-align"] in INLINE_ALIGNS || el.attr("align").lowercase() in setOf("middle", "absmiddle", "bottom", "top")
+        val small = (hints.height != null && hints.height <= SMALL_DP) || (hints.width != null && hints.width <= SMALL_DP)
+        if (!named && !aligned && !small) return false
+        appendRaw(
+            PICTURE_CHAR.toString(),
+            ctx.copy(fmt = ctx.fmt.copy(image = InlineImage(src, el.attr("alt"), hints.width?.div(16f), hints.height?.div(16f)))),
+        )
+        return true
+    }
+
+    private fun image(el: Element, decl: Map<String, String>) {
+        val src = el.attr("src").trim()
+        if (src.isBlank()) return
+        val hints = sizeHints(el, decl)
+        add(
+            ImageBlock(
+                src,
+                el.attr("alt"),
+                widthShare = hints.share?.coerceIn(0.05f, 1f),
+                widthDp = hints.width,
+                heightDp = hints.height,
+                side = floatSide(el, decl),
+            ),
+        )
     }
 
     private fun svg(el: Element) {
@@ -1159,6 +1298,11 @@ private class SectionParser(private val styles: BookCss.Cascade) {
     private companion object {
         // a big first letter stays within what a line can hold; it is not sunk into the lines below it
         const val MAX_INITIAL = 2.4f
+
+        // pictures this small (dp), or called one of these, are set in the line of text they are in
+        const val SMALL_DP = 56f
+        val INLINE_CLASSES = listOf("inline", "emoji", "icon", "glyph", "gaiji", "symbol", "smiley", "char")
+        val INLINE_ALIGNS = setOf("middle", "text-bottom", "text-top", "bottom", "top", "baseline")
 
         const val OPENING_MARKS = "\"'“‘«„‚([¿¡"
 
