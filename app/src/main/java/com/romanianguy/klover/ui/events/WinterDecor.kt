@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -146,17 +147,30 @@ private fun DrawScope.drawFoot(x0: Float, x1: Float, floor: Float, dp: Float, wi
     tree(x0 + 40 * dp, 46 * dp)
     gift(x0 + 78 * dp, 24 * dp, Ruby, Gold, tilt = -4f)
     if (newYear) {
-        drawClock(Offset(x0 + 104 * dp, floor - 14 * dp + 28 * dp * lift), 30 * dp, t)
+        // the party: two glasses touching, the clock a moment before midnight, balloons and a hat
+        drawChampagne(Offset(x0 + 106 * dp, floor - 16 * dp + 34 * dp * lift), 34 * dp, t)
+        drawClock(Offset(x0 + 140 * dp, floor - 14 * dp + 28 * dp * lift), 30 * dp, t)
     } else {
         gift(x0 + 101 * dp, 18 * dp, Ice, Color.White, tilt = 5f)
     }
     if (wide) {
-        gift(x0 + 134 * dp, 20 * dp, Mint, Gold)
-        tree(x1 - 150 * dp, 38 * dp)
-        gift(x1 - 182 * dp, 20 * dp, Gold, Ruby, tilt = 4f)
+        if (newYear) {
+            drawPartyHat(Offset(x0 + 176 * dp, floor - 14 * dp + 28 * dp * lift), 28 * dp, Magenta, t, tilt = -8f)
+            tree(x1 - 150 * dp, 38 * dp)
+            drawBalloons(Offset(x1 - 186 * dp, floor + 6 * dp + 70 * dp * lift), dp, t)
+        } else {
+            gift(x0 + 134 * dp, 20 * dp, Mint, Gold)
+            tree(x1 - 150 * dp, 38 * dp)
+            gift(x1 - 182 * dp, 20 * dp, Gold, Ruby, tilt = 4f)
+        }
     } else {
         tree(x1 - 44 * dp, 52 * dp)
-        gift(x1 - 82 * dp, 22 * dp, Gold, Ruby, tilt = 3f)
+        if (newYear) {
+            drawBalloons(Offset(x1 - 90 * dp, floor + 6 * dp + 70 * dp * lift), dp, t)
+            drawPartyHat(Offset(x1 - 126 * dp, floor - 12 * dp + 26 * dp * lift), 24 * dp, Magenta, t, tilt = 8f)
+        } else {
+            gift(x1 - 82 * dp, 22 * dp, Gold, Ruby, tilt = 3f)
+        }
     }
 }
 
@@ -167,7 +181,7 @@ private fun DrawScope.drawSky(spots: List<Pair<Float, Float>>, x0: Float, room: 
     }
     if (newYear) {
         // a little confetti on the top, in the colours of the party
-        for (i in 0 until 14) {
+        for (i in 0 until 26) {
             val x = x0 + room * (((i * 37) % 100) / 100f)
             val y = ry * (0.12f + ((i * 53) % 60) / 100f) + 6 * unit * (1f - t)
             rotate((i * 47 % 180).toFloat(), Offset(x, y)) {
@@ -186,9 +200,9 @@ private fun DrawScope.drawSky(spots: List<Pair<Float, Float>>, x0: Float, room: 
 private fun DrawScope.drawSkyThing(at: Offset, r: Float, index: Int, flake: Color, newYear: Boolean, t: Float) {
     when {
         !newYear -> drawSnowflake(at, r, flake, t)
-        index % 3 == 0 -> drawFirework(at, r * 1.5f, PartyColors[index % PartyColors.size], t)
+        index % 3 == 0 -> drawFirework(at, r * 2.1f, PartyColors[index % PartyColors.size], t)
         index % 3 == 1 -> drawStar(at, r, Gold, t)
-        else -> drawSnowflake(at, r, flake, t)
+        else -> drawSparkle(at, r * 1.3f, Color.White, t)
     }
 }
 
@@ -211,6 +225,7 @@ private fun DrawScope.drawGarland(x0: Float, x1: Float, ry: Float, unit: Float, 
                 quadraticTo(c.x, c.y, b.x, b.y)
             }
             drawPath(path, wire.copy(alpha = wire.alpha * t), style = Stroke(1.6f * unit, cap = StrokeCap.Round))
+            if (newYear && i > 0) drawStreamer(a, ry * 0.9f, unit, PartyColors[(i + 1) % 3], t, i)
             for (k in 1..3) {
                 val u = k / 4f
                 val v = 1f - u
@@ -374,29 +389,152 @@ private fun DrawScope.drawClock(center: Offset, size: Float, alpha: Float) {
     drawCircle(Ruby.copy(alpha = alpha), r * 0.08f, center)
 }
 
-// a bank of snow lying along an edge: [width] wide, the edge at [baseY]
+// a lump of snow lying on an edge: [width] wide, resting on [baseY], rounded at both ends and a little over the edge, with a
+// smaller lump on top, so it reads as a pile and not as a wedge that sticks out past a rounded corner
 private fun DrawScope.drawSnowMound(centerX: Float, baseY: Float, width: Float) {
+    val sink = density * 1.5f
     val h = width * 0.2f
-    val path = Path().apply {
-        moveTo(centerX - width / 2, baseY)
-        cubicTo(centerX - width * 0.34f, baseY - h * 1.25f, centerX + width * 0.34f, baseY - h * 1.25f, centerX + width / 2, baseY)
-        close()
-    }
-    drawPath(path, Brush.verticalGradient(listOf(Color.White, Color(0xFFDCE9F7)), startY = baseY - h, endY = baseY))
+    val lump = Brush.verticalGradient(listOf(Color.White, Color(0xFFDCE9F7)), startY = baseY - h * 1.6f, endY = baseY + sink)
+    drawRoundRect(lump, Offset(centerX - width / 2, baseY - h), Size(width, h + sink), CornerRadius((h + sink) / 2))
+    drawRoundRect(lump, Offset(centerX - width * 0.3f, baseY - h * 1.6f), Size(width * 0.5f, h * 1.2f), CornerRadius(h * 0.6f))
 }
 
 // trees and presents on the top corners of the thing this is put on, such as the floating bar, with snow under them
 internal fun DrawScope.drawWinterPerch(newYear: Boolean) {
     val dp = density
-    drawSnowMound(34 * dp, 2 * dp, 84 * dp)
-    drawSnowMound(size.width - 38 * dp, 2 * dp, 76 * dp)
-    drawTree(Offset(28 * dp, 2 * dp - 38 * dp * 1.3f * 0.5f + 3 * dp), 38 * dp)
-    drawGift(Offset(58 * dp, 2 * dp - 8 * dp), 20 * dp, Ruby, Gold, 1f, tilt = -5f)
+    // everything keeps in from the corners, where a rounded bar or card curves away from the edge
+    drawSnowMound(60 * dp, 2 * dp, 76 * dp)
+    drawSnowMound(size.width - 58 * dp, 2 * dp, 72 * dp)
+    drawTree(Offset(46 * dp, 2 * dp - 38 * dp * 1.3f * 0.5f + 3 * dp), 38 * dp)
     if (newYear) {
-        drawClock(Offset(size.width - 28 * dp, 2 * dp - 12 * dp), 26 * dp, 1f)
-        drawStar(Offset(size.width - 58 * dp, -6 * dp), 7 * dp, Gold)
+        drawPartyHat(Offset(78 * dp, 2 * dp - 12 * dp), 24 * dp, Magenta, 1f, tilt = -8f)
+        drawChampagne(Offset(size.width - 72 * dp, 2 * dp - 14 * dp), 30 * dp, 1f)
+        drawClock(Offset(size.width - 42 * dp, 2 * dp - 12 * dp), 26 * dp, 1f)
+        drawSparkle(Offset(size.width - 96 * dp, -6 * dp), 7 * dp, Color.White, 1f)
     } else {
-        drawGift(Offset(size.width - 26 * dp, 2 * dp - 10 * dp), 22 * dp, Gold, Ruby, 1f, tilt = 4f)
-        drawGift(Offset(size.width - 52 * dp, 2 * dp - 7 * dp), 15 * dp, Ice, Color.White, 1f, tilt = -3f)
+        drawGift(Offset(76 * dp, 2 * dp - 8 * dp), 20 * dp, Ruby, Gold, 1f, tilt = -5f)
+        drawGift(Offset(size.width - 44 * dp, 2 * dp - 10 * dp), 22 * dp, Gold, Ruby, 1f, tilt = 4f)
+        drawGift(Offset(size.width - 70 * dp, 2 * dp - 7 * dp), 15 * dp, Ice, Color.White, 1f, tilt = -3f)
     }
+}
+
+private val Silver = Color(0xFFE6EDF5)
+
+// a sparkle: four points, with the sides drawn in towards the middle
+private fun DrawScope.drawSparkle(center: Offset, r: Float, color: Color, alpha: Float) {
+    val path = Path().apply {
+        moveTo(center.x, center.y - r)
+        quadraticTo(center.x, center.y, center.x + r, center.y)
+        quadraticTo(center.x, center.y, center.x, center.y + r)
+        quadraticTo(center.x, center.y, center.x - r, center.y)
+        quadraticTo(center.x, center.y, center.x, center.y - r)
+        close()
+    }
+    drawPath(path, color.copy(alpha = color.alpha * alpha))
+}
+
+// a curling paper streamer hanging from [from]
+private fun DrawScope.drawStreamer(from: Offset, length: Float, unit: Float, color: Color, alpha: Float, seed: Int) {
+    val path = Path().apply {
+        moveTo(from.x, from.y)
+        val steps = 6
+        for (j in 1..steps) {
+            val dx = sin((j + seed) * 1.3f) * 3.2f * unit
+            lineTo(from.x + dx, from.y + length * j / steps)
+        }
+    }
+    drawPath(path, color.copy(alpha = 0.9f * alpha), style = Stroke(2.2f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
+
+// a party hat: a cone with dots, a pompom on the point and a gold brim; [size] is its height
+private fun DrawScope.drawPartyHat(center: Offset, size: Float, color: Color, alpha: Float, tilt: Float = 0f) {
+    rotate(tilt, center) {
+        val w = size * 0.8f
+        val top = center.y - size / 2
+        val bottom = center.y + size / 2
+        val cone = Path().apply {
+            moveTo(center.x, top)
+            lineTo(center.x + w / 2, bottom)
+            lineTo(center.x - w / 2, bottom)
+            close()
+        }
+        drawPath(cone, Brush.verticalGradient(listOf(lerp(color, Color.White, 0.25f), color), startY = top, endY = bottom), alpha = alpha)
+        for ((dx, f) in listOf(-0.12f to 0.4f, 0.1f to 0.55f, -0.2f to 0.78f, 0.22f to 0.8f)) {
+            drawCircle(Color.White.copy(alpha = 0.85f * alpha), size * 0.035f, Offset(center.x + dx * w, top + size * f))
+        }
+        drawRoundRect(Gold.copy(alpha = alpha), Offset(center.x - w / 2 - size * 0.03f, bottom - size * 0.07f), Size(w + size * 0.06f, size * 0.09f), CornerRadius(size * 0.04f))
+        drawCircle(Gold.copy(alpha = alpha), size * 0.09f, Offset(center.x, top))
+    }
+}
+
+// two glasses of champagne leaning together, with bubbles and a sparkle where they touch; [size] is the width
+private fun DrawScope.drawChampagne(center: Offset, size: Float, alpha: Float) {
+    val baseY = center.y + size * 0.55f
+    rotate(14f, Offset(center.x - size * 0.2f, baseY)) { drawFlute(Offset(center.x - size * 0.2f, baseY), size, alpha) }
+    rotate(-14f, Offset(center.x + size * 0.2f, baseY)) { drawFlute(Offset(center.x + size * 0.2f, baseY), size, alpha) }
+    drawSparkle(Offset(center.x, center.y - size * 0.5f), size * 0.16f, Color.White, alpha)
+}
+
+private fun DrawScope.drawFlute(base: Offset, size: Float, alpha: Float) {
+    val stem = size * 0.2f
+    val glass = size * 0.62f
+    val top = size * 0.3f
+    val bottom = size * 0.08f
+    val bowlBottom = base.y - stem
+    val bowlTop = bowlBottom - glass
+    drawRoundRect(Silver.copy(alpha = alpha), Offset(base.x - size * 0.12f, base.y - size * 0.04f), Size(size * 0.24f, size * 0.04f), CornerRadius(size * 0.02f))
+    drawLine(Silver.copy(alpha = alpha), Offset(base.x, base.y - size * 0.03f), Offset(base.x, bowlBottom), size * 0.04f)
+    val bowl = Path().apply {
+        moveTo(base.x - top / 2, bowlTop)
+        lineTo(base.x + top / 2, bowlTop)
+        lineTo(base.x + bottom / 2, bowlBottom)
+        lineTo(base.x - bottom / 2, bowlBottom)
+        close()
+    }
+    drawPath(bowl, Color.White.copy(alpha = 0.2f * alpha))
+    // the wine fills it up to a little below the rim
+    val level = bowlTop + glass * 0.2f
+    val widthAtLevel = bottom + (top - bottom) * 0.8f
+    val wine = Path().apply {
+        moveTo(base.x - widthAtLevel / 2, level)
+        lineTo(base.x + widthAtLevel / 2, level)
+        lineTo(base.x + bottom / 2, bowlBottom)
+        lineTo(base.x - bottom / 2, bowlBottom)
+        close()
+    }
+    drawPath(wine, Gold.copy(alpha = 0.92f * alpha))
+    for ((dx, f) in listOf(-0.05f to 0.35f, 0.04f to 0.55f, -0.02f to 0.75f)) {
+        drawCircle(Color.White.copy(alpha = 0.85f * alpha), size * 0.017f, Offset(base.x + dx * size, bowlTop + glass * f))
+    }
+    drawPath(bowl, Silver.copy(alpha = alpha), style = Stroke(size * 0.025f, join = StrokeJoin.Round))
+}
+
+// three balloons tied together at [tie]
+private fun DrawScope.drawBalloons(tie: Offset, unit: Float, alpha: Float) {
+    drawBalloon(Offset(tie.x - 10 * unit, tie.y - 52 * unit), 10 * unit, Magenta, tie, alpha)
+    drawBalloon(Offset(tie.x + 9 * unit, tie.y - 60 * unit), 10 * unit, Gold, tie, alpha)
+    drawBalloon(Offset(tie.x + 1 * unit, tie.y - 42 * unit), 9 * unit, Ice, tie, alpha)
+}
+
+private fun DrawScope.drawBalloon(center: Offset, r: Float, color: Color, tie: Offset, alpha: Float) {
+    val knot = Offset(center.x, center.y + r * 1.15f)
+    val string = Path().apply {
+        moveTo(knot.x, knot.y)
+        quadraticTo((knot.x + tie.x) / 2 + r * 0.5f, (knot.y + tie.y) / 2, tie.x, tie.y)
+    }
+    drawPath(string, Color.White.copy(alpha = 0.55f * alpha), style = Stroke(r * 0.07f, cap = StrokeCap.Round))
+    drawOval(
+        Brush.radialGradient(listOf(lerp(color, Color.White, 0.4f), color), Offset(center.x - r * 0.3f, center.y - r * 0.4f), r * 1.5f),
+        Offset(center.x - r * 0.9f, center.y - r * 1.15f),
+        Size(r * 1.8f, r * 2.3f),
+        alpha,
+    )
+    val knotShape = Path().apply {
+        moveTo(knot.x, knot.y - r * 0.05f)
+        lineTo(knot.x - r * 0.22f, knot.y + r * 0.22f)
+        lineTo(knot.x + r * 0.22f, knot.y + r * 0.22f)
+        close()
+    }
+    drawPath(knotShape, color.copy(alpha = alpha))
+    drawOval(Color.White.copy(alpha = 0.5f * alpha), Offset(center.x - r * 0.55f, center.y - r * 0.85f), Size(r * 0.32f, r * 0.5f))
 }
