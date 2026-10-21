@@ -1,5 +1,6 @@
 package com.romanianguy.klover.ui.reader
 
+import android.annotation.SuppressLint
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -194,6 +195,7 @@ private fun halvesOf(spreads: List<Spread>, index: Int, source: PageSource, rtl:
     return if (index == spreads.lastIndex && index != 0) back else front
 }
 
+@SuppressLint("ModifierParameter") // one effect for each half
 @Composable
 private fun SpreadHalves(
     left: Int?,
@@ -242,6 +244,7 @@ private fun PageShade(alpha: () -> Float) {
     Box(Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha() }.background(Color.Black))
 }
 
+@SuppressLint("ModifierParameter") // one effect for each half
 @Composable
 private fun SpreadContent(
     spread: Spread,

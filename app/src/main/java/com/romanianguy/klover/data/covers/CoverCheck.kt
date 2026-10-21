@@ -1,6 +1,7 @@
 package com.romanianguy.klover.data.covers
 
 import android.graphics.Bitmap
+import androidx.core.graphics.scale
 import kotlin.math.max
 import kotlin.math.min
 
@@ -38,7 +39,7 @@ fun looksLikeTextPage(pixels: IntArray): Boolean {
 fun bitmapLooksLikeTextPage(bitmap: Bitmap): Boolean {
     if (bitmap.width < 8 || bitmap.height < 8) return false
     val readable = if (bitmap.config == Bitmap.Config.HARDWARE) bitmap.copy(Bitmap.Config.ARGB_8888, false) ?: return false else bitmap
-    val small = Bitmap.createScaledBitmap(readable, SAMPLE_W, SAMPLE_H, true)
+    val small = readable.scale(SAMPLE_W, SAMPLE_H)
     val pixels = IntArray(SAMPLE_W * SAMPLE_H)
     small.getPixels(pixels, 0, SAMPLE_W, 0, 0, SAMPLE_W, SAMPLE_H)
     if (small !== readable) small.recycle()

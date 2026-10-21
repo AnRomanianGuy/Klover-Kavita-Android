@@ -1,6 +1,6 @@
 package com.romanianguy.klover.ui.settings
 
-import android.content.Context
+import android.app.Application
 import android.net.Uri
 import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.ViewModel
@@ -37,7 +37,7 @@ class SettingsViewModel(
     private val store: SettingsStore,
     sessions: SessionManager,
     private val auth: AuthRepository,
-    private val context: Context,
+    private val context: Application,
     private val profiles: ProfileStore,
     private val backup: BackupManager,
 ) : ViewModel() {

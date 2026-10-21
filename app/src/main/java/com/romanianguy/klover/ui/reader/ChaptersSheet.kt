@@ -39,7 +39,7 @@ internal fun ChapterList(chapters: List<InnerChapter>, currentPage: Int, onSelec
             val current = currentPage in chapter
             ListItem(
                 modifier = Modifier.clickable { onSelect(chapter) },
-                headlineContent = { Text(chapter.title) },
+                content = { Text(chapter.title) },
                 supportingContent = { Text(pluralStringResource(R.plurals.series_pages, chapter.pages, chapter.pages)) },
                 colors = ListItemDefaults.colors(
                     containerColor = if (current) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,

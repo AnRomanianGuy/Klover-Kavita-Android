@@ -22,7 +22,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
+import com.romanianguy.klover.ui.common.KloverSlider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -110,7 +110,7 @@ internal fun TabletopPanel(
                 val next = if (rtl) previousChapterId else nextChapterId
                 ChapterButton(previous, forward = rtl, onOpenChapter)
                 CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-                    Slider(
+                    KloverSlider(
                         value = index.toFloat(),
                         onValueChange = { onSeek(it.roundToInt()) },
                         valueRange = 0f..lastIndex.coerceAtLeast(1).toFloat(),

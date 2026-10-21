@@ -48,7 +48,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
+import com.romanianguy.klover.ui.common.KloverSlider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -699,7 +699,7 @@ private fun HueSetting(hue: Float, onChange: (Float) -> Unit) {
                     .clip(CircleShape)
                     .background(Brush.horizontalGradient((0..6).map { Color.hsv(it * 60f, 0.62f, 0.78f) })),
             )
-            Slider(
+            KloverSlider(
                 value = draft,
                 onValueChange = { draft = it },
                 onValueChangeFinished = { onChange(draft) },
@@ -758,14 +758,14 @@ private fun AccountTab(state: SettingsUiState, vm: SettingsViewModel) {
             ListItem(
                 leadingContent = { Icon(Icons.Filled.Dns, contentDescription = null) },
                 overlineContent = { Text(stringResource(R.string.settings_server)) },
-                headlineContent = { Text(session.serverUrl) },
+                content = { Text(session.serverUrl) },
                 colors = rowColors(),
             )
             if (session.username.isNotBlank()) {
                 ListItem(
                     leadingContent = { Icon(Icons.Filled.Person, contentDescription = null) },
                     overlineContent = { Text(stringResource(R.string.settings_signed_in_as)) },
-                    headlineContent = { Text(session.username) },
+                    content = { Text(session.username) },
                     colors = rowColors(),
                 )
             }
@@ -773,7 +773,7 @@ private fun AccountTab(state: SettingsUiState, vm: SettingsViewModel) {
         ListItem(
             modifier = Modifier.clickable { confirmSignOut = true },
             leadingContent = { Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-            headlineContent = { Text(stringResource(R.string.settings_sign_out), color = MaterialTheme.colorScheme.error) },
+            content = { Text(stringResource(R.string.settings_sign_out), color = MaterialTheme.colorScheme.error) },
             colors = rowColors(),
         )
 
@@ -871,7 +871,7 @@ private fun AccountTab(state: SettingsUiState, vm: SettingsViewModel) {
         val cacheBytes by vm.cacheBytes.collectAsStateWithLifecycle()
         val context = LocalContext.current
         ListItem(
-            headlineContent = { Text(stringResource(R.string.settings_storage_cache)) },
+            content = { Text(stringResource(R.string.settings_storage_cache)) },
             supportingContent = { Text(Formatter.formatShortFileSize(context, cacheBytes)) },
             trailingContent = {
                 OutlinedButton(onClick = vm::clearCache, enabled = cacheBytes > 0) { Text(stringResource(R.string.settings_storage_clear)) }
@@ -884,14 +884,14 @@ private fun AccountTab(state: SettingsUiState, vm: SettingsViewModel) {
         ListItem(
             modifier = Modifier.clickable { exportLauncher.launch("klover-backup-${LocalDate.now()}.json") },
             leadingContent = { Icon(Icons.Filled.Upload, contentDescription = null) },
-            headlineContent = { Text(stringResource(R.string.settings_backup_export)) },
+            content = { Text(stringResource(R.string.settings_backup_export)) },
             supportingContent = { Text(stringResource(R.string.settings_backup_export_hint)) },
             colors = rowColors(),
         )
         ListItem(
             modifier = Modifier.clickable { confirmImport = true },
             leadingContent = { Icon(Icons.Filled.Download, contentDescription = null) },
-            headlineContent = { Text(stringResource(R.string.settings_backup_import)) },
+            content = { Text(stringResource(R.string.settings_backup_import)) },
             supportingContent = { Text(stringResource(R.string.settings_backup_import_hint)) },
             colors = rowColors(),
         )
@@ -899,7 +899,7 @@ private fun AccountTab(state: SettingsUiState, vm: SettingsViewModel) {
 
     SettingsGroup(R.string.settings_about, Modifier.reveal(4)) {
         ListItem(
-            headlineContent = { Text(stringResource(R.string.app_name)) },
+            content = { Text(stringResource(R.string.app_name)) },
             supportingContent = { Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME)) },
             colors = rowColors(),
         )
@@ -999,7 +999,7 @@ private fun SwitchSetting(
 ) {
     ListItem(
         modifier = Modifier.toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange),
-        headlineContent = { Text(stringResource(title)) },
+        content = { Text(stringResource(title)) },
         supportingContent = hint?.let { { Text(stringResource(it)) } },
         trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
         colors = rowColors(),
@@ -1022,7 +1022,7 @@ private fun SliderSetting(
             "${stringResource(title)} - ${format(dragging)}",
             style = MaterialTheme.typography.bodyLarge,
         )
-        Slider(
+        KloverSlider(
             value = dragging,
             onValueChange = { dragging = it },
             onValueChangeFinished = { vm.set(key, dragging) },

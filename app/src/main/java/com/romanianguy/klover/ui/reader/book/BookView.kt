@@ -382,7 +382,7 @@ internal fun BookView(
     ) {
         val l = layout
         if (l != null && size.width > 0) {
-            if (flips && fold != null) {
+            if (flips) {
                 FlippingScreens(
                     l,
                     current,

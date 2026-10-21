@@ -331,7 +331,7 @@ fun ProfileSettingsSection() {
         modifier = Modifier.clickable { editing = true },
         leadingContent = { ProfileAvatar(profile, size = 56.dp) },
         overlineContent = { Text(stringResource(R.string.profile_title)) },
-        headlineContent = { Text(profile.displayName) },
+        content = { Text(profile.displayName) },
         supportingContent = { Text(stringResource(R.string.profile_settings_hint, toneName(profile.tone))) },
         trailingContent = { Icon(Icons.Outlined.Edit, contentDescription = stringResource(R.string.profile_edit)) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),

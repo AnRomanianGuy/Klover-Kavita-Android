@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Klover</string>
 
     <!-- Navigation -->
@@ -43,13 +43,16 @@
         <item quantity="other">A %1$d-leaf clover is certain within %2$d chapters</item>
     </plurals>
     <string name="garden_pity_next">A %1$d-leaf clover is certain with your next chapter</string>
-    <string name="garden_tiers">Most clovers have three leaves. Four- and five-leaf ones turn up by chance, and are certain after %1$d and %2$d chapters without one. Tap a clover to see what it grew from.</string>
+    <string name="garden_tiers" tools:ignore="PluralsCandidate">Most clovers have three leaves. Four- and five-leaf ones turn up by chance, and are certain after %1$d and %2$d chapters without one. Tap a clover to see what it grew from.</string>
     <string name="history_skimmed">Skimmed</string>
     <string name="garden_how">Clovers grow for chapters you read, not ones you flick through to the end.</string>
     <string name="garden_empty">Finish a chapter and the first clover grows.</string>
     <string name="goal_title">This week\'s goal</string>
     <string name="goal_none">No goal set. Pick one in Settings.</string>
-    <string name="goal_reached">Done! You read your %d minutes this week.</string>
+    <plurals name="goal_reached">
+        <item quantity="one">Done! You read your %d minute this week.</item>
+        <item quantity="other">Done! You read your %d minutes this week.</item>
+    </plurals>
     <string name="goal_left">%1$d min to go of %2$d.</string>
     <string name="recap_title">Your week</string>
     <string name="recap_empty">Nothing read in the last seven days yet.</string>
@@ -212,7 +215,7 @@
         <item quantity="one">%d chapter</item>
         <item quantity="other">%d chapters</item>
     </plurals>
-    <string name="volume_read_progress">%1$d of %2$d read</string>
+    <string name="volume_read_progress" tools:ignore="PluralsCandidate">%1$d of %2$d read</string>
     <string name="volume_chapter_percent">%d%% read</string>
     <string name="volume_waiting_to_sync">Saved on this device - sent when the server is back</string>
     <string name="settings_queue_marks">Keep marks while the server is away</string>
@@ -317,11 +320,14 @@
     <string name="reader_left_section">%1$s left in this section</string>
     <string name="reader_streak">%1$d-day streak</string>
     <string name="reader_streak_left">%1$d s left</string>
-    <string name="reader_streak_keep_description">%1$d-day streak: %2$d seconds of reading left today to keep it</string>
+    <plurals name="reader_streak_keep_description">
+        <item quantity="one">%1$d-day streak: %2$d second of reading left today to keep it</item>
+        <item quantity="other">%1$d-day streak: %2$d seconds of reading left today to keep it</item>
+    </plurals>
     <string name="stats_accuracy_title">Time-left accuracy</string>
     <string name="stats_accuracy_empty">Finish a few chapters and Klover will show how close its estimates are for you. It learns from every one.</string>
-    <string name="stats_accuracy_value">within ±%1$d%% · %2$d checked</string>
-    <string name="stats_accuracy_learning">learning · %1$d of %2$d checked</string>
+    <string name="stats_accuracy_value" tools:ignore="PluralsCandidate">within ±%1$d%% · %2$d checked</string>
+    <string name="stats_accuracy_learning" tools:ignore="PluralsCandidate">learning · %1$d of %2$d checked</string>
     <string name="stats_kind_manga">Manga</string>
     <string name="stats_kind_comics">Comics</string>
     <string name="stats_kind_strips">Webtoons</string>
@@ -331,7 +337,7 @@
     <string name="about_section_estimate">Reading estimate</string>
     <string name="about_estimate_accuracy">Accuracy</string>
     <string name="about_estimate_value">%1$d%% (%2$s)</string>
-    <string name="about_estimate_learning">Learning · %1$d of %2$d checked</string>
+    <string name="about_estimate_learning" tools:ignore="PluralsCandidate">Learning · %1$d of %2$d checked</string>
     <string name="about_estimate_note">How close the time-left estimate has been to how long chapters really took, from the ones you finished. It keeps learning as you read, and the tag says what kind of reader it sees.</string>
     <string name="tag_steady">Steady</string>
     <string name="tag_regular">Regular</string>

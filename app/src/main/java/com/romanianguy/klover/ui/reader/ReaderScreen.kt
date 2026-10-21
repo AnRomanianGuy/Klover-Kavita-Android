@@ -43,7 +43,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
+import com.romanianguy.klover.ui.common.KloverSlider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -627,7 +627,7 @@ private fun BookBottomControls(
                     val next = if (rtl) previousChapterId else nextChapterId
                     ChapterButton(previous, forward = rtl, onOpenChapter)
                     CompositionLocalProvider(LocalLayoutDirection provides if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-                        Slider(
+                        KloverSlider(
                             value = currentIndex.toFloat(),
                             onValueChange = { onSeek(it.roundToInt()) },
                             valueRange = 0f..lastIndex.coerceAtLeast(1).toFloat(),

@@ -47,7 +47,7 @@ fun KloverTheme(
             // Wallpaper colours (Material You exists on every supported version).
             seed == null ->
                 if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-            else -> accentColorScheme(seed ?: Accent.Clover.seed!!, dark, contrast)
+            else -> accentColorScheme(seed, dark, contrast)
         }
         if (dark && settings.amoled) base.asAmoled() else base
     }

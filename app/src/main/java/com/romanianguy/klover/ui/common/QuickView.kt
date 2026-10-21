@@ -49,11 +49,9 @@ class QuickView internal constructor(
 
     val lifted: Boolean get() = controller?.activeKey == key
 
-    fun boundsModifier(): Modifier = Modifier.onGloballyPositioned { rest.record(it) }
+    val boundsModifier: Modifier get() = Modifier.onGloballyPositioned { rest.record(it) }
 
-    fun hideModifier(): Modifier = Modifier.graphicsLayer { alpha = if (lifted) 0f else 1f }
-
-    fun coverModifier(): Modifier = boundsModifier().then(hideModifier())
+    val hideModifier: Modifier get() = Modifier.graphicsLayer { alpha = if (lifted) 0f else 1f }
 
     fun show(request: PeekRequest) {
         controller?.show(request)

@@ -241,7 +241,7 @@ private fun BadgePill(badge: Badge, modifier: Modifier = Modifier) {
                     )
                 }
                 Column(Modifier.padding(start = 14.dp)) {
-                    Text(title, style = MaterialTheme.typography.labelMedium, color = LocalContentColorFaded())
+                    Text(title, style = MaterialTheme.typography.labelMedium, color = fadedContentColor())
                     Text(name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 }
             }
@@ -250,4 +250,4 @@ private fun BadgePill(badge: Badge, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun LocalContentColorFaded(): Color = LocalContentColor.current.copy(alpha = 0.75f)
+private fun fadedContentColor(): Color = LocalContentColor.current.copy(alpha = 0.75f)

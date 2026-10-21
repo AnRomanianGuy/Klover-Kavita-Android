@@ -54,6 +54,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.builtins.ListSerializer
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import org.koin.android.ext.koin.androidApplication
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.qualifier.named
@@ -182,5 +183,5 @@ val appModule = module {
     }
     viewModel { DownloadsViewModel(get(), get()) }
     viewModel { AboutViewModel(get(), get(), get(), get()) }
-    viewModel { SettingsViewModel(get(), get(), get(), androidContext(), get(), get()) }
+    viewModel { SettingsViewModel(get(), get(), get(), androidApplication(), get(), get()) }
 }

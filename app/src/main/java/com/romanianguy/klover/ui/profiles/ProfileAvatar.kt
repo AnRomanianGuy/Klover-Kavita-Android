@@ -145,7 +145,7 @@ fun ProfileAvatar(profile: SavedProfile, size: Dp, modifier: Modifier = Modifier
         Box(
             Modifier
                 .fillMaxSize()
-                .then(if (seasonal) Modifier.eventRing(ring, shape, ringColors(event!!.event)) else Modifier.border(ring, tone, shape))
+                .then(if (seasonal) Modifier.eventRing(ring, shape, ringColors(event.event)) else Modifier.border(ring, tone, shape))
                 .padding(ring + gap)
                 .clip(shape)
                 .background(tone.copy(alpha = 0.16f).compositeOver(scheme.surface)),
@@ -168,7 +168,7 @@ fun ProfileAvatar(profile: SavedProfile, size: Dp, modifier: Modifier = Modifier
                 // the top right corner: the check mark of the picker sits on the bottom right one
                 val corner = Offset(this.size.width * 0.8f, this.size.height * 0.22f)
                 val width = this.size.width
-                when (event!!.event) {
+                when (event.event) {
                     SeasonalEvent.Halloween -> drawPumpkin(corner, width * 0.38f)
                     SeasonalEvent.StPatricks -> drawShamrock(corner, width * 0.36f, Color(0xFF2FA35B), 1f, 4, 8f)
                     SeasonalEvent.Christmas -> drawTree(corner.copy(y = corner.y + width * 0.04f), width * 0.34f)

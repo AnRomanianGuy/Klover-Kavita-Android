@@ -237,7 +237,7 @@ private fun GoalCard(weekSeconds: Long, goalMinutes: Int, modifier: Modifier = M
                 Text(
                     when {
                         goalMinutes <= 0 -> stringResource(R.string.goal_none)
-                        reached -> stringResource(R.string.goal_reached, goalMinutes)
+                        reached -> pluralStringResource(R.plurals.goal_reached, goalMinutes, goalMinutes)
                         else -> stringResource(
                             R.string.goal_left,
                             goalMinutesLeft(weekSeconds, goalMinutes),
@@ -373,8 +373,8 @@ private fun GardenBed(
                                         Text(
                                             date + " · " + pluralStringResource(
                                                 R.plurals.garden_leaves,
-                                                leaves[picked ?: 0],
-                                                leaves[picked ?: 0],
+                                                leaves[picked],
+                                                leaves[picked],
                                             ),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = scheme.onSurfaceVariant,

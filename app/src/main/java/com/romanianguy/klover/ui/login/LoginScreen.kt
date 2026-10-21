@@ -102,7 +102,7 @@ fun LoginScreen(viewModel: LoginViewModel = koinViewModel()) {
     val onSubmit = {
         val server = viewModel.state.value.server
         if (isLikelyLocalHost(server) && !hasLocalNetworkPermission(context)) {
-            permissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+            permissionLauncher.launch(LOCAL_NETWORK_PERMISSION)
         } else {
             viewModel.submit()
         }

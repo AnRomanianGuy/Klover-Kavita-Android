@@ -491,11 +491,11 @@ private fun ActiveCard(
                     },
                     onClick = toggle,
                 )
-                .then(quickView.boundsModifier())
+                .then(quickView.boundsModifier)
                 .clip(MaterialTheme.shapes.extraLarge),
             contentAlignment = Alignment.Center,
         ) {
-            Box(Modifier.fillMaxSize().then(quickView.hideModifier())) {
+            Box(Modifier.fillMaxSize().then(quickView.hideModifier)) {
                 CoverImage(
                     url = cover,
                     contentDescription = null,
@@ -632,8 +632,8 @@ private fun SeriesTile(
             ),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).then(quickView.boundsModifier()).clip(MaterialTheme.shapes.extraLarge)) {
-            Box(Modifier.fillMaxSize().then(quickView.hideModifier())) {
+        Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).then(quickView.boundsModifier).clip(MaterialTheme.shapes.extraLarge)) {
+            Box(Modifier.fillMaxSize().then(quickView.hideModifier)) {
                 CoverImage(
                     url = cover,
                     contentDescription = null,

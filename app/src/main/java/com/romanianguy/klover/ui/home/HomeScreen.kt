@@ -103,11 +103,11 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun HomeScreen(
     onOpenSeries: (Int) -> Unit,
+    modifier: Modifier = Modifier,
     onOpenStats: () -> Unit = {},
     onContinue: (chapterId: Int) -> Unit = {},
     onOpenHistory: () -> Unit = {},
     onOpenGarden: () -> Unit = {},
-    modifier: Modifier = Modifier,
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val lastRead by koinInject<LastReadStore>().data.collectAsStateWithLifecycle()

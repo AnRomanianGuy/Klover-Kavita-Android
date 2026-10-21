@@ -73,7 +73,7 @@ fun BookmarkButton(viewModel: ReaderViewModel, page: Int) {
             Icon(
                 if (flagged) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
                 contentDescription = stringResource(if (flagged) R.string.reader_bookmark_remove else R.string.reader_bookmark_add),
-                tint = if (flagged) MaterialTheme.colorScheme.primary else LocalContentColorOrDefault(),
+                tint = if (flagged) MaterialTheme.colorScheme.primary else LocalContentColor.current,
             )
         }
     }
@@ -88,9 +88,6 @@ fun BookmarkButton(viewModel: ReaderViewModel, page: Int) {
         )
     }
 }
-
-@Composable
-private fun LocalContentColorOrDefault() = LocalContentColor.current
 
 // A short note for a flagged page (optional: skipping keeps the flag without one)
 @Composable

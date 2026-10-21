@@ -69,6 +69,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -360,7 +361,7 @@ private fun StreakPill(
     val ringColor = colors.primary
     val sparkColors = listOf(colors.primary, colors.tertiary, colors.secondary)
     val description = if (streak.atRisk) {
-        stringResource(R.string.reader_streak_keep_description, streak.days, streak.secondsToKeep.toInt())
+        pluralStringResource(R.plurals.reader_streak_keep_description, streak.secondsToKeep.toInt(), streak.days, streak.secondsToKeep.toInt())
     } else {
         stringResource(R.string.reader_streak, streak.days)
     }

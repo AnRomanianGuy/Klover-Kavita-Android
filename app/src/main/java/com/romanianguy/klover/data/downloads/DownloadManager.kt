@@ -1,5 +1,6 @@
 package com.romanianguy.klover.data.downloads
 
+import android.os.storage.StorageManager
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
@@ -205,12 +206,20 @@ class DownloadManager(
         scope.launch(Dispatchers.IO) { runCatching { planAheadNow(info, chapterId) } }
     }
 
+    // free space, counting what Android would clear from caches if it had to
+    private fun freeBytes(): Long = try {
+        val manager = context.getSystemService(StorageManager::class.java)
+        manager.getAllocatableBytes(manager.getUuidForPath(files.root))
+    } catch (e: IOException) {
+        files.root.usableSpace
+    }
+
     private suspend fun planAheadNow(info: ChapterInfoDto, chapterId: Int) {
         val s = settings.settings.first()
         if (!s.smartDownloads || s.incognito || info.seriesId <= 0) return
         val net = _network.value
         if (!net.online || !net.unmetered) return
-        if (files.root.usableSpace < SMART_MIN_FREE_BYTES) return
+        if (freeBytes() < SMART_MIN_FREE_BYTES) return
         val series = api.series(info.seriesId)
         val detail = api.seriesDetail(info.seriesId)
         val volume = context.getString(com.romanianguy.klover.R.string.series_volume)

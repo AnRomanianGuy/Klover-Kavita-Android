@@ -47,7 +47,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
+import com.romanianguy.klover.ui.common.KloverSlider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -1053,7 +1053,7 @@ private fun BookSettingsSheet(
         // sliders commit on release so the page is laid out once
         Text(stringResource(R.string.book_text_size), style = MaterialTheme.typography.titleSmall)
         var draft by remember(prefs.bookFontScale) { mutableFloatStateOf(prefs.bookFontScale) }
-        Slider(
+        KloverSlider(
             value = draft,
             onValueChange = { draft = it },
             onValueChangeFinished = { viewModel.setBookFontScale(draft) },
@@ -1067,7 +1067,7 @@ private fun BookSettingsSheet(
 
         Text(stringResource(R.string.book_line_spacing), style = MaterialTheme.typography.titleSmall)
         var spacing by remember(prefs.bookLineSpacing) { mutableFloatStateOf(prefs.bookLineSpacing) }
-        Slider(
+        KloverSlider(
             value = spacing,
             onValueChange = { spacing = it },
             onValueChangeFinished = { viewModel.setPref(PrefKeys.BOOK_LINE_SPACING, spacing) },
@@ -1142,7 +1142,7 @@ private fun TableOfContents(
                     modifier = Modifier
                         .clickable { onSelect(entry.page) }
                         .padding(start = (entry.depth * 16).dp),
-                    headlineContent = { Text(entry.title.ifBlank { stringResource(R.string.book_untitled_section) }) },
+                    content = { Text(entry.title.ifBlank { stringResource(R.string.book_untitled_section) }) },
                     colors = ListItemDefaults.colors(
                         containerColor = if (current) MaterialTheme.colorScheme.secondaryContainer
                         else Color.Transparent,
