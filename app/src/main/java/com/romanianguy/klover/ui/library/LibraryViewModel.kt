@@ -61,11 +61,29 @@ class LibraryViewModel(
 
     private var loadedQuery = ""
 
-    init {
-        viewModelScope.launch {
+    private var librariesJob: Job? = null
+
+    // The buttons for the libraries come from this list. It is asked for again whenever the screen is shown, so a list
+    // that failed to load (no connection yet, a session that was not ready) or that belongs to an earlier profile or
+    // server is replaced, and the buttons are the right ones. A list that is there stays until a newer one arrives
+    private fun loadLibraries(refresh: Boolean = false) {
+        if (librariesJob?.isActive == true) return
+        if (!refresh && _state.value.libraries is Loadable.Ready) return
+        librariesJob = viewModelScope.launch {
             val result = loadable { repo.libraries() }
-            _state.update { it.copy(libraries = result) }
+            _state.update {
+                // the buttons the person has now are not taken away by a failed attempt to renew them
+                if (result is Loadable.Failed && it.libraries is Loadable.Ready) it else it.copy(libraries = result)
+            }
+            // the chosen library is gone from the new list: back to all
+            val ready = (result as? Loadable.Ready)?.value
+            val chosen = _state.value.libraryId
+            if (ready != null && chosen != null && ready.none { it.id == chosen }) selectLibrary(null)
         }
+    }
+
+    init {
+        loadLibraries()
         viewModelScope.launch {
             val genres = runCatching { repo.genres() }.getOrNull().orEmpty()
             _state.update { it.copy(genres = genres.sortedBy { g -> g.title.lowercase() }) }
@@ -151,6 +169,7 @@ class LibraryViewModel(
     // back from the reader: re-fetch the loaded pages and swap them in, so progress updates without the grid jumping
     // to the top
     fun onShown() {
+        loadLibraries(refresh = true)
         if (!shown) {
             shown = true
             return
@@ -191,6 +210,7 @@ class LibraryViewModel(
     }
 
     private fun reload() {
+        loadLibraries()
         page = 1
         loadedQuery = _state.value.query
         _state.update { it.copy(items = emptyList(), loadingFirstPage = true, loadingMore = false, endReached = false, error = null) }
