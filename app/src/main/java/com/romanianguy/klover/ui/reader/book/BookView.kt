@@ -78,6 +78,11 @@ interface BookPageListener {
 
     fun onSwipe(direction: Int)
 
+    // A swipe that was let go past the first or last screen: the reader may be opening the next section. If it is, it
+    // answers true and takes the page from where it was let go, [travel] being the share of the width it had been dragged,
+    // so it does not spring back to the middle first
+    fun onSwipeOut(direction: Int, travel: Float): Boolean = false
+
     fun onTap(zone: Int)
 
     fun onSpeechScreen(index: Int)
@@ -305,7 +310,12 @@ internal fun BookView(
                     val l = layout
                     val moves = dir != 0 && l != null && (current + dir) in 0 until l.count
                     if (!moves) {
-                        animation[0] = scope.launch { animate(offset, 0f, animationSpec = spring) { v, _ -> offset = v } }
+                        val taken = dir != 0 && width > 0f && currentListener.value.onSwipeOut(dir, abs(offset) / width)
+                        if (taken) {
+                            offset = 0f
+                        } else {
+                            animation[0] = scope.launch { animate(offset, 0f, animationSpec = spring) { v, _ -> offset = v } }
+                        }
                     }
                 },
             ),

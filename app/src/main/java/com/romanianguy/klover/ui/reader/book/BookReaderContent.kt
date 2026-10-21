@@ -277,6 +277,11 @@ internal fun BookReaderContent(
     var arrivalKeys by remember { mutableIntStateOf(0) }
     var readyKey by remember { mutableIntStateOf(-1) }
     val slide = remember { Animatable(0f) }
+    // a drag that went over into the next section: how far the old pages had been dragged (share of the width), and which
+    // way, so the slide goes on from there
+    var heldBy by remember { mutableFloatStateOf(0f) }
+    var heldDirection by remember { mutableIntStateOf(0) }
+    val crossing = remember { booleanArrayOf(false) }
     val still = LocalAppSettings.current.reducedMotion()
     LaunchedEffect(model) {
         val parsed = model ?: return@LaunchedEffect
@@ -286,6 +291,7 @@ internal fun BookReaderContent(
         if (old == null || next.direction == 0 || still) {
             showing = next
             arriving = null
+            heldBy = 0f
         } else {
             arriving = next
         }
@@ -294,10 +300,12 @@ internal fun BookReaderContent(
     LaunchedEffect(incoming?.key, readyKey) {
         val coming = incoming ?: return@LaunchedEffect
         if (readyKey != coming.key) return@LaunchedEffect
-        slide.snapTo(0f)
+        // from where the pages were let go, if they were dragged
+        slide.snapTo(if (heldDirection == coming.direction) heldBy else 0f)
         slide.animateTo(1f, spring(dampingRatio = 1f, stiffness = 600f))
         showing = coming
         arriving = null
+        heldBy = 0f
         slide.snapTo(0f)
     }
     // a section that does not report in is shown all the same
@@ -354,6 +362,7 @@ internal fun BookReaderContent(
 
     fun turn(delta: Int) {
         val target = screen + delta
+        crossing[0] = false
         when {
             target in 0 until screens -> {
                 controller.goTo(target)
@@ -364,10 +373,14 @@ internal fun BookReaderContent(
 
             delta > 0 && section < sections - 1 -> {
                 viewModel.notePages(1)
+                crossing[0] = true
                 openSection(section + 1, 0f)
             }
 
-            delta < 0 && section > 0 -> openSection(section - 1, 1f)
+            delta < 0 && section > 0 -> {
+                crossing[0] = true
+                openSection(section - 1, 1f)
+            }
         }
     }
 
@@ -530,6 +543,14 @@ internal fun BookReaderContent(
             }
 
             override fun onSwipe(direction: Int) = turn(direction)
+
+            override fun onSwipeOut(direction: Int, travel: Float): Boolean {
+                if (!crossing[0] || still) return false
+                heldDirection = direction
+                heldBy = travel.coerceIn(0f, 0.9f)
+                return true
+            }
+
             override fun onTap(zone: Int) {
                 // zone: -1 left edge, 1 right edge, 0 middle. Tap zones off makes every tap a middle tap.
                 val effective = if (!prefs.tapZones) 0 else if (prefs.invertTapZones) -zone else zone
@@ -596,11 +617,16 @@ internal fun BookReaderContent(
                             modifier = (if (tabletop != null) Modifier.fillMaxWidth().height(tabletop.pageHeight) else Modifier.fillMaxSize())
                                 .foldSettle(layout.hinge != null && layout.dual)
                                 .graphicsLayer {
+                                    // the pages let go in a drag stay where they were until the slide takes them on
+                                    val progress = max(slide.value, heldBy)
                                     translationX = when {
-                                        coming -> direction * windowWidthPx * (1f - slide.value)
-                                        leaving -> -direction * windowWidthPx * slide.value
+                                        coming -> direction * windowWidthPx * (1f - progress)
+                                        leaving -> -direction * windowWidthPx * progress
+                                        arriving == null -> -heldDirection * windowWidthPx * heldBy
                                         else -> 0f
                                     }
+                                    // the new pages are not seen before they are laid out
+                                    alpha = if (coming && readyKey != slot.key) 0f else 1f
                                 },
                             // held like a book, the two columns turn as pages
                             fold = if (layout.dual && tabletop == null && (layout.hinge != null || prefs.pageTurn == PageTurn.Flip)) {
