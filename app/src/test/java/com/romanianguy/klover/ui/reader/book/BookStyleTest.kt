@@ -64,7 +64,7 @@ class BookStyleTest {
     @Test
     fun rulesThatCannotApplyAreLeftOutWithoutBreakingTheRest() {
         val m = parse(
-            "<style>p::before{content:'x'} a:hover{color:red} p:nth-child(){font-style:italic} p{font-weight:bold}</style><p>text</p>",
+            "<style>p::selection{color:red} a:hover{color:red} p:nth-child(){font-style:italic} p{font-weight:bold}</style><p>text</p>",
         )
         assertTrue(m.texts().single().bold())
     }
@@ -322,5 +322,77 @@ class BookStyleTest {
         val ms = (System.nanoTime() - start) / 1_000_000
         assertEquals(200, m.texts().size)
         assertTrue("took $ms ms", ms < 5_000)
+    }
+
+    @Test
+    fun textBeforeAndAfterAnElementIsPutInTheText() {
+        val m = parse(
+            // one space after the hex digits belongs to the escape, so two are written to keep one
+            "<style>p::before{content:\"\\2192  \"} p.n:after{content:\" (\" attr(data-n) \")\"}</style>" +
+                "<p>one</p><p class='n' data-n='7'>two</p>",
+        )
+        assertEquals(listOf("→ one", "→ two (7)"), m.texts().map { it.text })
+    }
+
+    @Test
+    fun theLettersOfGeneratedTextStayAsWritten() {
+        val m = parse("<style>h2::before{content:'Chapter '; font-style:italic}</style><h2>Two</h2>")
+        val t = m.texts().single()
+        assertEquals("Chapter Two", t.text)
+        assertTrue("the generated part has the style of the rule", t.spans.first().fmt.italic)
+    }
+
+    @Test
+    fun generatedTextThatIsNotTextIsLeftOut() {
+        val m = parse("<style>p::before{content:counter(item) '. '} p::after{content:none} p.u::before{content:url(a.png)}</style><p>one</p><p class='u'>two</p>")
+        assertEquals(listOf("one", "two"), m.texts().map { it.text })
+    }
+
+    @Test
+    fun generatedTextCanBeALineOfItsOwn() {
+        val m = parse("<style>.o::after{content:'* * *'; display:block; text-align:center}</style><p>text</p><div class='o'></div><p>more</p>")
+        val t = m.texts()
+        assertEquals(listOf("text", "* * *", "more"), t.map { it.text })
+        assertEquals(Align.Center, t[1].align)
+    }
+
+    @Test
+    fun aFirstLetterRuleMakesTheFirstLetterBigWithItsOpeningQuote() {
+        val m = parse("<style>p::first-letter{font-size:3em; font-weight:bold}</style><p>“Hello there</p><p>Second</p>")
+        val first = m.texts()[0]
+        assertEquals("“Hello there", first.text)
+        val big = first.spans.first()
+        assertEquals(0, big.start)
+        assertEquals(2, big.end)
+        assertEquals("not more than a line can hold", 2.4f, big.fmt.sizeRel, 0.001f)
+        assertTrue(big.fmt.bold)
+        assertEquals(1f, first.spans.last().fmt.sizeRel, 0.001f)
+        assertEquals("the rule is for every paragraph", 2.4f, m.texts()[1].spans.first().fmt.sizeRel, 0.001f)
+    }
+
+    @Test
+    fun aFirstLetterIsNotCarriedToTheNextBlock() {
+        val m = parse("<style>.a::first-letter{font-size:2em}</style><p class='a'><img src='x.png'></p><p>plain</p>")
+        assertTrue(m.texts().single().spans.all { it.fmt.sizeRel == 1f })
+    }
+
+    @Test
+    fun aCellThatReachesDownLeavesItsPlaceEmptyInTheRowsBelow() {
+        val m = parse("<table><tr><td rowspan='2'>A</td><td>B</td></tr><tr><td>C</td></tr><tr><td>D</td><td>E</td></tr></table>")
+        val rows = m.blocks.filterIsInstance<TableBlock>().single().rows
+        assertEquals(listOf("A", "B"), rows[0].map { it.block!!.text })
+        assertEquals(2, rows[1].size)
+        assertNull("the place of A is empty", rows[1][0].block)
+        assertEquals("C", rows[1][1].block!!.text)
+        assertEquals(listOf("D", "E"), rows[2].map { it.block!!.text })
+    }
+
+    @Test
+    fun aCellThatReachesDownAndAcrossKeepsItsWidthInTheRowsBelow() {
+        val m = parse("<table><tr><td colspan='2' rowspan='2'>wide</td><td>x</td></tr><tr><td>y</td></tr></table>")
+        val rows = m.blocks.filterIsInstance<TableBlock>().single().rows
+        assertEquals(2, rows[1][0].span)
+        assertNull(rows[1][0].block)
+        assertEquals("y", rows[1][1].block!!.text)
     }
 }

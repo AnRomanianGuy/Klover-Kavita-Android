@@ -118,14 +118,30 @@ internal class Decl(val value: String, val important: Boolean)
 
 // the stylesheet's rules, matched to the elements of one section with jsoup's selector engine
 internal class BookCss private constructor(private val rules: List<Rule>) {
-    private class Rule(val selector: String, val specificity: Int, val order: Int, val decl: Map<String, Decl>)
+    // [pseudo] is "before", "after" or "first-letter" for a rule about that part of the element, the selector being the
+    // element's
+    private class Rule(val selector: String, val specificity: Int, val order: Int, val decl: Map<String, Decl>, val pseudo: String? = null)
 
     // what applies to each element, by the cascade: later and more specific rules win, !important beats the rest and
     // the element's own style attribute beats the rules
     class Cascade(
         private val normal: Map<Element, Map<String, String>>,
         private val important: Map<Element, Map<String, String>>,
+        // by pseudo-element: what its rules say, normal and !important
+        private val pseudo: Map<String, Pair<Map<Element, Map<String, String>>, Map<Element, Map<String, String>>>> = emptyMap(),
     ) {
+        // what the stylesheet says about the ::before, ::after or ::first-letter of an element, or null if nothing
+        fun resolvePseudo(el: Element, name: String): Map<String, String>? {
+            val (rules, strong) = pseudo[name] ?: return null
+            val a = rules[el]
+            val b = strong[el]
+            if (a == null && b == null) return null
+            val out = HashMap<String, String>()
+            a?.let(out::putAll)
+            b?.let(out::putAll)
+            return out
+        }
+
         fun resolve(el: Element): Map<String, String> {
             val rules = normal[el]
             val strong = important[el]
@@ -142,26 +158,36 @@ internal class BookCss private constructor(private val rules: List<Rule>) {
 
     fun cascade(root: Element): Cascade {
         if (rules.isEmpty()) return Cascade(emptyMap(), emptyMap())
-        val hits = IdentityHashMap<Element, ArrayList<Rule>>()
+        // the elements each rule reaches, kept apart for the pseudo-elements
+        val hits = HashMap<String?, IdentityHashMap<Element, ArrayList<Rule>>>()
         for (rule in rules) {
             val found = try {
                 root.select(rule.selector)
             } catch (e: Exception) {
                 continue // a selector jsoup does not know: the rule is left out
             }
-            for (el in found) hits.getOrPut(el) { ArrayList() }.add(rule)
+            val bucket = hits.getOrPut(rule.pseudo) { IdentityHashMap() }
+            for (el in found) bucket.getOrPut(el) { ArrayList() }.add(rule)
         }
-        val normal = IdentityHashMap<Element, Map<String, String>>()
-        val important = IdentityHashMap<Element, Map<String, String>>()
-        for ((el, list) in hits) {
-            list.sortWith(compareBy<Rule>({ it.specificity }, { it.order }))
-            val n = HashMap<String, String>()
-            val i = HashMap<String, String>()
-            for (r in list) for ((k, d) in r.decl) (if (d.important) i else n)[k] = d.value
-            normal[el] = n
-            if (i.isNotEmpty()) important[el] = i
+
+        fun fold(bucket: Map<Element, ArrayList<Rule>>): Pair<Map<Element, Map<String, String>>, Map<Element, Map<String, String>>> {
+            val normal = IdentityHashMap<Element, Map<String, String>>()
+            val important = IdentityHashMap<Element, Map<String, String>>()
+            for ((el, list) in bucket) {
+                list.sortWith(compareBy<Rule>({ it.specificity }, { it.order }))
+                val n = HashMap<String, String>()
+                val i = HashMap<String, String>()
+                for (r in list) for ((k, d) in r.decl) (if (d.important) i else n)[k] = d.value
+                normal[el] = n
+                if (i.isNotEmpty()) important[el] = i
+            }
+            return normal to important
         }
-        return Cascade(normal, important)
+
+        val (normal, important) = fold(hits[null].orEmpty())
+        val pseudo = HashMap<String, Pair<Map<Element, Map<String, String>>, Map<Element, Map<String, String>>>>()
+        for ((name, bucket) in hits) if (name != null) pseudo[name] = fold(bucket)
+        return Cascade(normal, important, pseudo)
     }
 
     companion object {
@@ -173,6 +199,9 @@ internal class BookCss private constructor(private val rules: List<Rule>) {
 
         // the server puts these in front of every selector, standing for the container of the section
         private val SCOPE = Regex("^(?:\\.reading-section|\\.book-content|body|html)(?:\\.(?:reading-section|book-content))*(?![\\w-])\\s*(?:>\\s*)?")
+
+        // the part of an element a rule is about: generated text before and after it, and its first letter
+        private val PSEUDO_ELEMENT = Regex("::?(before|after|first-letter)\\s*$", RegexOption.IGNORE_CASE)
 
         // pseudo-elements and states a page has none of
         private val UNMATCHABLE = Regex(
@@ -204,8 +233,12 @@ internal class BookCss private constructor(private val rules: List<Rule>) {
                 val decl = parseDeclarations(body)
                 if (decl.isEmpty()) continue
                 for (selector in splitSelectors(prelude)) {
-                    val scoped = scoped(selector) ?: continue
-                    out += Rule(scoped, specificity(scoped), order[0]++, decl)
+                    // ::before, ::after and ::first-letter are rules about a part of the element the selector names
+                    val part = PSEUDO_ELEMENT.find(selector)
+                    val own = if (part != null) selector.substring(0, part.range.first).trim() else selector
+                    if (part != null && (own.isEmpty() || own.last() in "> +~")) continue
+                    val scoped = scoped(own) ?: continue
+                    out += Rule(scoped, specificity(scoped), order[0]++, decl, part?.groupValues?.get(1)?.lowercase())
                 }
             }
         }
@@ -285,9 +318,10 @@ internal class BookCss private constructor(private val rules: List<Rule>) {
                 val name = part.substring(0, i).trim().lowercase()
                 var value = part.substring(i + 1).trim()
                 val important = value.contains("!important", ignoreCase = true)
-                value = value.replace("!important", "", ignoreCase = true).trim().lowercase()
+                value = value.replace("!important", "", ignoreCase = true).trim()
                 if (value.isEmpty() || name.isEmpty()) continue
-                expand(name, value, important, out)
+                // the text of `content` keeps its letters as they are
+                expand(name, if (name == "content") value else value.lowercase(), important, out)
             }
             return out
         }
@@ -431,6 +465,9 @@ private class SectionParser(private val styles: BookCss.Cascade) {
     private var pendingBefore: Float? = null
     private var svgCount = 0
 
+    // how the first letter of the block being read is to be set, until it has been
+    private var firstLetter: Ctx? = null
+
     fun parse(body: Element): BookModel {
         walkChildren(body, ctxOf(body, "body", Ctx(), isBlock = true))
         flush()
@@ -523,6 +560,20 @@ private class SectionParser(private val styles: BookCss.Cascade) {
         if (isBlock && breaks(decl, "before")) pageBreak()
         var ctx = ctxOf(el, tag, parent, isBlock, decl)
 
+        // what is inside the element, with the text its ::before and ::after make around it. A block that has a
+        // ::first-letter rule makes its first letter big
+        fun kids(c: Ctx) {
+            if (isBlock && tag !in CONTAINERS) {
+                styles.resolvePseudo(el, "first-letter")?.let { d ->
+                    val own = ctxOf(el, "span", c, false, d)
+                    firstLetter = own.copy(fmt = own.fmt.copy(sizeRel = own.fmt.sizeRel.coerceAtMost(MAX_INITIAL)))
+                }
+            }
+            generated(el, "before", c)
+            walkChildren(el, c)
+            generated(el, "after", c)
+        }
+
         // margins belong to the block, not to what is inside it
         val savedBefore = before
         val savedAfter = after
@@ -568,30 +619,30 @@ private class SectionParser(private val styles: BookCss.Cascade) {
                         else -> 0.95f
                     },
                 )
-                walkChildren(el, ctx)
+                kids(ctx)
                 flush()
                 marker = null
             }
 
             tag == "a" -> {
                 val link = linkOf(el)
-                walkChildren(el, if (link != null) ctx.copy(fmt = ctx.fmt.copy(link = link)) else ctx)
+                kids(if (link != null) ctx.copy(fmt = ctx.fmt.copy(link = link)) else ctx)
             }
 
             tag == "blockquote" -> {
                 flush()
                 val sideways = decl.keys.any { it.startsWith("margin-left") || it.startsWith("padding-left") }
-                walkChildren(el, ctx.copy(indent = ctx.indent + 1, indentBook = ctx.indentBook + if (sideways) 0 else 1))
+                kids(ctx.copy(indent = ctx.indent + 1, indentBook = ctx.indentBook + if (sideways) 0 else 1))
                 flush()
             }
 
             isBlock -> {
                 flush()
-                walkChildren(el, ctx)
+                kids(ctx)
                 flush()
             }
 
-            else -> walkChildren(el, ctx)
+            else -> kids(ctx)
         }
 
         if (isBlock) {
@@ -600,6 +651,30 @@ private class SectionParser(private val styles: BookCss.Cascade) {
             after = savedAfter
             if (breaks(decl, "after")) pageBreak()
         }
+    }
+
+    // the text the book's CSS puts before or after an element (content: "..."), set like the text of the element
+    private fun generated(el: Element, name: String, ctx: Ctx) {
+        val decl = styles.resolvePseudo(el, name) ?: return
+        if (decl["display"] == "none") return
+        val text = decl["content"]?.let { cssContent(it, el) } ?: return
+        val own = ctxOf(el, "span", ctx, false, decl)
+        if (decl["display"] == "block") {
+            // a line of its own, such as a row of ornaments under a title
+            flush()
+            append(text, own)
+            flush()
+        } else {
+            append(text, own)
+        }
+    }
+
+    // how much of the start of [text] is its first letter: the letter, with the opening quotes or brackets before it
+    private fun initialLength(text: String): Int {
+        var i = 0
+        while (i < text.length && text[i] in OPENING_MARKS) i++
+        if (i >= text.length || !text[i].isLetterOrDigit()) return 0
+        return i + Character.charCount(text.codePointAt(i))
     }
 
     private fun breaks(decl: Map<String, String>, side: String): Boolean {
@@ -902,9 +977,32 @@ private class SectionParser(private val styles: BookCss.Cascade) {
         flush()
         el.children().firstOrNull { it.normalName() == "caption" }?.let { element(it, parent) }
         val rows = ArrayList<List<TableCell>>()
+        // a cell that reaches down over more rows leaves its place empty in the rows below it, so their cells stay under
+        // the right columns: column -> (rows still to cover, columns it spans)
+        val reaching = HashMap<Int, Pair<Int, Int>>()
         for (tr in el.select("tr")) {
             if (tr.closest("table") !== el) continue
-            val cells = tr.children().filter { it.normalName() == "td" || it.normalName() == "th" }.mapNotNull { cell(it, parent) }
+            val cells = ArrayList<TableCell>()
+            var column = 0
+
+            fun fillReaching() {
+                while (true) {
+                    val (left, span) = reaching[column] ?: break
+                    cells += TableCell(null, span, false)
+                    if (left <= 1) reaching.remove(column) else reaching[column] = (left - 1) to span
+                    column += span
+                }
+            }
+            for (c in tr.children()) {
+                if (c.normalName() != "td" && c.normalName() != "th") continue
+                val made = cell(c, parent) ?: continue
+                fillReaching()
+                val down = c.attr("rowspan").toIntOrNull()?.coerceIn(1, 50) ?: 1
+                if (down > 1) reaching[column] = (down - 1) to made.span
+                cells += made
+                column += made.span
+            }
+            fillReaching()
             if (cells.isNotEmpty()) rows += cells
         }
         if (rows.isNotEmpty()) add(TableBlock(rows))
@@ -1000,6 +1098,17 @@ private class SectionParser(private val styles: BookCss.Cascade) {
 
     private fun appendRaw(text: String, ctx: Ctx) {
         if (text.isEmpty()) return
+        // the first letter of a block that has a ::first-letter rule is set as that rule says
+        val initial = firstLetter
+        if (initial != null && text.isNotBlank()) {
+            firstLetter = null
+            val cut = initialLength(text)
+            if (cut > 0) {
+                appendRaw(text.substring(0, cut), initial)
+                appendRaw(text.substring(cut), ctx)
+                return
+            }
+        }
         if (buf.isEmpty()) {
             // A block starts with its first real character; spaces in front of it are not part of it.
             if (text.isBlank() && ctx.white == WHITE_COLLAPSE) return
@@ -1044,9 +1153,15 @@ private class SectionParser(private val styles: BookCss.Cascade) {
         buf.setLength(0)
         spans.clear()
         open = null
+        firstLetter = null
     }
 
     private companion object {
+        // a big first letter stays within what a line can hold; it is not sunk into the lines below it
+        const val MAX_INITIAL = 2.4f
+
+        const val OPENING_MARKS = "\"'“‘«„‚([¿¡"
+
         // elements that only hold blocks: their margins go to the first and last block inside
         val CONTAINERS = setOf("div", "section", "article", "aside", "header", "footer", "nav", "main", "figure", "details", "form", "fieldset")
 
@@ -1065,6 +1180,78 @@ private class SectionParser(private val styles: BookCss.Cascade) {
         )
     }
 }
+
+// the text a `content` declaration stands for: quoted strings, attr(name) and the quote marks, joined. Null when there is
+// none to show: none, normal, and anything that needs more than text (counters, pictures)
+internal fun cssContent(value: String, el: Element): String? {
+    val v = value.trim()
+    if (v.isEmpty() || v.equals("none", true) || v.equals("normal", true)) return null
+    val out = StringBuilder()
+    var i = 0
+    while (i < v.length) {
+        val c = v[i]
+        when {
+            c.isWhitespace() -> i++
+            c == '"' || c == '\'' -> i = cssString(v, i, out)
+            v.startsWith("attr(", i, ignoreCase = true) -> {
+                val close = v.indexOf(')', i)
+                if (close < 0) return null
+                out.append(el.attr(v.substring(i + 5, close).trim()))
+                i = close + 1
+            }
+
+            v.startsWith("open-quote", i, ignoreCase = true) -> {
+                out.append('“')
+                i += 10
+            }
+
+            v.startsWith("close-quote", i, ignoreCase = true) -> {
+                out.append('”')
+                i += 11
+            }
+
+            else -> return null
+        }
+    }
+    return out.toString().takeIf { it.isNotEmpty() }
+}
+
+// reads the quoted string that starts at [start] into [out] and returns where it ends: \XXXX hex escapes, \" and \\ and a
+// backslash before a line break (which is nothing) are the CSS ones
+private fun cssString(v: String, start: Int, out: StringBuilder): Int {
+    val quote = v[start]
+    var i = start + 1
+    while (i < v.length) {
+        val c = v[i]
+        when {
+            c == quote -> return i + 1
+            c == '\\' && i + 1 < v.length -> {
+                val next = v[i + 1]
+                if (next.isHexDigit()) {
+                    var j = i + 1
+                    while (j < v.length && j < i + 7 && v[j].isHexDigit()) j++
+                    val code = v.substring(i + 1, j).toInt(16)
+                    out.appendCodePoint(if (code in 1..0x10FFFF && code !in 0xD800..0xDFFF) code else 0xFFFD)
+                    // one white space after the digits belongs to the escape
+                    i = if (j < v.length && v[j].isWhitespace()) j + 1 else j
+                } else if (next == '\n') {
+                    i += 2
+                } else {
+                    out.append(next)
+                    i += 2
+                }
+            }
+
+            else -> {
+                out.append(c)
+                i++
+            }
+        }
+    }
+    return i
+}
+
+private fun Char.isHexDigit() = this in '0'..'9' || this in 'a'..'f' || this in 'A'..'F'
 
 // a length in em of the text size, when it is one that can be told: em, rem, px, pt and the like
 internal fun lengthEm(value: String): Float? {

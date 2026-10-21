@@ -51,10 +51,10 @@ SERIES_BY_ID = {x["id"]: x for x in SERIES}
 # ---- a book made to exercise the EPUB reader: CSS, SVG, tables, lists, page breaks (series STYLE_TEST) ----
 STYLE_TEST = 34
 SERIES.append({"id": STYLE_TEST, "name": "Style Test (EPUB)", "originalName": "Style Test", "localizedName": "Style Test",
-               "sortName": "Style Test", "pages": 6, "pagesRead": 0, "format": 3, "libraryId": 3, "libraryName": "Books", "userRating": 0})
+               "sortName": "Style Test", "pages": 7, "pagesRead": 0, "format": 3, "libraryId": 3, "libraryName": "Books", "userRating": 0})
 SERIES_BY_ID[STYLE_TEST] = SERIES[-1]
 
-STYLE_TITLES = ["Selectors and spacing", "Pictures and SVG", "Tables", "Lists and breaks", "Poems and ruby", "Odds and ends"]
+STYLE_TITLES = ["Selectors and spacing", "Pictures and SVG", "Tables", "Lists and breaks", "Poems and ruby", "Odds and ends", "Generated text and spans"]
 
 SAMPLE_SVG = (
     '<svg xmlns="http://www.w3.org/2000/svg" width="240" height="140" viewBox="0 0 240 140">'
@@ -146,6 +146,26 @@ def style_test_html(cid, page, host):
             '<p>Ruby text: <ruby>漢字<rp>(</rp><rt>かんじ</rt><rp>)</rp></ruby> should read as the base text only.</p>'
             '<pre>preformatted   text\n  keeps its   spaces</pre></div>'
         )
+    if page == 6:
+        return (
+            "<style>"
+            ".reading-section .lead::first-letter{font-size:3em;font-weight:bold;color:#1e5a46}"
+            " .reading-section h1.chap::before{content:'Chapter 7 \\2014  ';font-style:italic}"
+            " .reading-section .ornament::after{content:'\\2766 \\2766 \\2766';display:block;text-align:center}"
+            " .reading-section a.ext::after{content:' \\2197'}"
+            " .reading-section .n::before{content:'[' attr(data-n) '] ';font-weight:bold}"
+            " .reading-section table{border-collapse:collapse} .reading-section th{text-align:left}</style>"
+            '<div class="chapter"><h1 class="chap">Generated text, first letters, spanning cells</h1>'
+            f'<p class="lead">“The first letter of this paragraph is big, with its opening quote.” {WORDS}</p>'
+            '<p>An external link: <a class="ext" href="https://example.com/">example.com</a> gets an arrow after it.</p>'
+            '<p class="n" data-n="42">This paragraph has a number taken from an attribute in front of it.</p>'
+            '<div class="ornament"></div>'
+            f'<p class="lead">The same rule on a second paragraph. {WORDS}</p>'
+            '<p>A table with cells that reach down over two rows:</p>'
+            '<table><tr><th rowspan="2">Region</th><th>Q1</th><th>Q2</th></tr><tr><td>5</td><td>7</td></tr>'
+            '<tr><th rowspan="2">East</th><td>1</td><td>2</td></tr><tr><td>3</td><td>4</td></tr></table>'
+            '<p>The end.</p></div>'
+        )
     return (
         "<style>.reading-section .sc{font-variant:small-caps} .reading-section .cap1{text-transform:capitalize}"
         " .reading-section .big{font-size:150%} .reading-section .box{margin:1em 0;padding:.5em;border:1px solid #888}"
@@ -225,7 +245,7 @@ def pages_for(s):
     if s == WEBTOON:
         return 12
     fmt = SERIES_BY_ID[s]["format"]
-    return 8 if fmt == 4 else 6 if fmt == 3 else PAGES
+    return 8 if fmt == 4 else (7 if s == STYLE_TEST else 6) if fmt == 3 else PAGES
 
 
 def decode_chapter(cid):
@@ -669,7 +689,7 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/Series/chapter":
             # The word count the time-left estimate starts a book from. The EPUB's real text is about 48000 characters, i.e. roughly
             # 8000 words, so this count is a good deal too low - which is what lets the estimate learn how far counts can be off.
-            return self.send(200, {"id": int(g("chapterId")), "pages": 6, "wordCount": 6000})
+            return self.send(200, {"id": int(g("chapterId")), "pages": 7, "wordCount": 7000})
         if p == "/api/Reader/continue-point":
             return self.send(200, continue_point(g("seriesId")))
         if p == "/api/Reader/get-progress":
