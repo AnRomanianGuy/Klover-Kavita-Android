@@ -13,7 +13,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.Serializable
 
-// the chapter that was opened last, so "Continue" can open it from anywhere
 @Serializable
 data class LastRead(
     val chapterId: Int = 0,
@@ -24,8 +23,7 @@ data class LastRead(
 ) {
     val exists: Boolean get() = chapterId > 0
 
-    // "Series · Chapter 4", or just what there is of it - and not the same words twice (a book often has its own name
-    // as title)
+    // "Series · Chapter 4", without repeating words (a book often has its own name as title)
     val label: String
         get() {
             val repeats = title.isBlank() || seriesName.contains(title, ignoreCase = true) || title.contains(seriesName, ignoreCase = true)

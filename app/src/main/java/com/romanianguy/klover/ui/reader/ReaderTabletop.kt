@@ -121,7 +121,6 @@ internal fun TabletopPanel(
             }
             extra()
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                // Left button goes left on screen: backwards, or forwards for right-to-left reading.
                 val leftIsNext = rtl
                 FilledTonalButton(
                     onClick = if (leftIsNext) onNext else onPrevious,

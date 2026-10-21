@@ -88,7 +88,6 @@ import org.koin.core.parameter.parametersOf
 fun LibraryScreen(
     onOpenSeries: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    // show the user's Want to read shelf instead of the whole library
     wantToRead: Boolean = false,
     viewModel: LibraryViewModel = koinViewModel(key = if (wantToRead) "want-to-read" else "library") {
         parametersOf(wantToRead)
@@ -152,7 +151,6 @@ fun LibraryScreen(
                 onMinRating = viewModel::setMinRating,
             )
             (state.libraries as? Loadable.Ready)?.value?.takeIf { it.size > 1 }?.let { libraries ->
-                // null stands for "All libraries".
                 ChoiceButtonRow(
                     options = listOf<Int?>(null) + libraries.map { it.id },
                     selected = state.libraryId,
@@ -184,8 +182,7 @@ fun LibraryScreen(
             val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
             val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
 
-            // Choosing a category slides the old shelf away towards the button's side and the new one in behind it.
-            // The snapshot (not the live state) is what each side draws, so the leaving shelf keeps its own books.
+            // the old shelf slides away towards the chosen button's side; each side draws its own snapshot so the leaving shelf keeps its books
             AnimatedContent(
                 targetState = body,
                 modifier = Modifier.fillMaxSize(),
@@ -231,7 +228,6 @@ fun LibraryScreen(
 
                         BodyKind.Grid -> {
                             val gridState = rememberLazyGridState()
-                            // Ask for the next page once the user is within a few rows of the end.
                             LaunchedEffect(gridState, shown.items.size) {
                                 snapshotFlow {
                                     val info = gridState.layoutInfo
@@ -253,8 +249,6 @@ fun LibraryScreen(
                             ) {
                                 itemsIndexed(shown.items, key = { _, series -> series.id }) { index, series ->
                                     SeriesCard(
-                                        // A series that leaves (off the shelf, filtered out) or arrives lets the
-                                        // others glide.
                                         modifier = Modifier.animateItem(placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec())
                                             .let { if (index < 12) it.reveal(index) else it },
                                         title = series.displayName(),

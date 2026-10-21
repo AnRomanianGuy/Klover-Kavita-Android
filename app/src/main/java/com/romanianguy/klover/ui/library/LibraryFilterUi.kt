@@ -97,7 +97,6 @@ internal fun FilterBar(
                 )
             }
         }
-        // The one that matters most gets its own button, on or off.
         item(key = "unread") {
             ChoiceToggleButton(
                 selected = filters.unreadOnly,

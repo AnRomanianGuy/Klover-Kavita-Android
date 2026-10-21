@@ -7,7 +7,7 @@ fun numberedTitle(label: String, value: String?): String {
     val v = value.orEmpty().trim()
     if (v.isEmpty()) return label.trim()
     val word = label.trim()
-    // The label as a whole word: "Volumes of Dusk" is a name of its own, not "Volume" with an s.
+    // whole word only: "Volumes of Dusk" is a name, not "Volume" plus an s
     if (word.isNotBlank() && v.startsWith(word, ignoreCase = true) && !v.getOrElse(word.length) { ' ' }.isLetter()) {
         return word + v.substring(word.length)
     }

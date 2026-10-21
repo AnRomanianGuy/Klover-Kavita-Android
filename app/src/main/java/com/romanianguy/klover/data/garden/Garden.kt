@@ -5,7 +5,6 @@ import com.romanianguy.klover.data.stats.StatsSummary
 import java.time.Instant
 import java.time.ZoneId
 
-// chance of a four- and a five-leaf clover
 const val CHANCE_FOUR = 0.07
 const val CHANCE_FIVE = 0.012
 
@@ -23,7 +22,6 @@ fun luck(entry: HistoryEntry): Double {
     return (z ushr 11).toDouble() / (1L shl 53).toDouble()
 }
 
-// mostly three leaves, sometimes four or five by roll; guaranteed after enough without
 fun nextLeaves(sinceFour: Int, sinceFive: Int, roll: Double): Int = when {
     sinceFive + 1 >= FIVE_LEAF_GUARANTEE -> 5
     roll < CHANCE_FIVE -> 5
@@ -45,7 +43,6 @@ fun wasReadProperly(spentSeconds: Float, expectedSeconds: Float?): Boolean {
 
 fun List<HistoryEntry>.counted(): List<HistoryEntry> = filter { it.read }
 
-// skimmed chapters grow none
 fun cloverLeaves(entries: List<HistoryEntry>): List<Int> {
     val out = ArrayList<Int>(entries.size)
     var sinceFour = 0

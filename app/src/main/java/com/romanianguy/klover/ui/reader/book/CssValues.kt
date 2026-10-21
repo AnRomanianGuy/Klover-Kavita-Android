@@ -8,8 +8,6 @@ internal val LIST_STYLES = setOf(
     "upper-latin", "lower-roman", "upper-roman",
 )
 
-// the text a `content:` value stands for (strings, attr(), quotes); null for none/normal or
-// anything that isn't plain text
 internal fun cssContent(value: String, el: Element): String? {
     val v = value.trim()
     if (v.isEmpty() || v.equals("none", true) || v.equals("normal", true)) return null
@@ -43,7 +41,6 @@ internal fun cssContent(value: String, el: Element): String? {
     return out.toString().takeIf { it.isNotEmpty() }
 }
 
-// reads a quoted CSS string starting at [start] into [out] and returns where it ended (handles \XXXX escapes)
 private fun cssString(v: String, start: Int, out: StringBuilder): Int {
     val quote = v[start]
     var i = start + 1
@@ -79,7 +76,6 @@ private fun cssString(v: String, start: Int, out: StringBuilder): Int {
 
 private fun Char.isHexDigit() = this in '0'..'9' || this in 'a'..'f' || this in 'A'..'F'
 
-// a CSS length in em, for units we can convert (em, rem, px, pt, ...)
 internal fun lengthEm(value: String): Float? {
     val v = value.trim().lowercase()
     if (v == "0") return 0f
@@ -106,7 +102,6 @@ private val NAMED_COLORS = mapOf(
     "gold" to 0xFFFFD700, "pink" to 0xFFFFC0CB, "dimgray" to 0xFF696969, "darkgray" to 0xFFA9A9A9,
 )
 
-// #rgb, #rrggbb, rgb(a) and common colour names; null for anything else
 internal fun cssColor(value: String): Color? {
     val v = value.trim().lowercase()
     NAMED_COLORS[v]?.let { return Color(it) }

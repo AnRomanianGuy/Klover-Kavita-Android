@@ -77,6 +77,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -110,7 +111,6 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-// a readable column on wide screens
 private val STRIP_MAX_WIDTH = 840.dp
 
 private const val PRELOAD_PAGES = 4
@@ -142,7 +142,6 @@ internal fun WebtoonReaderContent(
     LaunchedEffect(listState) {
         snapshotFlow { lastVisible }.filterNotNull().debounce(600).collect { viewModel.saveProgress(it) }
     }
-    // leaving within the 600 ms mustn't lose the page
     val pendingLast by rememberUpdatedState(lastVisible)
     DisposableEffect(viewModel) { onDispose { pendingLast?.let(viewModel::saveProgress) } }
     LaunchedEffect(listState, source) {
@@ -155,16 +154,15 @@ internal fun WebtoonReaderContent(
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showChapters by rememberSaveable { mutableStateOf(false) }
     var showTools by rememberSaveable { mutableStateOf(false) }
-    // auto-scroll; a finger or the end of the strip stops it
     var autoScrolling by rememberSaveable { mutableStateOf(false) }
     val autoSpeed = prefs.autoScrollSpeed
     val autoDensity = LocalDensity.current.density
     LaunchedEffect(autoScrolling, autoSpeed, listState) {
         if (!autoScrolling) return@LaunchedEffect
         val pxPerSecond = autoDensity * when (autoSpeed) { 1 -> 40f; 2 -> 90f; else -> 160f }
-        var last = androidx.compose.runtime.withFrameNanos { it }
+        var last = withFrameNanos { it }
         while (true) {
-            val now = androidx.compose.runtime.withFrameNanos { it }
+            val now = withFrameNanos { it }
             val seconds = (now - last) / 1_000_000_000f
             last = now
             listState.scrollBy(pxPerSecond * seconds)
@@ -199,7 +197,6 @@ internal fun WebtoonReaderContent(
     )
 
     val zoom = remember { StripZoom() }
-    // a multi-chapter file counts per chapter
     val innerFirst = innerChapterAt(chapters, firstVisible)
     val innerLast = lastVisible?.let { innerChapterAt(chapters, it) }
     val chapterEnd = innerLast?.endExclusive ?: count
@@ -467,8 +464,6 @@ private fun progressGeometry(size: Size, density: Float, insetTop: Float, insetB
     )
 }
 
-// controls on the right edge, shrinking into the slim scroll rail when hidden.
-// only the touchable parts take touches so the strip keeps scrolling
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun WebtoonProgress(
@@ -500,11 +495,9 @@ internal fun WebtoonProgress(
     val dragging = dragFraction != null
     LaunchedEffect(overlayVisible) { dragFraction = null }
 
-    // 0 = panel, 1 = rail
     val morph = remember { Animatable(if (overlayVisible) 0f else 1f) }
     LaunchedEffect(overlayVisible) { morph.animateTo(if (overlayVisible) 0f else 1f, motion.slowSpatialSpec()) }
 
-    // dims after a moment of stillness
     var active by remember { mutableStateOf(false) }
     val scrolling = listState.isScrollInProgress
     LaunchedEffect(scrolling, dragging, overlayVisible) {

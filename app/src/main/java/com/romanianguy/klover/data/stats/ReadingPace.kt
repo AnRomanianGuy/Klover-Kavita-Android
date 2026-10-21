@@ -175,7 +175,6 @@ fun bookCharsLeft(textLeftInSection: Int, section: Int, sections: Int, seen: Map
     }
     var byAverage = textLeftInSection.toFloat()
     for (s in section + 1 until sections) byAverage += seen[s]?.toFloat() ?: average
-    // every size is known, nothing left to estimate
     if ((0 until sections).all { it in seen }) return byAverage
     if (words <= 0) return byAverage
 

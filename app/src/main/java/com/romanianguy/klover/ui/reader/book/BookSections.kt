@@ -15,7 +15,6 @@ import com.romanianguy.klover.ui.common.loadable
 import com.romanianguy.klover.ui.reader.ReaderViewModel
 import kotlin.math.abs
 
-// Where the reader is in the book, and what it knows about the section on show.
 @Stable
 internal class BookPosition(val sections: Int, private val sectionState: MutableIntState) {
     var section by sectionState
@@ -50,11 +49,9 @@ internal class SectionFeed(private val viewModel: ReaderViewModel, private val s
     var html by mutableStateOf<Loadable<String>>(Loadable.Loading)
         private set
 
-    // the section `html` belongs to
     var htmlSection by mutableIntStateOf(-1)
         private set
 
-    // bumped to ask for the section again after a failure
     var attempts by mutableIntStateOf(0)
         private set
 
@@ -81,7 +78,6 @@ internal class SectionFeed(private val viewModel: ReaderViewModel, private val s
         htmlSection = section
     }
 
-    // the text of section [n] if it can be had
     suspend fun text(n: Int): String? {
         fetched[n]?.let { return it }
         val loaded = loadable { viewModel.bookSection(n) } as? Loadable.Ready ?: return null
@@ -89,7 +85,6 @@ internal class SectionFeed(private val viewModel: ReaderViewModel, private val s
         return loaded.value
     }
 
-    // fetches the sections either side of [around] and keeps only a few
     suspend fun prefetch(around: Int) {
         for (n in listOf(around + 1, around - 1)) {
             if (n in 0 until sections) text(n)

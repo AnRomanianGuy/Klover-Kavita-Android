@@ -21,7 +21,6 @@ internal fun parseVersion(text: String): AppVersion? {
     return AppVersion(parts, preRelease = '-' in clean.substringBefore('+'))
 }
 
-// whether [remote] is a later version than [local]; one that cannot be read is never later
 fun isNewerVersion(remote: String, local: String): Boolean {
     val r = parseVersion(remote) ?: return false
     val l = parseVersion(local) ?: return false

@@ -99,7 +99,6 @@ class NarrationService : Service() {
         }
         val current = narrator
         if (current == null || !current.state.value.active) {
-            // started late, or the voice ended while it was starting
             runCatching {
                 startForeground(NOTIFICATION_ID, build(NarrationState()), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
             }
@@ -138,7 +137,6 @@ class NarrationService : Service() {
                 .putString(MediaMetadata.METADATA_KEY_TITLE, state.title)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, state.subtitle)
                 .apply {
-                    // the media player behind the controls is drawn from this picture
                     state.artwork?.let {
                         putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, it)
                         putBitmap(MediaMetadata.METADATA_KEY_ART, it)
@@ -259,7 +257,6 @@ class NarrationService : Service() {
         track
     }.getOrNull()
 
-    // headphones pulled out: the voice would come out of the speaker
     private val noisy = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             narrator?.pauseReading()

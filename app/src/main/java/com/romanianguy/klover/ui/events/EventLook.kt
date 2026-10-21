@@ -38,14 +38,12 @@ fun SeasonalDecor(bottomInset: Dp, modifier: Modifier = Modifier, startX: Dp = 0
     look.decor(bottomInset, startX, perched, modifier)
 }
 
-// the left page of an open book gets decor too, drawn behind its controls so buttons, rows and cards stay on top
 @Composable
 fun SeasonalPageDecor(modifier: Modifier = Modifier) {
     val look = LocalActiveEvent.current?.event?.look() ?: return
     look.pageDecor(modifier)
 }
 
-// the event's things on the top corners of the floating bar: over it, or peeking out from behind with [behind]
 @Composable
 fun Modifier.eventPerch(behind: Boolean = false): Modifier {
     val sit = LocalActiveEvent.current?.event?.look()?.perch ?: return this

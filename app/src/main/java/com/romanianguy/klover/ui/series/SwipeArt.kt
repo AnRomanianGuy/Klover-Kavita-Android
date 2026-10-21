@@ -20,10 +20,6 @@ import androidx.compose.ui.util.lerp
 import kotlin.math.cos
 import kotlin.math.sin
 
-// the art that grows out of the card edge: a clover blooms for read (and wilts for unread), a book drops into a tray
-// for download
-// (and puffs out when removed). Drawn here so it follows the finger
-
 private fun leafPath(): Path = Path().apply {
     moveTo(0f, 0f)
     cubicTo(-0.55f, -0.18f, -0.78f, -0.72f, -0.40f, -0.92f)
@@ -81,7 +77,6 @@ private fun DrawScope.drawClover(
     val cy = size.height / 2f - s * 0.04f
     val tone = if (wilt) color.copy(alpha = 0.55f + 0.45f * (1f - pop.coerceIn(0f, 1f))) else color
 
-    // The stem grows with the pull.
     val stem = Path().apply {
         moveTo(cx, cy)
         quadraticTo(cx + s * 0.02f, cy + s * 0.26f, cx + s * 0.20f, cy + s * 0.44f)
@@ -104,7 +99,6 @@ private fun DrawScope.drawClover(
             drawPath(leaf, tone)
         }
     }
-    // A bright heart in the middle once it has bloomed.
     if (!wilt && pop > 0f) {
         drawCircle(accents.firstOrNull() ?: color, radius = s * 0.07f * pop.coerceIn(0f, 1.3f), center = Offset(cx, cy))
     }
@@ -181,7 +175,6 @@ private fun DrawScope.drawBook(reveal: Float, pop: Float, leaving: Boolean, colo
             strokeWidth = line * 0.8f,
             cap = StrokeCap.Round,
         )
-        // A ribbon, for a little colour.
         val ribbon = Path().apply {
             moveTo(left + width * 0.62f, top)
             lineTo(left + width * 0.62f, top + height * 0.28f)

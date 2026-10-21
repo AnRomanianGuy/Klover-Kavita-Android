@@ -1,5 +1,6 @@
 package com.romanianguy.klover.ui.profiles
 
+import android.graphics.Matrix
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -69,9 +70,8 @@ internal val ToneNames = listOf(
     R.string.tone_mint, R.string.tone_indigo, R.string.tone_magenta, R.string.tone_cyan, R.string.tone_cocoa, R.string.tone_slate,
 )
 
-// ring colours: the first follows the theme, the next few are clearly different hues so early profiles don't look
-// alike,
-// 8 and 9 are other theme colours, later ones are fixed hues (earlier numbers keep their colour)
+// ring colours: the first follows the theme, the next few are clearly different hues, 8 and 9 are other theme colours,
+// later ones are fixed hues (earlier numbers keep their colour)
 fun toneColor(tone: Int, scheme: ColorScheme): Color = when (tone.mod(PROFILE_TONES)) {
     0 -> scheme.primary
     1 -> Color(0xFFE5634D)
@@ -128,7 +128,6 @@ fun ProfileAvatar(profile: SavedProfile, size: Dp, modifier: Modifier = Modifier
     val ring = (size * 0.055f).coerceAtLeast(2.dp)
     val gap = (size * 0.045f).coerceAtLeast(1.5.dp)
     val photo = remember(profile.photo) { profile.photo?.let { File(store.photoDir, it) }?.takeIf { it.isFile } }
-    // the border of the event that is on, if the profile chose it
     val look = LocalActiveEvent.current?.takeIf { profile.seasonal == it.id }?.event?.look()
     Box(modifier.size(size)) {
         Box(
@@ -191,14 +190,13 @@ private fun Modifier.eventRing(ring: Dp, shape: Shape, colors: List<Color>): Mod
         }
         val shader = SweepGradientShader(center, colors)
         turn?.let { degrees ->
-            shader.setLocalMatrix(android.graphics.Matrix().apply { setRotate(degrees.value, center.x, center.y) })
+            shader.setLocalMatrix(Matrix().apply { setRotate(degrees.value, center.x, center.y) })
         }
         // a stroke twice the ring wide, cut to the shape: the ring lies inside the edge, as a border does
         clipPath(path) { drawOutline(outline, ShaderBrush(shader), style = Stroke(ring.toPx() * 2f)) }
     }
 }
 
-// the signed-in profile, following the store (`null` for the first moments, or while signed out)
 @Composable
 fun rememberCurrentProfile(): SavedProfile? {
     val store = koinInject<ProfileStore>()

@@ -39,14 +39,12 @@ private const val ARRIVAL_WAIT_MS = 1_500L
 private const val WARM_FRAMES = 2
 private const val SLOW_LOAD_MS = 500L
 
-// One section as the page shows it: its number, what it parsed to, where it opens (a share of its screens) and the
-// direction it came in from (1 from the right, -1 from the left, 0 no slide).
+// one section as the page shows it: its number, what it parsed to, where it opens and the direction it came in from
+// (1 from the right, -1 from the left, 0 no slide)
 internal class Arrival(val key: Int, val section: Int, val model: BookModel, val start: Float, val direction: Int) {
-    // what its BookView laid out, for the leaf
     val probe = BookProbe()
 }
 
-// the two sides of a leaf between sections: the screen it leaves and the one it lands on
 internal class Turn(val from: List<Piece>, val to: List<Piece>, val forward: Boolean)
 
 // What happens when the reader moves from one section to the next. A new section is brought in beside the old one, which
@@ -65,7 +63,6 @@ internal class SectionStage(
     val standbys = mutableStateListOf<Arrival>()
     var readyKey by mutableIntStateOf(-1)
 
-    // loading a section is taking long: say so over the old pages
     var slow by mutableStateOf(false)
 
     // the page is held like a book (columns that turn as pages), and animations are off; set on every composition
@@ -76,20 +73,16 @@ internal class SectionStage(
     val turn = Animatable(0f)
     var turning by mutableStateOf<Turn?>(null)
 
-    // the leaf is on screen, so the pages themselves can step aside
     var turnLive by mutableStateOf(false)
 
-    // A drag that went over into the next section: how far the old pages had been dragged (share of the width), which way
-    // and how fast (widths a second), so the slide carries on from there instead of springing back first.
+    // a drag that went over into the next section: how far, which way and how fast, so the slide carries on from there instead of springing back
     var heldBy by mutableFloatStateOf(0f)
     var heldDirection by mutableIntStateOf(0)
     private var heldSpeed = 0f
 
-    // the leaf pulled by a finger, or let go: how far it is turned (0 to 1) and which way (0 = none)
     var edgeDirection by mutableIntStateOf(0)
     var edge by mutableFloatStateOf(0f)
 
-    // whether the last swipe went over into another section
     var crossing = false
 
     val idleController = BookPageController()
@@ -99,7 +92,6 @@ internal class SectionStage(
     // a leaf already turning, or a section on its way in, is not interrupted
     val busy: Boolean get() = edgeDirection != 0 || arriving != null
 
-    // a section was loaded and parsed: show it, or bring it in after a turn
     fun show(model: BookModel?, section: Int) {
         val parsed = model ?: return
         // the section the leaf just turned to is already showing
@@ -116,7 +108,6 @@ internal class SectionStage(
         }
     }
 
-    // the new section has reported in: slide to it, or turn the leaf
     suspend fun arrive(coming: Arrival?) {
         if (coming == null || readyKey != coming.key) return
         val from = showing?.probe?.screen()
@@ -131,7 +122,6 @@ internal class SectionStage(
             turnLive = false
             turning = null
         } else {
-            // carry on from where the pages were let go, if they were dragged
             val held = heldDirection == coming.direction
             slide.snapTo(if (held) heldBy else 0f)
             // draw the new pages once, out of sight, before they move in
@@ -145,7 +135,6 @@ internal class SectionStage(
         slide.snapTo(0f)
     }
 
-    // show a section that never reports in anyway
     suspend fun giveUpWaiting(coming: Arrival?) {
         if (coming == null) return
         delay(ARRIVAL_WAIT_MS)
@@ -160,7 +149,6 @@ internal class SectionStage(
         }
     }
 
-    // at the last screen of a section the next one is made ready, at the first the one before it
     suspend fun prepareNeighbours() {
         if (!bookTurn) {
             standbys.clear()
@@ -183,7 +171,6 @@ internal class SectionStage(
         }
     }
 
-    // a tap, a key, a swipe that ended: the reader goes into the next (1) or the previous (-1) section
     fun turnInto(direction: Int) {
         if (turnToWaiting(direction)) return
         if (direction > 0) viewModel.notePages(1)
@@ -191,7 +178,6 @@ internal class SectionStage(
         position.open(position.section + direction, if (direction > 0) 0f else 1f)
     }
 
-    // the waiting section turns in at once, after the leaf has been drawn once standing still
     private fun turnToWaiting(direction: Int): Boolean {
         val waiting = standbys.firstOrNull { it.direction == direction } ?: return false
         if (!bookTurn || still || edgeDirection != 0 || waiting.probe.layout == null || showing?.probe?.layout == null) return false
@@ -204,7 +190,6 @@ internal class SectionStage(
         return true
     }
 
-    // a finger pulls the leaf over the end of the section; false if nothing waits there
     fun edgeDrag(direction: Int, progress: Float): Boolean {
         if (!bookTurn || still) return false
         val waiting = standbys.firstOrNull { it.direction == direction } ?: return false
@@ -218,7 +203,6 @@ internal class SectionStage(
         scope.launch { finishEdge(direction, progress, speed, commit) }
     }
 
-    // The leaf was let go at [from] (0 to 1), going [speed] widths a second: finish the turn or put it back.
     private suspend fun finishEdge(direction: Int, from: Float, speed: Float, commit: Boolean) {
         val waiting = standbys.firstOrNull { it.direction == direction }
         if (commit && waiting != null) {
@@ -232,7 +216,6 @@ internal class SectionStage(
         edge = 0f
     }
 
-    // the leaf turned over to the waiting section: it's the one on the page now, as if it had been opened
     private fun promote(waiting: Arrival) {
         position.resumeAt = waiting.start
         position.section = waiting.section
@@ -283,7 +266,6 @@ internal fun rememberSectionStage(
     return stage
 }
 
-// for pages that are on their way out or only wait: they answer nothing
 private val QuietListener = object : BookPageListener {
     override fun onReady(index: Int, total: Int) = Unit
     override fun onPage(index: Int, total: Int) = Unit
@@ -295,8 +277,6 @@ private val QuietListener = object : BookPageListener {
     override fun onExternalLink(url: String) = Unit
 }
 
-// the BookViews of the stage: the section on show, those waiting beside it and the one coming in, with the leaf over them
-// while it turns
 @Composable
 internal fun SectionStageHost(
     stage: SectionStage,
@@ -306,7 +286,6 @@ internal fun SectionStageHost(
     listener: BookPageListener,
     images: BookImages,
     pageModifier: Modifier,
-    // where the fold of the book is, or null when the page is not held like a book
     foldX: Float?,
     windowWidthPx: Float,
     settlesOnFold: Boolean,
@@ -343,7 +322,6 @@ internal fun SectionStageHost(
                 modifier = pageModifier
                     .foldSettle(settlesOnFold)
                     .graphicsLayer {
-                        // pages let go in a drag stay put until the slide takes over
                         val progress = max(stage.slide.value, stage.heldBy)
                         translationX = when {
                             coming -> direction * windowWidthPx * (1f - progress)
@@ -363,7 +341,6 @@ internal fun SectionStageHost(
         }
     }
     if (stage.edgeDirection != 0) {
-        // the leaf turning over the end of the section to the waiting one (pulled or let go)
         val here = stage.showing?.probe?.screen()
         val there = stage.standbys.firstOrNull { it.direction == stage.edgeDirection }?.probe?.screen()
         if (here != null && there != null) {

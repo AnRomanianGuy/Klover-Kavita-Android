@@ -16,8 +16,7 @@ fun candidateServerUrls(input: String): List<String> {
     val withScheme = when {
         trimmed.startsWith("http://", ignoreCase = true) || trimmed.startsWith("https://", ignoreCase = true) ->
             listOf(trimmed)
-        // Home servers are usually plain http, public ones https: try the likelier scheme first so the
-        // fallback is rarely needed (a wrong https guess against an http server costs a timeout).
+        // home servers are usually plain http, public ones https: try the likelier one first (a wrong https guess costs a timeout)
         isLikelyLocalHost(trimmed) -> listOf("http://$trimmed", "https://$trimmed")
         else -> listOf("https://$trimmed", "http://$trimmed")
     }
@@ -46,7 +45,6 @@ class ServerUrls(private val sessionProvider: () -> Session?) {
     fun seriesCover(seriesId: Int): String? = image("series-cover", "seriesId", seriesId)
     fun volumeCover(volumeId: Int): String? = image("volume-cover", "volumeId", volumeId)
     fun chapterCover(chapterId: Int): String? = image("chapter-cover", "chapterId", chapterId)
-    // one page image of an image/archive chapter. Pages are zero-based
     fun readerPage(chapterId: Int, page: Int): String? = sessionProvider()?.let {
         "${it.serverUrl}/api/Reader/image?chapterId=$chapterId&page=$page&apiKey=${it.apiKey.urlEncoded()}"
     }

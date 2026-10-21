@@ -156,7 +156,6 @@ fun PeekHost(content: @Composable () -> Unit) {
     val request = controller.request
     val motion = LocalAppSettings.current.motionStyle
 
-    // 0 = in the card, 1 = lifted; may overshoot 1
     val progress = remember { Animatable(0f) }
     var shown by remember { mutableStateOf<PeekRequest?>(null) }
     // read while drawing, not in composition, so a frame doesn't recompose the overlay
@@ -201,7 +200,6 @@ fun PeekHost(content: @Composable () -> Unit) {
 
     CompositionLocalProvider(LocalPeekController provides controller) {
         Box(Modifier.fillMaxSize()) {
-            // the blur follows the animation in the draw phase
             val blurEnabled = LocalAppSettings.current.peekBlur
             Box(
                 Modifier
@@ -333,7 +331,6 @@ private fun PeekOverlay(request: PeekRequest, progress: () -> Float, closing: Bo
             .clickable(interactionSource = dismissSource, indication = null) { controller.dismiss() }
             .semantics { contentDescription = request.title },
     ) {
-        // half open like a book: centre on the right page, like the sheets
         val hinge = rememberBookHinge()
         val rootH = window.height.toFloat()
         val stageLeft = (hinge?.right ?: 0f).coerceIn(0f, window.width * 0.9f)
@@ -346,7 +343,6 @@ private fun PeekOverlay(request: PeekRequest, progress: () -> Float, closing: Bo
         val normalGap = with(density) { 12.dp.toPx() }
         val comfortableW = min(rootW * 0.6f, with(density) { 280.dp.toPx() })
 
-        // everything must fit: a wide window puts the options beside the cover, otherwise they stack
         val sideBySide = rootW > rootH * 1.25f
         val gap = if (sideBySide) with(density) { 8.dp.toPx() } else normalGap
         val optionH = if (sideBySide) {
@@ -382,7 +378,6 @@ private fun PeekOverlay(request: PeekRequest, progress: () -> Float, closing: Bo
             val belowCover = gap + columnH
             coverH = min(comfortableW / COVER_ASPECT, availH - belowCover).coerceAtLeast(with(density) { 96.dp.toPx() })
             coverW = coverH * COVER_ASPECT
-            // wide enough for "Download rest of series" on one line
             optionsW = min(rootW * 0.82f, with(density) { 340.dp.toPx() })
             coverLeft = stageLeft + (rootW - coverW) / 2f
             coverTop = ((rootH - (coverH + belowCover)) / 2f).coerceAtLeast(inset)
@@ -403,7 +398,6 @@ private fun PeekOverlay(request: PeekRequest, progress: () -> Float, closing: Bo
         val bouncy = LocalAppSettings.current.motionStyle == MotionStyle.Bouncy
         val cornerFrom = with(density) { request.cornerRadius.toPx() }
         val cornerTo = with(density) { themeCornerDp().toPx() }
-        // if the card is gone, fade out in place
         val vanish = animateFloatAsState(
             targetValue = if (closing && gone) 0f else 1f,
             animationSpec = tween(durationMillis = 160),
@@ -439,7 +433,6 @@ private fun PeekOverlay(request: PeekRequest, progress: () -> Float, closing: Bo
                 .graphicsLayer {
                     val p = progress()
                     val c = p.coerceIn(0f, 1f)
-                    // a wobble, zero at both ends and strongest half-way
                     rotationZ = if (bouncy) PEEK_TILT_DEGREES * sin(PI.toFloat() * p) else 0f
                     alpha = if (handoff) 0f else vanish.value
                     shape = RoundedCornerShape(cornerFrom + (cornerTo - cornerFrom) * c)
@@ -568,7 +561,6 @@ private fun OptionPill(option: PeekOption, height: Dp, modifier: Modifier, onCli
             .height(height),
         shape = MaterialTheme.shapes.extraLarge,
         color = if (option.primary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
-        // loading shows as a quieter label, not a see-through pill
         contentColor = (if (option.primary) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
             .copy(alpha = if (option.enabled) 1f else 0.5f),
     ) {

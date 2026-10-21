@@ -41,10 +41,8 @@ fun KloverTheme(
     val seed = if (settings.accent == Accent.Custom) hueSeed(settings.accentHue) else settings.accent.seed
     val contrast = settings.contrast.level
 
-    // Generating a palette is not free, so it is only redone when the accent, contrast or light / dark mode changes.
     val colorScheme: ColorScheme = remember(seed, dark, settings.amoled, contrast, context) {
         val base = when {
-            // Wallpaper colours (Material You exists on every supported version).
             seed == null ->
                 if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
             else -> accentColorScheme(seed, dark, contrast)
@@ -54,7 +52,6 @@ fun KloverTheme(
 
     val shapes = remember(settings.cornerStyle) { scaledShapes(settings.cornerStyle.scale) }
     val typography = remember(settings.appFont) { kloverTypography(settings.appFont) }
-    // The app's text size on top of the system's: every sp in the app follows it.
     val density = LocalDensity.current
     val scaledDensity = remember(density, settings.textScale) { Density(density.density, density.fontScale * settings.textScale.factor) }
 
@@ -62,7 +59,6 @@ fun KloverTheme(
         MaterialExpressiveTheme(
             colorScheme = colorScheme,
             shapes = shapes,
-            // Calm and Reduced use the standard (non-bouncy) motion tokens everywhere in the app.
             motionScheme = if (settings.motionStyle == MotionStyle.Bouncy) MotionScheme.expressive() else MotionScheme.standard(),
             typography = typography,
             content = { ProvideActiveEvent(content) },

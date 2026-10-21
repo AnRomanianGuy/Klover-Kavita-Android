@@ -8,8 +8,7 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import java.io.File
 
-// one folder per chapter: info.json, cover, p0, p1... (comic pages), book.pdf, or for EPUB s0.html... with toc.json,
-// res.json and r/. index.json beside the folders lists them (DownloadStore)
+// one folder per chapter (info.json, cover, pages or book files); index.json beside them lists the folders
 class DownloadFiles(val root: File) {
     fun dir(chapterId: Int) = File(root, chapterId.toString())
     fun info(chapterId: Int) = File(dir(chapterId), "info.json")

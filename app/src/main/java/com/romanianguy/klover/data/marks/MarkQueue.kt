@@ -80,8 +80,7 @@ fun applyPending(detail: SeriesDetailDto, seriesId: Int, pending: List<PendingMa
     )
 }
 
-// marks that survive the server being away: kept per account and retried with growing delays, in the order made.
-// [enabled] off keeps nothing new but still sends what's kept
+// kept per account and retried with growing delays, in order; [enabled] off stores nothing new but still sends what's kept
 class MarkQueue(
     private val store: AccountStore<List<PendingMark>>,
     private val scope: CoroutineScope,

@@ -2,9 +2,8 @@ package com.romanianguy.klover.data.stats
 
 import kotlin.math.abs
 
-// keeps the shown time left steady: it counts down with the reading and the raw estimate only nudges it (at most STEP
-// per update,
-// nothing inside DEADBAND). A change of BREAK or more is real and taken at once
+// keeps the shown time left steady: it counts down with the reading and the raw estimate only nudges it (at most STEP per
+// update, nothing inside DEADBAND); a change of BREAK or more is real and taken at once
 class LeftSmoother {
     private var shown = 0f
     private var units = 0f

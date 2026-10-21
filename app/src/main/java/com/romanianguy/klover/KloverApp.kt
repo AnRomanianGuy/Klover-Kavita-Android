@@ -42,11 +42,8 @@ class KloverApp : Application(), SingletonImageLoader.Factory {
             androidContext(this@KloverApp)
             modules(appModule)
         }
-        // Only the container is built here, on the thread the first window waits for. Everything the app wants
-        // running from the start
-        // (stores, watchers, the download manager, the mark queue's network layer) takes a good part of a second to
-        // construct, so it is
-        // created off the main thread at background priority, after the settings and session the first screen needs.
+        // only the container is built here, on the thread the first window waits for; the stores, watchers and download manager
+        // take a good part of a second, so they're created off the main thread
         Thread({
             Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
             startServices()
@@ -58,9 +55,7 @@ class KloverApp : Application(), SingletonImageLoader.Factory {
         get<SessionManager>()
         // Created early (not on first use) so interrupted downloads pick up again as soon as the app starts.
         get<DownloadManager>().sweepRead()
-        // Reading data is created at once (not when a book is first opened), so data from before accounts goes to
-        // whichever account
-        // signs in first.
+        // created at once so data from before accounts goes to whichever account signs in first
         get<ProfileStore>() // follows the signed-in account from the start
         // The launcher's long-press "Continue" follows the last chapter opened by the signed-in account.
         val lastRead = get<LastReadStore>()

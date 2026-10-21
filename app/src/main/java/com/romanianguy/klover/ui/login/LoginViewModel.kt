@@ -63,7 +63,6 @@ class LoginViewModel(
                     SignInMethod.ApiKey -> auth.signInWithApiKey(current.server, current.apiKey)
                 }
                 settings.setLastServer(session.serverUrl)
-                // The root composable reacts to the new session; nothing else to do here.
                 _state.update { it.copy(loading = false, password = "", apiKey = "") }
             } catch (e: SignInException) {
                 _state.update { it.copy(loading = false, error = e.error) }

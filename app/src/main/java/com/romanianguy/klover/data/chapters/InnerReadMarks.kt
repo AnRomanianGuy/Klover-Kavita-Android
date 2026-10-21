@@ -21,8 +21,7 @@ fun innerReadFraction(chapter: InnerChapter, filePagesRead: Int, marked: Boolean
 
 enum class Whole { Read, Unread }
 
-// Kavita doesn't know chapters inside a file, so hand marks are kept on the device per account. They only say what
-// differs from the file's progress and go away once the whole file is read or unread
+// Kavita doesn't know chapters inside a file, so hand marks live on the device; dropped once the whole file is read or unread
 class InnerReadMarks(storage: AccountStorage, scope: CoroutineScope) {
     private val store = AccountStore(
         storage, "chapter-marks.json", MapSerializer(String.serializer(), Boolean.serializer()), emptyMap(), scope,

@@ -47,8 +47,6 @@ class ZoomState {
         internal set
     internal var size by mutableStateOf(IntSize.Zero)
 
-    // the part being zoomed (null = all of it): zooms around its centre and is clipped to it, so one page of a spread
-    // zooms without spilling over
     internal var region by mutableStateOf<Rect?>(null)
 
     val isZoomed: Boolean get() = scale > 1.01f
@@ -136,7 +134,6 @@ fun Modifier.zoomable(
                         val newScale = (state.scale * zoom).coerceIn(MIN_SCALE, MAX_SCALE)
                         val ratio = if (state.scale == 0f) 1f else newScale / state.scale
                         val center = state.bounds.center
-                        // Keep the point under the fingers fixed while scaling, then follow the drag.
                         val anchored = state.offset + (centroid - center - state.offset) * (1f - ratio)
                         state.scale = newScale
                         state.offset = state.clamp(anchored + pan, newScale)

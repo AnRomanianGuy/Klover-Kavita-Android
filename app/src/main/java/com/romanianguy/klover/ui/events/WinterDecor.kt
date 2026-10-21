@@ -71,11 +71,8 @@ internal val NewYearLook = EventLook(
 private val ChristmasBulbs = listOf(Ruby, Gold, Mint, Ice)
 private val PartyColors = listOf(Gold, Magenta, Ice, Color.White, Ruby)
 
-// Christmas decor, and Christmas with the New Year. Drawn over the app, never in the way of a touch:
-// lights along the top (inside the status bar band) with snowflakes under them, or fireworks, stars and confetti
-// for the New Year, and trees and presents in the bottom corners (plus a clock for the New Year). On an open book
-// it goes on the right page; wide windows get more. [startX] is where that page starts, [perched] puts the trees
-// on the floating bar
+// lights along the top with snowflakes under them, or fireworks, stars and confetti for the New Year; trees and presents
+// in the bottom corners. [startX] is where the page starts, [perched] puts the trees on the floating bar
 @Composable
 internal fun WinterDecor(newYear: Boolean, bottomInset: Dp, startX: Dp, perched: Boolean, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
@@ -90,7 +87,6 @@ internal fun WinterDecor(newYear: Boolean, bottomInset: Dp, startX: Dp, perched:
             val dp = density
             val x0 = startX.toPx()
             val room = size.width - x0
-            // wide windows and open-book pages have room for more
             val wide = startX.value > 0f || room > 520 * dp
             val ry = band.toPx()
             val scale = (band.value / 54f).coerceIn(0.62f, 1f)
@@ -108,7 +104,6 @@ internal fun WinterDecor(newYear: Boolean, bottomInset: Dp, startX: Dp, perched:
                 drawFoot(x0, size.width, floor, dp, wide, newYear, t)
             }
             if (wide) {
-                // one big tree bottom right, its foot slightly off screen
                 val big = 104 * dp
                 val h = big * 1.3f
                 drawTree(Offset(size.width - 54 * dp, size.height - h * 0.42f + h * 0.5f * (1f - t)), big, t, tilt = -6f)
@@ -117,7 +112,6 @@ internal fun WinterDecor(newYear: Boolean, bottomInset: Dp, startX: Dp, perched:
     }
 }
 
-// left page of an open book: lights on top, sky under them, trees and presents at the foot
 @Composable
 internal fun WinterPageDecor(newYear: Boolean, modifier: Modifier) {
     val scheme = MaterialTheme.colorScheme
@@ -142,7 +136,6 @@ internal fun WinterPageDecor(newYear: Boolean, modifier: Modifier) {
     }
 }
 
-// trees and presents on [floor], at both ends of [x0]..[x1]
 private fun DrawScope.drawFoot(x0: Float, x1: Float, floor: Float, dp: Float, wide: Boolean, newYear: Boolean, t: Float) {
     val lift = 1f - t
     fun tree(x: Float, width: Float) {
@@ -156,7 +149,6 @@ private fun DrawScope.drawFoot(x0: Float, x1: Float, floor: Float, dp: Float, wi
     tree(x0 + 40 * dp, 46 * dp)
     gift(x0 + 78 * dp, 24 * dp, Ruby, Gold, tilt = -4f)
     if (newYear) {
-        // party: two glasses touching, the clock just before midnight, balloons and a hat
         drawChampagne(Offset(x0 + 106 * dp, floor - 16 * dp + 34 * dp * lift), 34 * dp, t)
         drawClock(Offset(x0 + 140 * dp, floor - 14 * dp + 28 * dp * lift), 30 * dp, t)
     } else {
@@ -201,7 +193,6 @@ private fun DrawScope.drawSky(
         drawSkyThing(at, r, i, flake, newYear, t)
     }
     if (newYear) {
-        // some confetti up top
         for (i in 0 until 26) {
             val x = x0 + room * (((i * 37) % 100) / 100f)
             val y = ry * (0.12f + ((i * 53) % 60) / 100f) + 6 * unit * (1f - t)
@@ -228,7 +219,6 @@ private fun DrawScope.drawSkyThing(at: Offset, r: Float, index: Int, flake: Colo
     }
 }
 
-// lights along the top: a wire in swags with three bulbs hanging from each
 private fun DrawScope.drawGarland(
     x0: Float,
     x1: Float,
@@ -242,8 +232,7 @@ private fun DrawScope.drawGarland(
     val sag = ry * 0.3f
     val y = 2 * unit
     val palette = if (newYear) PartyColors else ChristmasBulbs
-    // the wire hangs in runs: a camera hole on the top edge splits the span, each run ends beside the hole with a
-    // small hook and starts again on the other side, so nothing is cut through
+    // a camera hole splits the span: each run ends beside it with a hook and starts again on the other side
     val runs = freeRuns(cutouts, x0, x1, ry, unit)
     translate(top = -ry * 0.8f * (1f - t)) {
         var n = 0
@@ -271,14 +260,12 @@ private fun DrawScope.drawGarland(
                     n++
                 }
             }
-            // hook where a run stops short of a hole
             if (start > x0 + 1f) drawCircle(wire.copy(alpha = wire.alpha * t), 2.6f * unit, Offset(start, y))
             if (end < x1 - 1f) drawCircle(wire.copy(alpha = wire.alpha * t), 2.6f * unit, Offset(end, y))
         }
     }
 }
 
-// a lit bulb: halo, glass with a highlight, cap on the wire
 private fun DrawScope.drawBulb(center: Offset, r: Float, color: Color, alpha: Float) {
     drawCircle(
         Brush.radialGradient(listOf(color.copy(alpha = 0.38f * alpha), Color.Transparent), center, r * 2.7f),
@@ -295,7 +282,6 @@ private fun DrawScope.drawBulb(center: Offset, r: Float, color: Color, alpha: Fl
     drawCircle(Color.White.copy(alpha = 0.6f * alpha), r * 0.3f, Offset(center.x - r * 0.3f, center.y - r * 0.3f))
 }
 
-// a snowflake: three arms across, each with two little branches at both ends
 private fun DrawScope.drawSnowflake(center: Offset, r: Float, color: Color, alpha: Float) {
     val c = color.copy(alpha = color.alpha * alpha)
     val width = r * 0.16f
@@ -312,7 +298,6 @@ private fun DrawScope.drawSnowflake(center: Offset, r: Float, color: Color, alph
     }
 }
 
-// a firework that has just burst: rays long and short, each ending in a spark
 private fun DrawScope.drawFirework(center: Offset, r: Float, color: Color, alpha: Float) {
     val c = color.copy(alpha = color.alpha * alpha)
     for (i in 0 until 12) {
@@ -331,7 +316,6 @@ private fun DrawScope.drawFirework(center: Offset, r: Float, color: Color, alpha
     drawCircle(c, r * 0.1f, center)
 }
 
-// a fir tree of three tiers with a star and baubles; [width] is its full width
 internal fun DrawScope.drawTree(center: Offset, width: Float, alpha: Float = 1f, tilt: Float = 0f) {
     val h = width * 1.3f
     rotate(tilt, center) {
@@ -345,7 +329,6 @@ internal fun DrawScope.drawTree(center: Offset, width: Float, alpha: Float = 1f,
             Size(width * 0.14f, trunkH * 1.3f),
             CornerRadius(width * 0.02f),
         )
-        // (the width of a tier, where it starts)
         for ((wf, sf) in listOf(0.52f to 0f, 0.78f to 0.24f, 1f to 0.46f)) {
             val ty = top + body * sf
             val th = body * 0.54f
@@ -375,7 +358,6 @@ internal fun DrawScope.drawTree(center: Offset, width: Float, alpha: Float = 1f,
     }
 }
 
-// a round bauble: the colour, a bright spot and a small gold cap
 internal fun DrawScope.drawBauble(center: Offset, r: Float, color: Color, alpha: Float = 1f) {
     drawCircle(color.copy(alpha = alpha), r, center)
     drawCircle(Color.White.copy(alpha = 0.55f * alpha), r * 0.32f, Offset(center.x - r * 0.35f, center.y - r * 0.35f))
@@ -387,7 +369,6 @@ internal fun DrawScope.drawBauble(center: Offset, r: Float, color: Color, alpha:
     )
 }
 
-// a wrapped present with a ribbon and a bow: [size] is its width
 private fun DrawScope.drawGift(center: Offset, size: Float, body: Color, ribbon: Color, alpha: Float, tilt: Float = 0f) {
     rotate(tilt, center) {
         val h = size * 0.82f
@@ -408,7 +389,6 @@ private fun DrawScope.drawGift(center: Offset, size: Float, body: Color, ribbon:
     }
 }
 
-// a clock a moment before midnight: both hands up
 private fun DrawScope.drawClock(center: Offset, size: Float, alpha: Float) {
     val r = size / 2
     drawCircle(Gold.copy(alpha = alpha), r, center)
@@ -432,12 +412,10 @@ private fun DrawScope.drawClock(center: Offset, size: Float, alpha: Float) {
     drawCircle(Ruby.copy(alpha = alpha), r * 0.08f, center)
 }
 
-// a lump of snow on an edge: [width] wide, resting on [baseY], rounded at both ends and sunk a little in, with a
-// smaller lump on top, so it reads as a pile and not a wedge poking out past a rounded corner
+// rounded at both ends and sunk a little in, with a smaller lump on top so it reads as a pile
 private fun DrawScope.drawSnowMound(centerX: Float, baseY: Float, width: Float) =
     drawMound(centerX, baseY, width, Color.White, Color(0xFFDCE9F7))
 
-// trees and presents on the top corners of the floating bar, with snow under them
 internal fun DrawScope.drawWinterPerch(newYear: Boolean) {
     val dp = density
     // keep in from the corners, where a rounded bar or card curves away
@@ -458,7 +436,6 @@ internal fun DrawScope.drawWinterPerch(newYear: Boolean) {
 
 private val Silver = Color(0xFFE6EDF5)
 
-// a curling paper streamer hanging from [from]
 private fun DrawScope.drawStreamer(from: Offset, length: Float, unit: Float, color: Color, alpha: Float, seed: Int) {
     val path = Path().apply {
         moveTo(from.x, from.y)
@@ -471,7 +448,6 @@ private fun DrawScope.drawStreamer(from: Offset, length: Float, unit: Float, col
     drawPath(path, color.copy(alpha = 0.9f * alpha), style = Stroke(2.2f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round))
 }
 
-// a party hat: a cone with dots, a pompom on the point and a gold brim; [size] is its height
 private fun DrawScope.drawPartyHat(center: Offset, size: Float, color: Color, alpha: Float, tilt: Float = 0f) {
     rotate(tilt, center) {
         val w = size * 0.8f
@@ -497,7 +473,6 @@ private fun DrawScope.drawPartyHat(center: Offset, size: Float, color: Color, al
     }
 }
 
-// two glasses of champagne leaning together, with bubbles and a sparkle where they touch; [size] is the width
 private fun DrawScope.drawChampagne(center: Offset, size: Float, alpha: Float) {
     val baseY = center.y + size * 0.55f
     rotate(14f, Offset(center.x - size * 0.2f, baseY)) { drawFlute(Offset(center.x - size * 0.2f, baseY), size, alpha) }
@@ -527,7 +502,6 @@ private fun DrawScope.drawFlute(base: Offset, size: Float, alpha: Float) {
         close()
     }
     drawPath(bowl, Color.White.copy(alpha = 0.2f * alpha))
-    // the wine fills it up to a little below the rim
     val level = bowlTop + glass * 0.2f
     val widthAtLevel = bottom + (top - bottom) * 0.8f
     val wine = Path().apply {
@@ -544,7 +518,6 @@ private fun DrawScope.drawFlute(base: Offset, size: Float, alpha: Float) {
     drawPath(bowl, Silver.copy(alpha = alpha), style = Stroke(size * 0.025f, join = StrokeJoin.Round))
 }
 
-// three balloons tied together at [tie]
 private fun DrawScope.drawBalloons(tie: Offset, unit: Float, alpha: Float) {
     drawBalloon(Offset(tie.x - 10 * unit, tie.y - 52 * unit), 10 * unit, Magenta, tie, alpha)
     drawBalloon(Offset(tie.x + 9 * unit, tie.y - 60 * unit), 10 * unit, Gold, tie, alpha)

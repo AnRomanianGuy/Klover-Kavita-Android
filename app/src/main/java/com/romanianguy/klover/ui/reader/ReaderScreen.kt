@@ -127,7 +127,6 @@ fun ReaderScreen(
     val data by viewModel.data.collectAsStateWithLifecycle()
     val prefs by viewModel.prefs.collectAsStateWithLifecycle()
 
-    // reading time for the stats, while the reader is on screen and the app in front
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, viewModel) {
         fun start() = viewModel.sessionStarted()
@@ -204,7 +203,6 @@ private fun PdfReader(
 
     LaunchedEffect(ready.chapterId, attempt) {
         state = loadable {
-            // a downloaded PDF opens from its file, otherwise it's fetched into the cache
             val local = viewModel.localPdf()
             if (local != null) {
                 PdfPageSource.open(local)
@@ -286,7 +284,6 @@ private fun PagesReaderContent(
     var currentPage by rememberSaveable(ready.chapterId) { mutableIntStateOf(ready.startPage) }
     val pagerState = rememberPagerState(initialPage = spreads.indexOfPage(currentPage)) { spreads.size }
 
-    // folding regroups the pages, stay on the one being shown
     LaunchedEffect(spreads) {
         val target = spreads.indexOfPage(currentPage)
         if (pagerState.currentPage != target) pagerState.scrollToPage(target)
@@ -324,7 +321,6 @@ private fun PagesReaderContent(
 
     val paceKind = viewModel.paceKindFor(ready.format)
     val lastPage = spreads.getOrNull(pagerState.currentPage)?.last
-    // a multi-chapter file counts per chapter
     val inner = lastPage?.let { innerChapterAt(chapters, it) }
     val chapterStart = inner?.start ?: 0
     val chapterEnd = inner?.endExclusive ?: source.pageCount
@@ -460,14 +456,12 @@ private fun PagesReaderContent(
                     )
                 }
                 val bookHinge = if (layout.dual) layout.hinge else null
-                // book posture: centred on the page the book ends on, never across the fold
                 val pillInset = rememberBookInset(bookHinge)
                 Row(Modifier.fillMaxWidth()) {
                     Spacer(Modifier.width(pillInset))
                     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { endPill() }
                 }
             }
-            // the controls grow and shrink, so the pill rides with them instead of jumping
             AnimatedVisibility(
                 visible = overlayVisible && tabletop == null,
                 enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) +
@@ -664,7 +658,6 @@ internal fun EndOfChapter(
         shape = MaterialTheme.shapes.extraLarge,
         tonalElevation = 3.dp,
     ) {
-        // with a button the text gets the roomy side; alone it's centred
         val hasButton = nextChapterId != null
         Row(
             Modifier.padding(
@@ -842,7 +835,6 @@ internal fun ImmersiveMode(
     val activity = LocalActivity.current
     val window = activity?.window
 
-    // brightness and orientation are put back when the reader is left
     DisposableEffect(brightness, window) {
         if (window != null && brightness >= 0.05f) {
             window.attributes = window.attributes.also { it.screenBrightness = brightness }

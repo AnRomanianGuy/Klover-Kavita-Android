@@ -6,15 +6,12 @@ data class Spread(val pages: List<Int>) {
     val isDouble: Boolean get() = pages.size == 2
 }
 
-// dual mode pairs consecutive pages except: the first (cover) stays alone, a wide page takes a whole screen, a lone
-// trailing page stays alone,
-// and a chapter's first page ([breaks]) never joins the one before. Greedy from the start, so a wide page shifts the
-// pairing after it, like printed books
+// dual mode pairs consecutive pages except: the first (cover) stays alone, a wide page takes a whole screen, a lone trailing
+// page stays alone, and a chapter's first page ([breaks]) never joins the one before. Greedy from the start, like printed books
 fun buildSpreads(
     pageCount: Int,
     dual: Boolean,
     coverAlone: Boolean = true,
-    // pages that begin a chapter: a spread never holds the end of one chapter and the start of the next
     breaks: Set<Int> = emptySet(),
     isWide: (Int) -> Boolean = { false },
 ): List<Spread> {

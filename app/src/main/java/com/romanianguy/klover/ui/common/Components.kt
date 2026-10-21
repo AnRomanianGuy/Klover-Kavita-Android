@@ -149,7 +149,6 @@ fun CoverImage(
                 .build()
         }
     }
-    // a missing cover is made up instead of left blank
     var failed by remember(url) { mutableStateOf(false) }
     val frame = modifier
         .then(if (aspectRatio != null) Modifier.aspectRatio(aspectRatio) else Modifier)

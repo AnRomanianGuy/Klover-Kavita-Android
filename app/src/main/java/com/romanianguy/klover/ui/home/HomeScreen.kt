@@ -125,7 +125,6 @@ fun HomeScreen(
                 title = { Text(stringResource(R.string.home_title)) },
                 subtitle = { Text(stringResource(R.string.home_subtitle)) },
                 actions = {
-                    // The garden, badges and weekly goal; off with the switch in Settings.
                     if (LocalAppSettings.current.garden) {
                         IconButton(onClick = onOpenGarden) {
                             Icon(
@@ -201,7 +200,6 @@ fun HomeScreen(
                             )
                         }
                     } else if (lastRead.exists && !homeSettings.incognito) {
-                        // No statistics to show yet, but there is something to carry on with.
                         item(key = "continue") {
                             ContinueCard(lastRead, onContinue, Modifier.padding(horizontal = 16.dp))
                         }
@@ -287,11 +285,8 @@ private fun OnDeckCarousel(
             .height(300.dp),
     ) { index ->
         val series = items[index]
-        // The carousel hands out cards by position. Keyed by the series, the card in a slot is a new one when the
-        // series
-        // in it changes (this one was marked unread and left "Continue reading"): the old one is disposed, which is
-        // how the
-        // quick view learns its card is gone and fades the cover out instead of flying it onto the next series.
+        // keyed by series, a card in a slot is new when its series changes; the old one is disposed, which tells the quick
+        // view its card is gone, so the cover fades out instead of flying onto the next series
         androidx.compose.runtime.key(series.id) {
         val peek = LocalPeekController.current
         val key = remember { Any() }
@@ -390,16 +385,14 @@ private fun OnDeckCarousel(
                 modifier = Modifier.fillMaxSize(),
             )
             }
-            // The title, the reading progress and the badge are not part of the cover that is lifted: they fade on
-            // their own as it lifts and ease back once it has landed, instead of blinking with the cover.
+            // the title, progress and badge aren't part of the lifted cover: they fade on their own
             BadgeLayer(lifted) {
             val drawInfo = carouselItemDrawInfo
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .fillMaxWidth()
-                    // A card squeezed at the edge of the carousel cuts its title in half; it fades out as the card
-                    // narrows.
+                    // a card squeezed at the carousel's edge cuts its title in half, so it fades as the card narrows
                     .graphicsLayer {
                         val fullness = if (drawInfo.maxSize > 0f) drawInfo.size / drawInfo.maxSize else 1f
                         alpha = ((fullness - 0.7f) / 0.25f).coerceIn(0f, 1f)

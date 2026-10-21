@@ -21,7 +21,6 @@ data class AboutUi(
     val downloadChapters: Int = 0,
     val downloadBytes: Long = 0,
     val checking: Boolean = false,
-    // what the last "Check now" found; null before it was pressed
     val checkResult: CheckResult? = null,
 )
 

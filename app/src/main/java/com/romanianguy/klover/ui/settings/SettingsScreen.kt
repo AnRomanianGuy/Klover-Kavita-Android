@@ -94,7 +94,6 @@ fun SettingsScreen(
                     )
                 }
             }
-            // Swiping between the tabs is the same gesture as the pager, so both stay in sync.
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier.fillMaxSize(),

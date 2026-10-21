@@ -27,8 +27,7 @@ import kotlinx.serialization.json.longOrNull
 const val BACKUP_APP = "klover"
 const val BACKUP_FORMAT = 1
 
-// one file with everything that belongs to a reader: the per-account data files, the settings and the per-series
-// reader choices. Never the sign-in, the downloads or what is waiting to be sent to the server
+// everything that belongs to a reader; never the sign-in, the downloads or the unsent queue
 @Serializable
 data class BackupFile(
     val app: String = BACKUP_APP,
@@ -88,7 +87,7 @@ internal fun Map<Preferences.Key<*>, Any>.toEntries(skip: Set<String>): Map<Stri
     return out
 }
 
-// puts the entries that make sense into [prefs]; returns how many were taken (a value of the wrong type is skipped)
+// returns how many entries were taken; a value of the wrong type is skipped
 internal fun MutablePreferences.putEntries(entries: Map<String, PrefEntry>, skip: Set<String>): Int {
     var taken = 0
     for ((name, entry) in entries) {

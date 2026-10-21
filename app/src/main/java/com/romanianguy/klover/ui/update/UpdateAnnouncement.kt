@@ -36,8 +36,6 @@ import com.romanianguy.klover.ui.common.LocalAppSettings
 import com.romanianguy.klover.ui.common.bouncyClickable
 import org.koin.compose.koinInject
 
-// A card for the top of the home screen when a newer version is out. A tap shows what is new; "Later" hides it until the
-// app is started again, "Skip this version" until a still newer one comes
 @Composable
 fun UpdateCard(modifier: Modifier = Modifier) {
     if (!LocalAppSettings.current.updateCheck) return

@@ -15,7 +15,6 @@ import kotlin.math.roundToInt
 
 private const val BASE_FONT_DP = 19
 
-// the look of the page: the reader's settings, the theme and the room the system bars and the hinge leave
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun rememberBookStyle(prefs: AppSettings, layout: ReaderLayout): BookStyle {
@@ -41,7 +40,6 @@ internal fun rememberBookStyle(prefs: AppSettings, layout: ReaderLayout): BookSt
     ) {
         BookStyle(
             columns = if (layout.dual) 2 else 1,
-            // keep text clear of the hinge
             sidePadDp = max(margin, hingeDp / 2 + margin / 2),
             topPadDp = bars.calculateTopPadding().value.toInt() + 20,
             bottomPadDp = bars.calculateBottomPadding().value.toInt() + 28,

@@ -62,11 +62,8 @@ fun PlaceholderCover(title: String?, modifier: Modifier = Modifier) {
         val width = maxWidth
         val roomForText = width >= 96.dp && !title.isNullOrBlank()
         val moving = motion != MotionStyle.Reduced && width >= 56.dp
-        // Two animations per cover, and a grid has dozens: they exist only where a cover really moves (not on a
-        // thumbnail too small to
-        // notice it, nor with Reduced motion), because even an unread animation wakes the frame clock on every frame.
-        // They are only read
-        // while drawing, so turning and breathing recompose nothing.
+        // two animations per cover and a grid has dozens: they exist only where a cover really moves, since even an unread
+        // animation wakes the frame clock on every frame. They are only read while drawing
         var turn: State<Float>? = null
         var breath: State<Float>? = null
         if (moving) {
@@ -84,7 +81,6 @@ fun PlaceholderCover(title: String?, modifier: Modifier = Modifier) {
                 label = "breath",
             )
         }
-        // A start angle from the title: covers side by side are never turned the same way.
         val start = (hash % 360).toFloat()
         Box(
             Modifier
@@ -104,7 +100,6 @@ fun PlaceholderCover(title: String?, modifier: Modifier = Modifier) {
                 .background(onContainer.copy(alpha = 0.10f)),
         )
         if (width >= 96.dp) {
-            // A smaller one in the other corner, turning the other way: depth, and never the same picture twice.
             Box(
                 Modifier
                     .size(width * 0.62f)
@@ -132,7 +127,6 @@ fun PlaceholderCover(title: String?, modifier: Modifier = Modifier) {
         ) {
             val initial = title?.firstOrNull { it.isLetterOrDigit() }?.uppercase()
             if (!roomForText && initial != null && width >= 28.dp) {
-                // Too narrow for words: the title's first letter, big, stands in for the picture.
                 Text(
                     initial,
                     color = onContainer,

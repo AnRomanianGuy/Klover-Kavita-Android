@@ -44,7 +44,6 @@ class SettingsViewModel(
     private val _cacheBytes = MutableStateFlow(0L)
     private val _backupResult = MutableStateFlow<Int?>(null)
 
-    // the message to show after an export or import (a string resource)
     val backupResult: StateFlow<Int?> = _backupResult
 
     val cacheBytes: StateFlow<Long> = _cacheBytes

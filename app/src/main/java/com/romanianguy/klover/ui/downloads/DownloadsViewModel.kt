@@ -70,7 +70,6 @@ class DownloadsViewModel(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DownloadsUi())
 
-    // the cover saved with the download (works offline), else the server's
     fun cover(chapterId: Int): String? =
         manager.coverFile(chapterId)?.let { Uri.fromFile(it).toString() } ?: urls.chapterCover(chapterId)
 

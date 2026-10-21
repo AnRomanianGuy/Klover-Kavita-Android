@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -101,7 +102,6 @@ fun MainShell(startTab: TopLevelDestination = TopLevelDestination.Home) {
     val activity = LocalActivity.current
     val openTransition = LocalOpenTransition.current
 
-    // two-pane: a new selection replaces the detail pane
     fun openSeries(id: Int) {
         openTransition?.markOpened(id)
         if (navigator.top is SeriesKey) navigator.replaceTop(SeriesKey(id)) else navigator.push(SeriesKey(id))
@@ -144,7 +144,6 @@ fun MainShell(startTab: TopLevelDestination = TopLevelDestination.Home) {
     val bookHinge = rememberBookHinge()
     val bookMode = bookHinge != null && !inReader && !compact
     val openProfilePicker = LocalProfilePicker.current
-    // the contents page slides in with a springy settle when folding, and out when flat
     val bookProgress by animateFloatAsState(
         targetValue = if (bookMode) 1f else 0f,
         animationSpec = if (LocalAppSettings.current.motionStyle == MotionStyle.Reduced) {
@@ -155,7 +154,7 @@ fun MainShell(startTab: TopLevelDestination = TopLevelDestination.Home) {
         label = "book-progress",
     )
     // last measured, so the pages can slide out after the hinge is gone
-    val lastHinge = remember { androidx.compose.runtime.mutableStateOf<Rect?>(null) }
+    val lastHinge = remember { mutableStateOf<Rect?>(null) }
     if (bookHinge != null) lastHinge.value = bookHinge
     val suiteType = when {
         inReader || compact || bookMode || bookProgress > 0.001f -> NavigationSuiteType.None

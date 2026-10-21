@@ -94,7 +94,6 @@ private fun RowScope.NavItem(
         ) {
             Icon(
                 imageVector = if (selected) destination.selectedIcon else destination.icon,
-                // The label is shown next to the icon when selected; otherwise the icon needs a description.
                 contentDescription = if (selected && LocalAppSettings.current.navLabels == NavLabels.Selected) {
                     null
                 } else {

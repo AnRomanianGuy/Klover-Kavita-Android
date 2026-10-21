@@ -22,8 +22,7 @@ internal const val INITIALIZED = "_init"
 
 class BadgeUpdate(val seen: List<String>, val celebrate: List<Badge>)
 
-// the first look keeps everything silently so a reader with history isn't showered with badges; each is celebrated
-// once, and only when [celebrate] allows
+// the first look keeps everything silently; each badge is celebrated once, and only if [celebrate] allows
 fun updateBadges(seen: List<String>, earnedNow: Set<Badge>, celebrate: Boolean): BadgeUpdate? {
     val firstLook = INITIALIZED !in seen
     val fresh = earnedNow.filter { it.name !in seen }
@@ -34,8 +33,7 @@ fun updateBadges(seen: List<String>, earnedNow: Set<Badge>, celebrate: Boolean):
 
 fun goalMet(weekSeconds: Long, goalMinutes: Int): Boolean = goalMinutes > 0 && weekSeconds >= goalMinutes * 60L
 
-// waits a moment after changes, so switching accounts (whose data arrives piece by piece) isn't taken for earning
-// something
+// waits a moment so switching accounts (data arrives piece by piece) isn't mistaken for earning
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class BadgeWatcher(
     private val store: AccountStore<List<String>>,

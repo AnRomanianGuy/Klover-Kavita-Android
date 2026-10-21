@@ -49,10 +49,8 @@ fun htmlToSpeechText(html: String): String {
 
 data class SpeechChunk(val text: String, val start: Int)
 
-// cuts at sentence ends, the engine has a length limit
 fun chunkForSpeech(text: String, max: Int = 360): List<SpeechChunk> {
     if (text.isBlank()) return emptyList()
-    // . ! ? then a space, or a line break
     val segments = ArrayList<IntRange>()
     var start = 0
     var i = 0
@@ -86,7 +84,6 @@ fun chunkForSpeech(text: String, max: Int = 360): List<SpeechChunk> {
     for (segment in segments) {
         var s = segment.first
         val e = segment.last + 1
-        // very long sentences get cut at spaces
         while (e - s > max) {
             val cut = text.lastIndexOf(' ', s + max).takeIf { it > s } ?: (s + max)
             if (from >= 0 && cut - from > max) flush()
@@ -189,7 +186,6 @@ class SpeakingRate {
     }
 }
 
-// what happens when a section has been read to its end
 enum class AfterSection { Idle, Stop, Advance }
 
 fun afterSection(active: Boolean, sleepAtEnd: Boolean, autoNext: Boolean, section: Int, sections: Int): AfterSection = when {
@@ -199,7 +195,6 @@ fun afterSection(active: Boolean, sleepAtEnd: Boolean, autoNext: Boolean, sectio
     else -> AfterSection.Stop
 }
 
-// what the media notification shows and the controls act on
 data class NarrationState(
     val active: Boolean = false,
     val paused: Boolean = false,
@@ -214,9 +209,7 @@ class NarrationHost(
     val autoNext: Boolean,
     val title: String,
     val subtitle: (section: Int) -> String,
-    // the spoken text of a section, as the page has it
     val loadSpeech: suspend (section: Int) -> String,
-    // the voice moved on to a section
     val onAdvanced: (section: Int) -> Unit,
 )
 
@@ -242,7 +235,6 @@ class ReadAloud(context: Context) {
     var failed by mutableStateOf(false)
         private set
 
-    // reading is on (it may be paused)
     var active by mutableStateOf(false)
         private set
 
@@ -259,7 +251,6 @@ class ReadAloud(context: Context) {
 
     var host: NarrationHost? = null
 
-    // the cover shown in the media control
     var artwork: Bitmap? = null
         set(value) {
             if (field === value) return
@@ -290,7 +281,6 @@ class ReadAloud(context: Context) {
         if (speaking) playAt(section, text, offset)
     }
 
-    // starts reading [fullText], the text of [forSection], from a word
     fun begin(forSection: Int, fullText: String, fromOffset: Int) {
         active = true
         paused = false
@@ -596,7 +586,6 @@ class ReadAloud(context: Context) {
     }
 }
 
-// the voice that is reading now, for the service that shows its controls
 object NarrationHub {
     @Volatile
     var current: ReadAloud? = null

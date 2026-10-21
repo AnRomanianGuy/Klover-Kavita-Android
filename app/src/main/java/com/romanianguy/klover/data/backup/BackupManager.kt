@@ -9,8 +9,7 @@ import kotlinx.serialization.json.JsonElement
 
 data class RestoreSummary(val files: Int, val settings: Int, val series: Int, val profile: Boolean)
 
-// [ensure] are the stores that register themselves with the account storage when they are made: asking for them here
-// makes sure they all exist before the backup looks
+// [ensure] builds the stores that register themselves with the account storage, so the backup sees them all
 class BackupManager(
     private val accounts: AccountStorage,
     private val settings: SettingsStore,
@@ -21,7 +20,7 @@ class BackupManager(
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private companion object {
-        // waiting for the server: tied to this moment and this session, not part of what a reader owns
+        // tied to this session, not part of what a reader owns
         val SKIPPED = setOf("pending-marks.json")
     }
 

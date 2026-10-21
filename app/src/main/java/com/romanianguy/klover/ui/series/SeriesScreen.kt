@@ -356,7 +356,6 @@ fun SeriesScreen(
                                 listOf(chapterRequest(owner, file, tile.titleFor(file, chapterLabel), tile.volumeOrder).copy(range = part)),
                             )
                         }
-                    // done or in flight: asking again removes it; inside a file only its own pages go
                     badge == DownloadBadge.Done || badge is DownloadBadge.Active ->
                         if (part == null) downloads.remove(listOf(file.id)) else downloads.removePart(file.id, part)
                     else -> if (owner != null) {
@@ -551,7 +550,6 @@ private fun Header(
                     )
                 }
                 metadata?.summary?.let(::htmlToPlainText)?.takeIf { it.isNotBlank() }?.let { ExpandableSummary(it) }
-                // the changes up here come and go with motion, everything below follows the header's height
                 val motion = MaterialTheme.motionScheme
                 val progress = series.progress()
                 // The numbers stay while the block fades out, so it does not show zeros on its way out.

@@ -13,7 +13,6 @@ import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-// the event that is on now, or null: none is on, or the person turned events off
 val LocalActiveEvent = staticCompositionLocalOf<ActiveEvent?> { null }
 
 @Composable

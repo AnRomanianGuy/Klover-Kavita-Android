@@ -35,8 +35,7 @@ fun PageSheet(
     }
     val density = LocalDensity.current
     val window = LocalWindowInfo.current.containerSize
-    // The right page starts where the fold ends; the sheet is centred in the window, so it is moved by half of that
-    // distance.
+    // the sheet is centred in the window, so it moves by half the page offset to sit on the right page
     val rightStart = hinge.right
     val rightWidth: Dp = with(density) { (window.width - rightStart).coerceAtLeast(0f).toDp() }
     val shift: Dp = with(density) { (rightStart / 2f).toDp() }

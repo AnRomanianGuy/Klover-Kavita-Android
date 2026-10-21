@@ -11,8 +11,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 // AES-256-GCM with a Keystore key, stored as base64(iv || ciphertext).
-// decrypt returns null instead of throwing (a backup restored on another phone has no key); callers treat that as
-// signed out
+// decrypt returns null instead of throwing (a backup restored on another phone has no key): callers treat that as signed out
 class SecretBox(private val alias: String = DEFAULT_ALIAS) {
     fun encrypt(plain: String): String {
         val cipher = Cipher.getInstance(TRANSFORMATION)
@@ -35,8 +34,7 @@ class SecretBox(private val alias: String = DEFAULT_ALIAS) {
     } catch (_: IllegalArgumentException) {
         null // not valid base64
     } catch (_: RuntimeException) {
-        // Some devices' keystores throw a plain runtime exception (a ProviderException) for a key that has gone bad.
-        // Reading the stored login must never take the app down: it just means signed out.
+        // some keystores throw a plain runtime exception for a bad key; that must mean signed out, never a crash
         null
     }
 

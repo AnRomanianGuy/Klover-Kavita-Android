@@ -43,14 +43,11 @@ fun KloverRoot(onReady: () -> Unit = {}) {
     val loadedSettings by koinInject<SettingsStore>().settings.collectAsStateWithLifecycle<AppSettings?>(null)
     val settings = loadedSettings ?: return
     val sessionState by koinInject<SessionManager>().state.collectAsStateWithLifecycle()
-    // What to draw first is known: the window may show it (see MainActivity.holdFirstFrame).
     if (sessionState !is SessionState.Loading) SideEffect { onReady() }
 
     val profiles = koinInject<ProfileStore>()
     val saved by profiles.profiles.collectAsStateWithLifecycle()
-    // Keyed on the stage and the account, not the session itself, so silent token refreshes never re-run the
-    // transition -
-    // but another profile is a new start: its own screens, as if the app had just been opened for it.
+    // keyed on stage and account, not the session, so silent token refreshes don't re-run the transition; another profile is a new start
     val stage = when (val s = sessionState) {
         SessionState.Loading -> Stage(Kind.Loading)
         SessionState.SignedOut -> Stage(Kind.SignedOut)
@@ -68,7 +65,6 @@ fun KloverRoot(onReady: () -> Unit = {}) {
             ) { target ->
                 when (target.kind) {
                     Kind.Loading -> Box(Modifier.fillMaxSize()) { LoadingState() }
-                    // Accounts used before are there to pick from; the login form is for the first one (or another).
                     Kind.SignedOut -> if (saved.isEmpty()) LoginScreen() else ProfilePicker(onClose = null)
                     Kind.SignedIn -> Box(Modifier.fillMaxSize()) {
                         ProfilePickerHost {

@@ -118,7 +118,6 @@ fun BadgeCelebrationHost(modifier: Modifier = Modifier) {
         modifier = modifier
             .windowInsetsPadding(WindowInsets.statusBars)
             .padding(top = 12.dp),
-        // It drops from above the screen and lands with a bounce (a plain glide when bounce is off).
         enter = fadeIn(motion.defaultEffectsSpec()) +
             scaleIn(
                 if (bouncy) spring(dampingRatio = 0.5f, stiffness = 380f) else motion.defaultSpatialSpec(),
@@ -157,7 +156,6 @@ private class BadgePop {
         launch { pulse.snapTo(if (bouncy) 1.14f else 1.06f); pulse.animateTo(1f, spring(if (bouncy) 0.4f else 1f, 320f)) }
         launch { burst.snapTo(0f); burst.animateTo(1f, tween(1000, easing = FastOutSlowInEasing)) }
         launch { flash.snapTo(1f); flash.animateTo(0f, tween(1000)) }
-        // The badge itself spins a full turn and swells as it settles.
         launch { turn.snapTo(-180f); turn.animateTo(0f, spring(if (bouncy) 0.45f else 1f, 120f)) }
         launch { grow.snapTo(0.3f); grow.animateTo(1f, spring(if (bouncy) 0.35f else 1f, 260f)) }
     }
@@ -183,7 +181,6 @@ private fun BadgePill(badge: Badge, modifier: Modifier = Modifier) {
         modifier
             .semantics { contentDescription = "$title: $name" }
             .graphicsLayer { scaleX = pop.pulse.value; scaleY = pop.pulse.value }
-            // Rings and sparks spread out of the pill and are drawn behind it, so they show around its edge.
             .drawBehind {
                 val b = pop.burst.value
                 if (b <= 0f || b >= 1f) return@drawBehind
@@ -200,7 +197,6 @@ private fun BadgePill(badge: Badge, modifier: Modifier = Modifier) {
                     )
                 }
                 if (pop.sparks) {
-                    // Sparks leave the badge in every direction, slowing as they go, and shrink away.
                     val origin = Offset(34.dp.toPx(), size.height / 2)
                     val travel = 1f - (1f - b) * (1f - b)
                     for (i in 0 until 14) {

@@ -141,7 +141,6 @@ internal fun ReadAloudBar(
                 },
                 modifier = Modifier.padding(end = 8.dp),
             )
-            // the speed control opens like Android's ring / vibrate picker and takes the whole row
             var expanded by remember { mutableStateOf(false) }
             val scope = rememberCoroutineScope()
             val haptics = LocalHapticFeedback.current
@@ -153,7 +152,6 @@ internal fun ReadAloudBar(
                 }
             }
             Row(
-                // fixed height so the row doesn't resize as controls come and go
                 Modifier.fillMaxWidth().height(56.dp).padding(end = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -255,7 +253,6 @@ private fun SpeedPicker(
         ReadAloudSpeeds.forEachIndexed { index, option ->
             val selected = index == selectedIndex
             val distance = abs(index - selectedIndex)
-            // opening ripples out from the nearest neighbours, closing from the farthest
             val delay = if (expanded) distance * 40 else (ReadAloudSpeeds.size - 1 - distance) * 22
             PhysicsReveal(visible = expanded || selected, delayMillis = delay) {
                 val shapes = when {

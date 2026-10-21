@@ -27,7 +27,6 @@ suspend fun importProfilePhoto(context: Context, store: ProfileStore, key: Strin
         }
         val side = min(bitmap.width, bitmap.height)
         val square = Bitmap.createBitmap(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side)
-        // A new name each time, so a changed picture is not shown from the cache of the old one.
         val name = "${key.take(16)}-${System.currentTimeMillis()}.jpg"
         store.photoDir.mkdirs()
         File(store.photoDir, name).outputStream().use { square.compress(Bitmap.CompressFormat.JPEG, 88, it) }

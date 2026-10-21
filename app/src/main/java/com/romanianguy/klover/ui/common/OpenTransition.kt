@@ -275,12 +275,10 @@ fun OpenTransitionHost(content: @Composable () -> Unit) {
     }
 }
 
-// separate composable so per-frame state doesn't recompose the whole app
 @Composable
 private fun TransitionOverlays(controller: OpenTransitionController) {
     controller.request?.let { OpenOverlay(it, controller) }
     controller.closing?.let { CloseOverlay(it, controller) }
-    // only whether a gesture exists matters here; its progress is read when drawing
     val gestureActive by remember { derivedStateOf { controller.gesture != null } }
     if (gestureActive) {
         controller.gestureRequest()?.let { request ->
@@ -425,7 +423,6 @@ private fun GestureOverlay(request: CloseRequest, controller: OpenTransitionCont
             lift = { (fraction() * 4f).coerceAtMost(1f) },
             coverUrl = request.coverUrl,
             title = request.title,
-            // the gesture only takes it half way
             presence = { if (request.emerges) emerge(fraction() * 2f) else 1f },
         )
     }

@@ -5,19 +5,15 @@ import org.jsoup.nodes.Element
 
 internal class Decl(val value: String, val important: Boolean)
 
-// the book's CSS, matched to a section's elements with jsoup selectors
 internal class BookCss private constructor(private val rules: List<Rule>, val fonts: List<EmbeddedFont> = emptyList()) {
-    // pseudo is before, after or first-letter for rules about that part of an element
     private class Rule(val selector: String, val specificity: Int, val order: Int, val decl: Map<String, Decl>, val pseudo: String? = null)
 
     // cascade: later and more specific rules win, !important beats the rest, the style attribute beats rules
     class Cascade(
         private val normal: Map<Element, Map<String, String>>,
         private val important: Map<Element, Map<String, String>>,
-        // rules for each pseudo-element: normal and !important
         private val pseudo: Map<String, Pair<Map<Element, Map<String, String>>, Map<Element, Map<String, String>>>> = emptyMap(),
     ) {
-        // what the CSS says about an element's ::before, ::after or ::first-letter, if anything
         fun resolvePseudo(el: Element, name: String): Map<String, String>? {
             val (rules, strong) = pseudo[name] ?: return null
             val a = rules[el]
@@ -45,7 +41,6 @@ internal class BookCss private constructor(private val rules: List<Rule>, val fo
 
     fun cascade(root: Element): Cascade {
         if (rules.isEmpty()) return Cascade(emptyMap(), emptyMap())
-        // elements each rule reaches, pseudo-elements kept apart
         val hits = HashMap<String?, IdentityHashMap<Element, ArrayList<Rule>>>()
         for (rule in rules) {
             val found = try {
@@ -96,7 +91,6 @@ internal class BookCss private constructor(private val rules: List<Rule>, val fo
                 "(?![\\w-])\\s*(?:>\\s*)?",
         )
 
-        // the parts of an element a rule can be about: text before and after it, its first letter
         private val PSEUDO_ELEMENT = Regex("::?(before|after|first-letter)\\s*$", RegexOption.IGNORE_CASE)
 
         // pseudo-elements and states a page can't have
@@ -154,7 +148,6 @@ internal class BookCss private constructor(private val rules: List<Rule>, val fo
                 val decl = parseDeclarations(body)
                 if (decl.isEmpty()) continue
                 for (selector in splitSelectors(prelude)) {
-                    // ::before, ::after and ::first-letter style a part of the element the selector names
                     val part = PSEUDO_ELEMENT.find(selector)
                     val own = if (part != null) selector.substring(0, part.range.first).trim() else selector
                     if (part != null && (own.isEmpty() || own.last() in "> +~")) continue
@@ -221,7 +214,6 @@ internal class BookCss private constructor(private val rules: List<Rule>, val fo
             return s
         }
 
-        // ids, then classes/attributes/pseudo-classes, then tags, like CSS weighs them
         private fun specificity(selector: String): Int {
             val noStrings = selector.replace(QUOTED, "")
             val ids = ID_PART.findAll(noStrings).count()

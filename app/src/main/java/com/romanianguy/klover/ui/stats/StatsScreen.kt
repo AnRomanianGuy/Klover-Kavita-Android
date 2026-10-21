@@ -195,7 +195,6 @@ fun StatsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, onOpenHistory
                         )
                     }
                 } else {
-                    // This week
                     Surface(
                         Modifier.reveal(0),
                         shape = MaterialTheme.shapes.extraLarge,
@@ -389,9 +388,7 @@ fun StatsCard(
     continueWith: LastRead? = null,
     onContinue: (chapterId: Int) -> Unit = {},
 ) {
-    // On a narrow screen (the cover display of a fold) the card is compact: the week's bars are smaller, so the words
-    // fit on
-    // one line each, and it is padded less.
+    // on a narrow screen (a fold's cover display) the card is compact: smaller bars and less padding so each line of words fits
     BoxWithConstraints(modifier.fillMaxWidth()) {
     val narrow = maxWidth < 420.dp
     Surface(
@@ -429,7 +426,6 @@ fun StatsCard(
             }
             Spacer(Modifier.size(if (narrow) 10.dp else 12.dp))
             if (narrow) {
-                // Small: a little row of bars, so the activity is still there and the words keep their line.
                 WeekChart(
                     summary.last7,
                     barHeight = 26.dp,
@@ -483,7 +479,6 @@ private fun ContinueRow(
     ) {
         Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
         Text(
-            // Small screen: just what to carry on with, not the chapter after it.
             stringResource(
                 R.string.home_continue_last,
                 (if (compact) last.shortLabel else last.label).ifBlank { stringResource(R.string.app_name) },

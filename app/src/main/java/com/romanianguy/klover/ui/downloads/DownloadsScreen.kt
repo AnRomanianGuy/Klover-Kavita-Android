@@ -267,7 +267,6 @@ fun DownloadsScreen(
         }
     }
 
-    // The chapters of one series, in a sheet that rises from the bottom.
     val sheetGroup = ui.groups.firstOrNull { it.seriesId == openSeriesId }
     LaunchedEffect(sheetGroup, openSeriesId) { if (openSeriesId != null && sheetGroup == null && !ui.isEmpty) openSeriesId = null }
     if (sheetGroup != null) {
@@ -324,7 +323,6 @@ private fun seriesPalette(): List<Color> = with(MaterialTheme.colorScheme) {
 @Composable
 private fun HeroCard(ui: DownloadsUi, palette: List<Color>) {
     val context = LocalContext.current
-    // The number glides to its new value when something is added or deleted.
     val shownBytes by animateFloatAsState(
         ui.totalBytes.toFloat(),
         tween(600, easing = FastOutSlowInEasing),
@@ -505,7 +503,6 @@ private fun ActiveCard(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            // Scrim, ring and percentage fade on their own around the lift (see BadgeLayer).
             BadgeLayer(quickView.lifted) {
                 Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.42f)))
                 Box(Modifier.align(Alignment.Center), contentAlignment = Alignment.Center) {
@@ -643,8 +640,7 @@ private fun SeriesTile(
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            // The size and the chapter count are not part of the cover that is lifted: they fade away as it lifts and
-            // ease back once it has landed, instead of blinking with the cover.
+            // the size and the chapter count aren't part of the lifted cover: they fade with it and ease back once it lands
             BadgeLayer(quickView.lifted) {
                 Box(
                     Modifier
@@ -779,8 +775,7 @@ private fun SeriesSheet(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        // Read progress is the file's: it says nothing about the few chapters of it that were
-                        // downloaded.
+                        // read progress is the file's; it says nothing about the few chapters that were downloaded
                         val read = if (entry.isWhole) entry.localPagesRead else -1
                         if (read >= 0 && entry.pages > 0) {
                             LinearProgressIndicator(
@@ -820,7 +815,6 @@ private fun SeriesSheet(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun EmptyDownloads(offline: Boolean) {
-    // A scalloped shape that turns very slowly - lively, but never in the way.
     val turn by rememberInfiniteTransition(label = "empty").animateFloat(
         initialValue = 0f,
         targetValue = 360f,

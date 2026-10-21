@@ -63,7 +63,6 @@ fun rememberBookHinge(): Rect? {
     }
 }
 
-// darkens the halves towards the spine; only draws, takes no touches
 @Composable
 fun BookSpine(
     hinge: Rect,
@@ -77,7 +76,6 @@ fun BookSpine(
         val centre = hinge.center.x - origin.x
         val half = hinge.width / 2f
         val spine = 40.dp.toPx()
-        // The pages curve down into the spine: dark at the fold, fading out over the first few centimetres.
         val leftEdge = centre - half
         drawRect(
             brush = Brush.horizontalGradient(
@@ -103,7 +101,6 @@ fun BookSpine(
             size = Size(spine, size.height),
         )
         if (edges) {
-            // The edges of the pages stacked up on each side.
             for (i in 0 until 4) {
                 val inset = (1.5f + i * 2.4f).dp.toPx()
                 val line = edgeColor.copy(alpha = 0.42f - i * 0.09f)

@@ -72,9 +72,7 @@ import com.romanianguy.klover.ui.profiles.rememberCurrentProfile
 import com.romanianguy.klover.ui.stats.rememberStatsSummary
 import org.koin.compose.koinInject
 
-// left page in book posture: who's reading (tap to switch profile), the app's places low where the thumb rests, then
-// Continue.
-// onSwitchProfile is null when there's nothing to switch to
+// left page in book posture: who's reading, the app's places low where the thumb rests, then Continue
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun BookContentsPage(
@@ -88,9 +86,7 @@ fun BookContentsPage(
     val scheme = MaterialTheme.colorScheme
     Surface(modifier.fillMaxSize(), color = scheme.surfaceContainerLow) {
         Box(Modifier.fillMaxSize().clipToBounds()) {
-            // A big soft cookie in the corner, turning very slowly: the page is not flat paper.
             Backdrop(Modifier.align(Alignment.TopEnd).offset(x = 70.dp, y = (-50).dp))
-            // the event's decoration, behind everything that can be pressed
             SeasonalPageDecor()
             Column(
                 Modifier
@@ -100,7 +96,6 @@ fun BookContentsPage(
                     .padding(start = 20.dp, end = 28.dp, top = 20.dp, bottom = 24.dp),
             ) {
                 ProfileHeader(onSwitchProfile)
-                // The rows start lower on the page, where the thumb is.
                 Spacer(Modifier.weight(1f))
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (destination in TopLevelDestination.entries) {
@@ -209,9 +204,7 @@ private fun ContentsRow(destination: TopLevelDestination, selected: Boolean, onC
         spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
         label = "row-grow",
     )
-    // Each place has its own colour from the app's palette. The tile keeps it when it morphs into the place's shape:
-    // the shape of the
-    // place you are in is its own colour, not the primary one.
+    // each place keeps its own colour when its tile morphs into the place's shape
     val (tile, onTile) = when (destination) {
         TopLevelDestination.Home -> scheme.primaryContainer to scheme.onPrimaryContainer
         TopLevelDestination.Library -> scheme.tertiaryContainer to scheme.onTertiaryContainer
@@ -243,9 +236,6 @@ private fun ContentsRow(destination: TopLevelDestination, selected: Boolean, onC
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                // The tile morphs between a rounded square and the shape this place has when it is the one you are
-                // in, with a
-                // bounce; the shape keeps turning slowly while it is.
                 val morph = remember(destination) {
                     Morph(MaterialShapes.Square.normalized(), destination.selectedPolygon().normalized())
                 }

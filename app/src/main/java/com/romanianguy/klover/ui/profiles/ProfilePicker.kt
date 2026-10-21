@@ -115,13 +115,11 @@ fun ProfilePicker(onClose: (() -> Unit)?, modifier: Modifier = Modifier) {
     var editing by remember { mutableStateOf<SavedProfile?>(null) }
     var adding by remember { mutableStateOf(false) }
     var switching by remember { mutableStateOf<String?>(null) }
-    // The width of the window this is drawn in (not of the screen: a folded, split or resized window is narrower than
-    // its screen).
+    // the width of the window this is drawn in, not of the screen: a folded or split window is narrower
     val density = LocalDensity.current
     val wide = with(density) { LocalWindowInfo.current.containerSize.width.toDp() } >= 600.dp
     val avatar: Dp = if (wide) 140.dp else 108.dp
 
-    // Signing in as somebody else (from the add screen) is the end of the picker too.
     LaunchedEffect(adding) {
         if (adding) {
             sessions.state.drop(1).first { it is SessionState.SignedIn }
@@ -197,8 +195,6 @@ fun ProfilePicker(onClose: (() -> Unit)?, modifier: Modifier = Modifier) {
                                     profile.key == active -> onClose?.invoke()
                                     else -> scope.launch {
                                         switching = profile.key
-                                        // The picture pops and the others step back before the app turns to the other
-                                        // account.
                                         delay(300)
                                         if (store.switchTo(profile.key)) onClose?.invoke() else adding = true
                                         switching = null
@@ -268,7 +264,6 @@ private fun ProfileTile(
         Box {
             ProfileAvatar(profile, size)
             if (manage) {
-                // The pencil over the picture, the way the other apps with profiles show that it can be edited.
                 Box(
                     Modifier
                         .matchParentSize()

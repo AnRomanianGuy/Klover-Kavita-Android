@@ -110,7 +110,6 @@ class SeriesReaderStore(
 
     suspend fun clear(seriesId: Int) = update(seriesId) { SeriesReaderPrefs() }
 
-    // series id -> encoded choices, for the signed-in account
     suspend fun exportAll(): Map<String, String> {
         val account = accounts.key.value ?: return emptyMap()
         val prefix = "series_${account}_"
@@ -119,7 +118,6 @@ class SeriesReaderStore(
             .associate { it.key.name.removePrefix(prefix) to it.value as String }
     }
 
-    // replaces the choices of the signed-in account with the ones from a backup
     suspend fun importAll(entries: Map<String, String>): Int {
         val account = accounts.key.value ?: return 0
         val prefix = "series_${account}_"

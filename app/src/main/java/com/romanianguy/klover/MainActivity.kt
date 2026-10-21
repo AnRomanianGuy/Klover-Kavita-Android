@@ -17,7 +17,6 @@ class MainActivity : ComponentActivity() {
     private var ready = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // The launch screen eases away over the first screen instead of being cut to it.
         splashScreen.setOnExitAnimationListener { splash ->
             splash.animate().alpha(0f).setDuration(SPLASH_FADE_MS).withEndAction { splash.remove() }.start()
         }
@@ -28,9 +27,7 @@ class MainActivity : ComponentActivity() {
         setContent { KloverRoot(onReady = { ready = true }) }
     }
 
-    // holds the launch screen until the first frame can be drawn as it will stay: one change instead of three in the
-    // first second.
-    // a short limit keeps it from ever waiting for good
+    // holds the launch screen until the first frame is how it will stay (one change instead of three); a short limit so it never waits for good
     private fun holdFirstFrame() {
         val content = findViewById<View>(android.R.id.content)
         val started = SystemClock.elapsedRealtime()

@@ -43,6 +43,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -115,7 +116,6 @@ internal fun BookReaderContent(
 
     val position = rememberBookPosition(ready.chapterId, sections, ready.startPage)
     val feed = rememberSectionFeed(viewModel, position)
-    // same 600 ms guard as the paged reader
     val pendingSection by rememberUpdatedState(position.section)
     DisposableEffect(viewModel) { onDispose { viewModel.saveProgress(pendingSection) } }
     LaunchedEffect(position.section) {
@@ -172,7 +172,6 @@ internal fun BookReaderContent(
 
     val style = rememberBookStyle(prefs, layout)
     val layoutDirection = LocalLayoutDirection.current
-    // parsing long sections is slow, so do it off the main thread
     val model by produceState<BookModel?>(null, feed.html) {
         value = null
         value = (feed.html as? Loadable.Ready)?.let { withContext(Dispatchers.Default) { parseBookSection(it.value) } }
@@ -194,7 +193,6 @@ internal fun BookReaderContent(
     if (showTools) ReaderToolsSheet(viewModel, null) { showTools = false }
     var showToc by rememberSaveable { mutableStateOf(false) }
 
-    // the player shrinks to a thin bar when idle; any touch restarts the wait
     var minimized by remember { mutableStateOf(false) }
     var playerTouches by remember { mutableIntStateOf(0) }
     LaunchedEffect(wantsPlay, overlayVisible, playerTouches, minimized) {
@@ -222,7 +220,6 @@ internal fun BookReaderContent(
             target in 0 until position.screens -> {
                 controller.goTo(target)
                 if (delta > 0) viewModel.notePages(1)
-                // turning by hand restarts the voice at the top of the new screen
                 if (wantsPlay && !paused && position.text.isNotEmpty()) readAloud.play(position.section, position.text, screenFraction(target))
             }
 
@@ -275,9 +272,8 @@ internal fun BookReaderContent(
     // rest of this section plus later ones; unseen sections use the server's word count, offline the seen ones
     val words by viewModel.bookWords.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.loadBookWords() }
-    val seen = remember { androidx.compose.runtime.mutableStateMapOf<Int, Int>() }
+    val seen = remember { mutableStateMapOf<Int, Int>() }
     LaunchedEffect(model) { model?.let { seen[position.section] = it.speech.length } }
-    // a downloaded book is known in full
     LaunchedEffect(sections) {
         viewModel.downloadedBookSizes(sections)?.forEachIndexed { index, size -> if (index !in seen) seen[index] = size }
     }
@@ -287,7 +283,6 @@ internal fun BookReaderContent(
     val bookProgress = (position.section + (position.screen + 1f) / position.screens.coerceAtLeast(1)) / sections
     ReaderForecast(viewModel, textKind, bookLeft ?: controller.textLeft.toFloat(), bookProgress)
 
-    // reading aloud: time until the voice is done
     val speaking = remember { SpeakingRate() }
     val aloudSmoother = remember { LeftSmoother() }
     val aloudClock = remember { LongArray(1) }
@@ -407,7 +402,6 @@ internal fun BookReaderContent(
                 onNext = { turn(+1) },
             ),
     ) {
-        // cover for the media control (not in incognito)
         NarrationCover(
             enabled = wantsPlay && !prefs.incognito,
             url = ready.info.seriesId.takeIf { it > 0 }?.let { urls.seriesCover(it) },
@@ -518,7 +512,6 @@ internal fun BookReaderContent(
                 enter = fadeIn(spring(stiffness = 400f)) + slideInVertically(spring(dampingRatio = 0.85f, stiffness = 320f)) { it / 2 },
                 exit = fadeOut(spring(stiffness = 400f)) + slideOutVertically(spring(dampingRatio = 0.9f, stiffness = 320f)) { it / 2 },
             ) {
-                // as wide as the right page, not across the fold
                 val inset = rememberBookInset(bookHinge)
                 Row(Modifier.fillMaxWidth()) {
                 Spacer(Modifier.width(inset))
@@ -569,7 +562,6 @@ internal fun BookReaderContent(
                             .padding(WindowInsets.navigationBars.asPaddingValues()),
                     )
                 }
-                // book posture: centred on the last page, not across the fold
                 val pillInset = rememberBookInset(bookHinge)
                 Row(Modifier.fillMaxWidth()) {
                     Spacer(Modifier.width(pillInset))

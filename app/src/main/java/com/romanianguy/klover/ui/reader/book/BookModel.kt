@@ -7,7 +7,6 @@ import org.jsoup.Jsoup
 
 data class BookStyle(
     val columns: Int,
-    // with two columns the gap between them is twice this
     val sidePadDp: Int,
     val topPadDp: Int,
     val bottomPadDp: Int,
@@ -41,21 +40,15 @@ internal data class Fmt(
     val sizeRel: Float = 1f,
     val link: BookLink? = null,
     val color: Color? = null,
-    // in em
     val spacing: Float = 0f,
-    // a picture in the line of text (the span covers one placeholder character)
     val image: InlineImage? = null,
-    // a font the book brought along (lower case name)
     val font: String? = null,
 )
 
-// a small picture inside a line of text; sizes are in em
 internal data class InlineImage(val src: String, val alt: String, val widthEm: Float?, val heightEm: Float?)
 
-// a font from the book's @font-face (TrueType or OpenType only)
 internal data class EmbeddedFont(val family: String, val src: String, val bold: Boolean, val italic: Boolean)
 
-// stands in for an inline picture in the text
 internal const val PICTURE_CHAR = '\uFFFC'
 
 internal class Span(val start: Int, val end: Int, val fmt: Fmt)
@@ -66,7 +59,6 @@ internal enum class Align { Start, Center, End, Justify }
 
 internal sealed interface BookBlock
 
-// margins and indents the book's CSS asks for, in em
 internal data class BookBox(
     val indent: Int = 0,
     val leftEm: Float = 0f,
@@ -90,10 +82,8 @@ internal data class TextBlock(
     val continued: Boolean = false,
 ) : BookBlock
 
-// the block from character [from] on (what goes on below a floated picture)
 internal fun TextBlock.slice(from: Int): TextBlock {
     var cut = from.coerceIn(0, text.length)
-    // skip the space the line broke on
     while (cut < text.length && text[cut] == ' ') cut++
     val kept = spans.mapNotNull { sp ->
         if (sp.end <= cut) null else Span(maxOf(sp.start, cut) - cut, sp.end - cut, sp.fmt)
@@ -114,7 +104,6 @@ internal class ImageBlock(
     // inline SVG markup (no file to fetch)
     val svg: String? = null,
     val natural: IntSize? = null,
-    // size the book asks for: a share of the column, or dp
     val widthShare: Float? = null,
     val widthDp: Float? = null,
     val heightDp: Float? = null,
@@ -124,7 +113,6 @@ internal class ImageBlock(
 
 internal object RuleBlock : BookBlock
 
-// the next block starts a new screen
 internal object BreakBlock : BookBlock
 
 internal class TableCell(val block: TextBlock?, val span: Int, val header: Boolean)
@@ -132,7 +120,6 @@ internal class TableCell(val block: TextBlock?, val span: Int, val header: Boole
 internal class TableBlock(val rows: List<List<TableCell>>) : BookBlock
 
 internal class BookModel(val blocks: List<BookBlock>, val speech: String, val fonts: List<EmbeddedFont> = emptyList()) {
-    // all picture files in the section, inline ones too
     val images: List<String> = pictureSources(blocks)
 }
 

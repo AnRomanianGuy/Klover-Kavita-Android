@@ -42,7 +42,6 @@ class LibraryRepository(private val api: KavitaApi) {
         sort: LibrarySort = LibrarySort.Name,
         page: Int = 1,
         pageSize: Int = 30,
-        // list the user's "Want to read" shelf instead of the whole library (same filters and sorting apply)
         wantToRead: Boolean = false,
         filters: LibraryFilters = LibraryFilters(),
     ): PagedResult<SeriesDto> {
@@ -71,7 +70,6 @@ class LibraryRepository(private val api: KavitaApi) {
 
     suspend fun isWantToRead(seriesId: Int): Boolean = api.isWantToRead(seriesId)
 
-    // adds / removes a series from the Want to read shelf. Throws if the server refuses
     suspend fun setWantToRead(seriesId: Int, add: Boolean) {
         val body = WantToReadRequest(listOf(seriesId))
         (if (add) api.addWantToRead(body) else api.removeWantToRead(body)).requireSuccess()
@@ -83,7 +81,6 @@ class LibraryRepository(private val api: KavitaApi) {
 
     suspend fun seriesDetail(seriesId: Int): SeriesDetailDto = api.seriesDetail(seriesId)
 
-    // marks a whole series read or unread. Throws if the server refuses
     suspend fun markSeries(seriesId: Int, read: Boolean) {
         val body = MarkSeriesRequest(seriesId)
         (if (read) api.markSeriesRead(body) else api.markSeriesUnread(body)).requireSuccess()

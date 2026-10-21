@@ -20,7 +20,6 @@ class ReaderRepository(private val api: KavitaApi) {
     // words in the book, as the server counted them; 0 when it did not or cannot be asked (offline)
     suspend fun chapterWordCount(chapterId: Int): Long = runCatching { api.chapter(chapterId).wordCount }.getOrDefault(0L)
 
-    // saved position of chapterId, or `null` if the server has none / the call fails
     suspend fun progress(chapterId: Int): ProgressDto? = runCatching { api.progress(chapterId) }.getOrNull()
 
     suspend fun saveProgress(info: ChapterInfoDto, chapterId: Int, page: Int) {

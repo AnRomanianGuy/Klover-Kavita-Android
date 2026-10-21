@@ -86,7 +86,6 @@ fun SpreadPager(
         ) { index ->
             val spread = spreads[index]
             val zoom = rememberZoomState(layout)
-            // held like a book, a zoom stays on the page it started on
             val pageRegion: ((Offset, IntSize) -> Rect?)? = layout.hinge?.takeIf { layout.dual }?.let { hinge ->
                 { position, size -> pageRegion(halvesOf(spreads, index, source, rtl), hinge, position, size) }
             }
@@ -96,12 +95,10 @@ fun SpreadPager(
             LaunchedEffect(isCurrent) { if (!isCurrent) zoom.resetInstantly() }
 
             fun place() = index - position()
-            // the flip needs two spreads of two pages; otherwise the pager slides
             fun pinned(): Boolean {
                 if (!flipping || halvesOf(spreads, index, source, rtl) == null) return false
                 return halvesOf(spreads, index + if (place() < 0f) 1 else -1, source, rtl) != null
             }
-            // which half of a waiting page shows while the other turns
             fun halfShows(left: Boolean): Boolean {
                 val r = place()
                 if (!pinned() || abs(r) <= SETTLED) return true
@@ -148,8 +145,6 @@ fun SpreadPager(
             }
         }
 
-        // the page in the air, drawn above the pager; the two turns next to the current page stay set up so a turn
-        // starts on a full page
         if (flipping) {
             val current = pagerState.currentPage
             for (lower in (current - 1)..current) {
@@ -163,7 +158,6 @@ fun SpreadPager(
             }
         }
 
-        // the spine stays put while pages move over it, and is hidden while zoomed
         val hinge = layout.hinge
         val spineAlpha by animateFloatAsState(if (currentZoomed) 0f else 1f, label = "spine")
         if (layout.dual && hinge != null && spineAlpha > 0f) {
@@ -208,7 +202,6 @@ private fun SpreadHalves(
 ) {
     val density = LocalDensity.current
     val zoom = LocalPageZoom.current
-    // each half starts at its own place in the zoomed area
     val leftZoom = remember(zoom) { zoom?.let { PageZoom(it.state) { Offset.Zero } } }
     val rightZoom = remember(zoom, hinge) {
         zoom?.let { z -> PageZoom(z.state) { hinge?.let { Offset(it.right, 0f) } ?: Offset(z.state.size.width / 2f, 0f) } }
@@ -301,7 +294,6 @@ private fun FlipOverlay(
     val camera = 22f * density.density
     val (lowerLeft, lowerRight) = lowerHalves
     val (upperLeft, upperRight) = upperHalves
-    // forward, left-to-right books turn the right page to the left, right-to-left the opposite
     val outPage = if (rtl) lowerLeft else lowerRight
     val inPage = if (rtl) upperRight else upperLeft
     fun t() = (position() - lower).coerceIn(0f, 1f)

@@ -51,8 +51,7 @@ class AuthRepository(
         var cause: Throwable? = null
         for (base in candidates) {
             try {
-                // A plain-http server never answers a TLS handshake, so without a cap the https attempt
-                // would sit on the read timeout before we get to try http.
+                // a plain-http server never answers a TLS handshake: cap the https try or it sits on the read timeout
                 val user = withTimeout(PROBE_TIMEOUT_MS) { call(base) }
                 if (user.token.isBlank()) throw SignInException(SignInError.NotKavita)
                 val session = Session(

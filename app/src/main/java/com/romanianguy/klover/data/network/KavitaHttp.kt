@@ -101,7 +101,6 @@ class TokenAuthenticator(
                 },
             )
         }
-        // API-key sessions can always mint a fresh token from the key.
         if (session.apiKey.isNotBlank()) {
             val request = Request.Builder()
                 .url("${session.serverUrl}/api/Plugin/authenticate".toHttpUrlWithQuery(session.apiKey))
@@ -119,8 +118,7 @@ class TokenAuthenticator(
                         val user = parse(r.body.string())
                         if (user.token.isBlank()) RefreshAttempt.Failed else RefreshAttempt.Renewed(user)
                     }
-                    // 4xx: the server understood and refused. Anything else (5xx, a proxy's error page) says nothing
-                    // about the login.
+                    // 4xx: the server understood and refused; a 5xx or a proxy's error page says nothing about the login
                     r.code in 400..499 -> RefreshAttempt.Refused
                     else -> RefreshAttempt.Failed
                 }

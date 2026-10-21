@@ -128,7 +128,6 @@ fun ProfileToneRow(profile: SavedProfile, modifier: Modifier = Modifier) {
     }
 }
 
-// while an event is on: the regular ring or the event's, each shown on the profile itself
 @Composable
 fun ProfileSeasonalRow(profile: SavedProfile, modifier: Modifier = Modifier) {
     val event = LocalActiveEvent.current ?: return

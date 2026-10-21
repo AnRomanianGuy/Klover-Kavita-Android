@@ -59,8 +59,7 @@ data class NetworkStatus(val online: Boolean, val unmetered: Boolean)
 
 class LocalResource(val file: File, val mime: String)
 
-// runs on the app scope so downloads continue in the background (DownloadService).
-// everything comes from the endpoints the readers use, so no extra server permission is needed
+// runs on the app scope so downloads go on in the background; uses the endpoints the readers use, so no extra server permission
 @OptIn(FlowPreview::class)
 class DownloadManager(
     private val context: Context,
@@ -150,7 +149,7 @@ class DownloadManager(
         }
     }
 
-    // queues requests. auto marks smart downloads: they never touch a chapter that already has an entry
+    // auto marks smart downloads: they never touch a chapter that already has an entry
     fun enqueue(requests: List<DownloadRequest>, auto: Boolean = false) {
         val server = sessions.current?.serverUrl ?: return
         val now = System.currentTimeMillis()
@@ -481,7 +480,6 @@ class DownloadManager(
         val info = files.readInfo(chapterId) ?: api.chapterInfo(chapterId).also { files.writeInfo(chapterId, it) }
         update(chapterId) { copy(pages = info.pages, format = info.seriesFormat, volumeId = info.volumeId, libraryId = info.libraryId) }
 
-        // the cover is optional
         if (!files.hasContent(files.cover(chapterId))) {
             runCatching { urls.chapterCover(chapterId)?.let { fetchTo(it, files.cover(chapterId)) } }
         }
@@ -502,7 +500,6 @@ class DownloadManager(
         accuracy.flush()
     }
 
-    // text length of each section of a downloaded book; null if it isn't on the device
     suspend fun bookSizes(chapterId: Int, sections: Int, remember: Boolean): List<Int>? = withContext(Dispatchers.Default) {
         if (completed(chapterId) == null || sections <= 0) return@withContext null
         files.readSizes(chapterId)?.takeIf { it.size == sections }?.let { return@withContext it }
@@ -618,7 +615,6 @@ class DownloadManager(
             files.writeResources(chapterId, resources)
             update(chapterId) { copy(bytes = bytes + target.length()) }
 
-            // stylesheets point at fonts and images too
             if (type.contains("css")) {
                 for (extra in extractBookResourceFiles(target.readText())) {
                     if (seen.add(extra)) {

@@ -324,7 +324,6 @@ internal fun HueSetting(hue: Float, onChange: (Float) -> Unit) {
     }
 }
 
-// live preview of the book options, so a change is visible without opening a book
 @Composable
 private fun BookPreview(settings: AppSettings) {
     val palette = settings.bookTheme.palette()

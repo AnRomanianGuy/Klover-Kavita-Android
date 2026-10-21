@@ -13,7 +13,6 @@ import okhttp3.Request
 import java.io.File
 import java.io.IOException
 
-// a newer version of the app, as found on its releases page
 @Serializable
 data class UpdateInfo(val version: String, val name: String, val notes: String, val url: String)
 
@@ -37,10 +36,9 @@ private class GitHubRelease(
 @Serializable
 private class UpdateFile(val checkedAt: Long = 0, val found: UpdateInfo? = null, val skipped: String? = null)
 
-// Asks the releases page whether there is a newer version than [current], every time the app is opened but at most
-// once per [CHECK_EVERY_MS] (an unauthenticated network gets about 60 requests an hour from GitHub), and remembers the
-// answer so the announcement is there next start even offline. It only reads: the person is sent to the page to
-// download. Nothing about them is sent, the address is public and the request is plain.
+// asks the releases page for a newer version each time the app opens, at most once per [CHECK_EVERY_MS] (GitHub allows about
+// 60 unauthenticated requests an hour). The answer is kept so the announcement shows offline too. It only reads: nothing about
+// the person is sent
 class UpdateChecker(
     private val client: OkHttpClient,
     private val url: String,

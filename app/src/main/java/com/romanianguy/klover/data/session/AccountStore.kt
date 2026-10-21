@@ -25,7 +25,6 @@ interface AccountStorage {
 
     fun legacy(name: String): File?
 
-    // the stores that exist, so a backup can read and restore them
     val backupSources: List<BackupSource> get() = emptyList()
 
     fun register(source: BackupSource) {}
@@ -36,7 +35,6 @@ interface BackupSource {
 
     fun exportJson(): String
 
-    // whether [text] could be restored; nothing is changed
     fun accepts(text: String): Boolean
 
     fun importJson(text: String)
@@ -71,15 +69,13 @@ class AccountFiles(private val root: File, sessions: SessionManager, scope: Coro
     override fun legacy(name: String): File? = File(root, name).takeIf { it.isFile }
 }
 
-// one file for a pretend account (tests)
 class SingleFile(private val file: File) : AccountStorage {
     override val key: StateFlow<String?> = MutableStateFlow("single")
     override fun file(name: String, key: String) = file
     override fun legacy(name: String): File? = null
 }
 
-// JSON per account, held in memory and saved shortly after changes; switching accounts saves the old one at once and
-// loads the new.
+// JSON per account, kept in memory and saved shortly after changes; switching saves the old one at once.
 // data from before accounts goes to the first account signed in
 @OptIn(FlowPreview::class)
 class AccountStore<T>(

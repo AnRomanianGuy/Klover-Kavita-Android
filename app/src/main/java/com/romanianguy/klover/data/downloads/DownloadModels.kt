@@ -31,7 +31,6 @@ data class DownloadEntry(
     val server: String,
     val seriesName: String,
     val title: String,
-    // raw Kavita format int
     val format: Int,
     val volumeId: Int = 0,
     val libraryId: Int = 0,

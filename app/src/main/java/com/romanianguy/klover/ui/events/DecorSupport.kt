@@ -1,6 +1,7 @@
 package com.romanianguy.klover.ui.events
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.material3.ColorScheme
@@ -22,11 +23,8 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-// What the decor files share: the arrival animation, colours that follow light/dark, and a few shapes.
-
-// arrives once when the screen opens, then stays
 @Composable
-internal fun rememberArrival(): Animatable<Float, androidx.compose.animation.core.AnimationVector1D> {
+internal fun rememberArrival(): Animatable<Float, AnimationVector1D> {
     val reduced = LocalAppSettings.current.reducedMotion()
     val arrive = remember { Animatable(if (reduced) 1f else 0f) }
     LaunchedEffect(Unit) {
@@ -35,7 +33,6 @@ internal fun rememberArrival(): Animatable<Float, androidx.compose.animation.cor
     return arrive
 }
 
-// overshoots 1 a little on the way, then settles at 1
 internal fun overshoot(t: Float): Float {
     val c = 1.9f
     val x = t - 1f
@@ -55,7 +52,6 @@ internal class DecorColors(val wire: Color, val flake: Color) {
     }
 }
 
-// a star with five points; [spin] turns it
 internal fun DrawScope.drawStar(center: Offset, r: Float, color: Color, alpha: Float = 1f, spin: Float = 0f) {
     val path = Path()
     for (i in 0 until 10) {
@@ -69,7 +65,6 @@ internal fun DrawScope.drawStar(center: Offset, r: Float, color: Color, alpha: F
     drawPath(path, color.copy(alpha = color.alpha * alpha))
 }
 
-// a sparkle: four points, with the sides drawn in towards the middle
 internal fun DrawScope.drawSparkle(center: Offset, r: Float, color: Color, alpha: Float) {
     val path = Path().apply {
         moveTo(center.x, center.y - r)
@@ -82,7 +77,6 @@ internal fun DrawScope.drawSparkle(center: Offset, r: Float, color: Color, alpha
     drawPath(path, color.copy(alpha = color.alpha * alpha))
 }
 
-// same lump in other colours (St. Patrick's grass)
 internal fun DrawScope.drawMound(centerX: Float, baseY: Float, width: Float, top: Color, bottom: Color) {
     val sink = density * 1.5f
     val h = width * 0.2f

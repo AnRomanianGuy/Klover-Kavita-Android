@@ -94,7 +94,6 @@ fun LoginScreen(viewModel: LoginViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-    // Local servers need the local-network permission first; sign in once the user has answered.
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         viewModel.submit()
     }
@@ -160,9 +159,7 @@ private fun Branding(
     modifier: Modifier = Modifier,
     compact: Boolean = false,
 ) {
-    // The logo turns slowly (faster while signing in); with Reduced motion it keeps still. The angle is only read
-    // while drawing, so
-    // the turning does not recompose anything, and no animation runs at all when it is not wanted.
+    // the angle is only read while drawing, so turning recomposes nothing; no animation runs under Reduced motion
     val moving = LocalAppSettings.current.motionStyle != MotionStyle.Reduced
     val angle = if (moving) {
         rememberInfiniteTransition(label = "logo-spin").animateFloat(
@@ -194,7 +191,6 @@ private fun Branding(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.MenuBook,
                 contentDescription = null,
-                // Counter-rotate so the glyph stays upright while the cookie turns.
                 modifier = Modifier
                     .size(if (compact) 48.dp else 72.dp)
                     .graphicsLayer { rotationZ = -turned() },

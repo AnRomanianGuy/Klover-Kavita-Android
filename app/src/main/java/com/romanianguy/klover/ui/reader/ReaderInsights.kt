@@ -455,7 +455,6 @@ private fun StreakPill(
 private fun StreakGlyph(streak: StreakStatus, celebration: Celebration) {
     val motion = MaterialTheme.motionScheme
     val content = LocalContentColor.current
-    // fed once a second, fills evenly towards the target
     val progress by animateFloatAsState(
         if (streak.atRisk) 1f - streak.secondsToKeep / ACTIVE_DAY_SECONDS.toFloat() else 1f,
         tween(1000, easing = LinearEasing),
@@ -521,7 +520,6 @@ internal fun StreakCelebrationHost(viewModel: ReaderViewModel, modifier: Modifie
     }
     var visible by remember { mutableStateOf(false) }
     var days by remember { mutableIntStateOf(1) }
-    // shown one lower, counts up once landed
     var shownDays by remember { mutableIntStateOf(1) }
     LaunchedEffect(viewModel) {
         viewModel.streakReached.collect { reached ->

@@ -7,7 +7,6 @@ import kotlinx.serialization.Serializable
 import java.io.File
 import java.util.Base64
 
-// how a profile looks: its name, ring colour and shape, and the picture (a small JPEG, as base64)
 @Serializable
 data class ProfileBackup(
     val name: String = "",
@@ -29,7 +28,6 @@ internal fun ProfileStore.backupOf(key: String): ProfileBackup? {
     return ProfileBackup(profile.name, profile.tone, profile.shape, photo, profile.seasonal)
 }
 
-// puts the backed-up look on the profile [key]; a backup without a picture takes the picture off
 internal fun ProfileStore.restore(key: String, backup: ProfileBackup, now: Long = System.currentTimeMillis()) {
     if (profiles.value.none { it.key == key }) return
     rename(key, backup.name)
@@ -42,7 +40,7 @@ internal fun ProfileStore.restore(key: String, backup: ProfileBackup, now: Long 
         setPhoto(key, null)
         return
     }
-    // a new name each time, so a changed picture is not shown from the cache of the old one
+    // a new name each time, so the old picture isn't served from cache
     val name = "${key.take(16)}-$now.jpg"
     photoDir.mkdirs()
     File(photoDir, name).writeBytes(bytes)

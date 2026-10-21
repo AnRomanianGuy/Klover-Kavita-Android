@@ -3,8 +3,7 @@ package com.romanianguy.klover.data.chapters
 import com.romanianguy.klover.data.model.ChapterInfoDto
 import com.romanianguy.klover.data.model.ContentFormat
 
-// Kavita counts a volume's file as one chapter, but the page names often show the real ones (a folder each, or
-// c012_p004.jpg)
+// Kavita counts a volume's file as one chapter; the page names often show the real ones
 data class InnerChapter(
     val start: Int,
     val endExclusive: Int,
@@ -39,8 +38,7 @@ private val PAGE_TAIL = Regex("(?i)[\\s._-]*(?:pages?|pg|p|img|image|scan)?[\\s.
 
 private fun baseName(name: String) = name.replace('/', '_').replace('\\', '_').replace(EXTENSION, "").trim()
 
-// from the page names: a changing chapter number (c012_p004) or a changing name part before the page number. Plain
-// 001.jpg says nothing
+// a changing chapter number (c012_p004) or name part before the page number; plain 001.jpg says nothing
 fun detectInnerChapters(fileNames: List<String>): List<InnerChapter> {
     if (fileNames.size < MIN_PAGES * 2) return emptyList()
     val names = fileNames.map(::baseName)
@@ -48,8 +46,7 @@ fun detectInnerChapters(fileNames: List<String>): List<InnerChapter> {
 }
 
 private fun fromNumbers(names: List<String>): List<InnerChapter>? {
-    // "volume|chapter": a file holding several volumes may number its chapters again in each, so the volume is part
-    // of the key.
+    // "volume|chapter": one file may restart its chapter numbers in each volume
     val numbers = names.map { name ->
         CHAPTER_TOKEN.find(name)?.let { chapter ->
             val volume = VOLUME_TOKEN.find(name)?.groupValues?.get(1)?.let(::plain).orEmpty()
@@ -79,8 +76,7 @@ private fun fromPrefixes(names: List<String>): List<InnerChapter>? {
     if (prefixes.any { it.isEmpty() }) return null
     val distinct = prefixes.distinct()
     if (distinct.size < 2) return null
-    // A folder per chapter named by its number alone ("21", "21.5", "10.99"), perhaps inside one shared parent
-    // folder.
+    // a folder per chapter named by its number alone ("21", "21.5"), maybe inside one shared parent
     numberedFolders(prefixes)?.let { numbers -> build(numbers) { "Chapter ${plain(it)}" to plain(it) }?.let { return it } }
     return build(prefixes) { label ->
         val number = (CHAPTER_TOKEN.find(label)?.groupValues?.get(1) ?: label.takeIf { NUMBER_ONLY.matches(it) })?.let(::plain)

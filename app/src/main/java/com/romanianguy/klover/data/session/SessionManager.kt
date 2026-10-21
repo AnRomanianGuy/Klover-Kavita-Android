@@ -17,7 +17,6 @@ private val Context.sessionStore by preferencesDataStore(name = "session",
     corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() })
 
 data class Session(
-    // normalised base URL of the Kavita server, without a trailing slash (may include a sub-path)
     val serverUrl: String,
     val token: String,
     val refreshToken: String?,

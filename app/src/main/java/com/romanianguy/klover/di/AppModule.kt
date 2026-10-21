@@ -68,7 +68,6 @@ val appModule = module {
     single { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
     single { SessionManager(androidContext(), get()) }
     single { SettingsStore(androidContext(), get<AccountStorage>(), get()) }
-    // The accounts used on this device, to switch between them from the profile picker.
     single {
         val sessions = get<SessionManager>()
         val box = SecretBox()
@@ -98,7 +97,6 @@ val appModule = module {
     single { AuthRepository(get(), get()) }
     single { LibraryRepository(get()) }
     single { ReaderRepository(get()) }
-    // Marks made while the server is away: kept per account and sent when it answers again.
     single {
         val storage = get<AccountStorage>()
         val repo = get<LibraryRepository>()
@@ -137,13 +135,11 @@ val appModule = module {
         )
     }
     single { PdfCache(get(), File(androidContext().cacheDir, "pdf")) }
-    // Reading statistics, pace and the accuracy of the estimates are kept per Kavita account.
     single<AccountStorage> { AccountFiles(File(androidContext().filesDir, "stats"), get(), get()) }
     single { ReadingStats(get(), get()) }
     single { LastReadStore(get(), get()) }
     single { ReadingHistory(get(), get()) }
     single { Bookmarks(get(), get()) }
-    // Tells when a badge is earned for the first time (kept per account, so a badge is celebrated once).
     single {
         BadgeWatcher(
             store = AccountStore(
@@ -161,7 +157,6 @@ val appModule = module {
     single { ReadingPace(get(), get()) }
     single { ReadingAccuracy(get(), get()) }
     single { InnerReadMarks(get(), get()) }
-    // Export and import of what belongs to the reader (stats, clovers, settings...), without the sign-in or downloads.
     single {
         BackupManager(
             accounts = get<AccountStorage>(),

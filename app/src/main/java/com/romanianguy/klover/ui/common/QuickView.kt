@@ -32,8 +32,6 @@ class LiveBounds(private val isPressed: () -> Boolean = { false }) {
     }
 }
 
-// what a card needs to hand its cover to the quick view; SeriesCard has this built in, this is for other cards
-// (Downloads tab)
 @Stable
 class QuickView internal constructor(
     val key: Any,
@@ -66,7 +64,6 @@ fun rememberQuickView(): QuickView {
     val interaction = remember { MutableInteractionSource() }
     val pressed = interaction.collectIsPressedAsState()
     val rest = remember(pressed) { LiveBounds { pressed.value } }
-    // if the card leaves while lifted, the quick view must not fly it home
     DisposableEffect(controller, key) { onDispose { controller?.cardGone(key) } }
     return remember(controller, allowed) { QuickView(key, interaction, pressed, rest, controller, allowed) }
 }

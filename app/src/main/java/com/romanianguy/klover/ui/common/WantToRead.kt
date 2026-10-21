@@ -11,7 +11,6 @@ import org.koin.compose.koinInject
 
 @Immutable
 class WantToReadControl(
-    // `null` when the server could not be asked (the option then stays disabled)
     val load: suspend () -> Boolean?,
     val set: (add: Boolean) -> Unit,
 )

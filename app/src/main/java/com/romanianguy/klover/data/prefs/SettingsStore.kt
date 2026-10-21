@@ -411,7 +411,6 @@ class SettingsStore(
 
     suspend fun <E : Enum<E>> setEnum(key: Preferences.Key<String>, value: E) = set(key, value.name)
 
-    // what a backup carries: the settings of this profile, without the device level ones
     suspend fun exportPrefs(): Map<String, PrefEntry> = currentStore().data.first().asMap().toEntries(DEVICE_LEVEL)
 
     // replaces the settings with the ones from a backup, keeping the remembered server and incognito as they are here
@@ -426,7 +425,6 @@ class SettingsStore(
         return taken
     }
 
-    // resets everything except the remembered server and incognito
     suspend fun resetAll() {
         currentStore().edit { prefs ->
             val incognito = prefs[PrefKeys.INCOGNITO]

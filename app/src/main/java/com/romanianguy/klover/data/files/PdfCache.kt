@@ -23,7 +23,7 @@ class PdfCache(
             return@withContext target
         }
 
-        // Write to a temp file and rename, so a cancelled / failed download never leaves a half-written PDF.
+        // temp file and rename, so a failed download never leaves a half-written PDF
         val partial = File(dir, "chapter-$chapterId.pdf.part")
         client.newCall(Request.Builder().url(url).build()).execute().use { response ->
             if (!response.isSuccessful) throw IOException("PDF download failed: HTTP ${response.code}")

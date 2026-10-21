@@ -150,7 +150,6 @@ fun BoxScope.DownloadBadgeIcon(badge: DownloadBadge) {
             .padding(8.dp),
         contentKey = { it::class },
         transitionSpec = {
-            // Eases in (no overshoot, no big jump): a badge should settle in, not pop.
             (scaleIn(effects, initialScale = 0.75f) + fadeIn(effects)) togetherWith
                 (scaleOut(effects, targetScale = 0.75f) + fadeOut(effects))
         },
@@ -192,8 +191,6 @@ fun BoxScope.DownloadBadgeIcon(badge: DownloadBadge) {
                                 modifier = Modifier.size(20.dp),
                             )
                             else -> {
-                                // Progress arrives in steps (a page, a chapter); gliding between them looks
-                                // continuous.
                                 val shownProgress by animateFloatAsState(
                                     targetValue = shown.progress.coerceIn(0.06f, 1f),
                                     animationSpec = tween(durationMillis = 450),

@@ -31,8 +31,7 @@ internal fun normalizeTitle(title: String): String = title.lowercase().filter { 
 
 private fun words(title: String): Set<String> = title.lowercase().split(NOT_WORD).filter { it.isNotEmpty() }.toSet()
 
-// same title as a query (ignoring case and punctuation) or sharing 80% of its words; a wrong match shows wrong
-// chapters, so unsure is null
+// same title as a query (ignoring case and punctuation) or sharing 80% of its words; unsure is null, a wrong match shows wrong chapters
 internal fun bestMatch(queries: List<String>, candidates: List<Candidate>): Candidate? {
     val wanted = queries.map(::normalizeTitle).filter { it.isNotEmpty() }
     candidates.firstOrNull { c -> c.titles.any { normalizeTitle(it) in wanted } }?.let { return it }
@@ -83,14 +82,12 @@ internal fun parseVolumeChapters(json: String): List<LookupChapter> = runCatchin
 
 private const val MIN_PAGES = 3
 
-// the catalogue's page counts share out the file's pages in proportion, so starts are only close (marked as
-// estimates)
+// the catalogue's page counts are shared out over the file's pages, so starts are only estimates
 fun estimateInnerChapters(chapters: List<LookupChapter>, filePages: Int): List<InnerChapter> {
     if (chapters.size < 2 || filePages < chapters.size * MIN_PAGES) return emptyList()
     val total = chapters.sumOf { it.pages }
     if (total <= 0) return emptyList()
-    // A file of a single chapter of the volume is not the whole volume: the pages must be about as many as the
-    // volume's.
+    // a file holding one chapter of the volume isn't the whole volume: the page counts must be close
     val ratio = filePages.toFloat() / total
     if (ratio < 0.5f || ratio > 2f) return emptyList()
     val starts = IntArray(chapters.size)
@@ -114,8 +111,7 @@ fun estimateInnerChapters(chapters: List<LookupChapter>, filePages: Int): List<I
     }
 }
 
-// MangaDex's public catalogue, no key. Only the title and volume are sent, through its own plain client, never
-// Kavita's. Results are cached
+// MangaDex's public catalogue through its own client, never Kavita's; only title and volume are sent, results are cached
 class ChapterLookup(
     private val client: OkHttpClient,
     private val cacheDir: File,

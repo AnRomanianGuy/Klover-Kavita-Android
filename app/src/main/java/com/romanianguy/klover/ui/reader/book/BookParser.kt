@@ -66,7 +66,6 @@ internal fun parseBookSection(html: String): BookModel {
     return SectionParser(css.cascade(doc.body()), css.fonts).parse(doc.body())
 }
 
-// text length the way the reader counts it (feeds the time-left estimate)
 fun sectionTextLength(html: String): Int = parseBookSection(html).speech.length
 
 private class SectionParser(private val styles: BookCss.Cascade, private val fonts: List<EmbeddedFont> = emptyList()) {
@@ -79,13 +78,11 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
     private var marker: String? = null
     private val lists = ArrayList<ListState>()
 
-    // margins of the block being read, and space a container wants above its first block
     private var before: Float? = null
     private var after: Float? = null
     private var pendingBefore: Float? = null
     private var svgCount = 0
 
-    // style for the block's first letter, until it has been used
     private var firstLetter: Ctx? = null
 
     fun parse(body: Element): BookModel {
@@ -94,7 +91,6 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
         return finish()
     }
 
-    // blocks of one piece of the page, like a table cell
     fun fragment(el: Element, ctx: Ctx): List<BookBlock> {
         walkChildren(el, ctx)
         flush()
@@ -185,8 +181,6 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
         if (isBlock && breaks(decl, "before")) pageBreak()
         var ctx = ctxOf(el, tag, parent, isBlock, decl)
 
-        // the element's children with its ::before/::after text around them; a block with ::first-letter
-        // gets a big first letter
         fun kids(c: Ctx) {
             if (isBlock && tag !in CONTAINERS) {
                 styles.resolvePseudo(el, "first-letter")?.let { d ->
@@ -199,7 +193,6 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
             generated(el, "after", c)
         }
 
-        // margins belong to the block, not its contents
         val savedBefore = before
         val savedAfter = after
         var container: Pair<Float?, Float?>? = null
@@ -278,14 +271,12 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
         }
     }
 
-    // text the CSS adds before/after an element with content: "..."
     private fun generated(el: Element, name: String, ctx: Ctx) {
         val decl = styles.resolvePseudo(el, name) ?: return
         if (decl["display"] == "none") return
         val text = decl["content"]?.let { cssContent(it, el) } ?: return
         val own = ctxOf(el, "span", ctx, false, decl)
         if (decl["display"] == "block") {
-            // on its own line, e.g. ornaments under a title
             flush()
             append(text, own)
             flush()
@@ -294,7 +285,6 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
         }
     }
 
-    // length of the first letter, counting opening quotes or brackets before it
     private fun initialLength(text: String): Int {
         var i = 0
         while (i < text.length && text[i] in OPENING_MARKS) i++
@@ -312,7 +302,6 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
         if (blocks.isNotEmpty() && blocks.last() !is BreakBlock) blocks += BreakBlock
     }
 
-    // space a container wants below its last block
     private fun bumpAfter(em: Float) {
         val last = blocks.lastOrNull() as? TextBlock ?: return
         blocks[blocks.lastIndex] = last.copy(box = last.box.copy(afterEm = maxOf(last.box.afterEm ?: 0f, em)))
@@ -371,7 +360,6 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
         }
         decl["font-family"]?.let { family ->
             if ("mono" in family || "courier" in family) f = f.copy(mono = true)
-            // use the book's own font if the family list names one
             val own = family.split(',').map { it.trim().trim('"', '\'') }.firstOrNull { name -> fonts.any { it.family == name } }
             if (own != null) f = f.copy(font = own, mono = false)
         }
@@ -421,7 +409,6 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
         var left = parent.leftEm
         var right = parent.rightEm
         if (isBlock) {
-            // side margins of nested blocks add up
             left += ((decl["margin-left"]?.let(::lengthEm) ?: 0f) + (decl["padding-left"]?.let(::lengthEm) ?: 0f)) * scale
             right += ((decl["margin-right"]?.let(::lengthEm) ?: 0f) + (decl["padding-right"]?.let(::lengthEm) ?: 0f)) * scale
         }
@@ -529,7 +516,6 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
         return if (href.startsWith("http://", true) || href.startsWith("https://", true)) BookLink(section = null, url = href) else null
     }
 
-    // size a picture asks for: attributes first, then CSS (share of the column, or dp)
     private class SizeHints(val share: Float?, val width: Float?, val height: Float?)
 
     private fun sizeHints(el: Element, decl: Map<String, String>): SizeHints {
@@ -562,7 +548,6 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
         return SizeHints(share, width, height)
     }
 
-    // -1 if the book floats the picture left, 1 right: its own float/align, or its lone wrapper's
     private fun floatSide(el: Element, decl: Map<String, String>): Int {
         fun side(v: String?) = when (v?.trim()?.lowercase()) {
             "left", "inline-start" -> -1
@@ -641,7 +626,6 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
         return markup
     }
 
-    // size the SVG asks for, or the shape of its viewBox
     private fun svgSize(el: Element): IntSize {
         fun px(attr: String) = el.attr(attr).trim().lowercase().takeIf { it.isNotEmpty() && !it.endsWith("%") }
             ?.let { it.removeSuffix("px").toFloatOrNull() ?: lengthEm(it)?.times(16f) }
@@ -696,7 +680,6 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
         if (rows.isNotEmpty()) add(TableBlock(rows))
     }
 
-    // a cell is one block of text: its contents joined with line breaks
     private fun cell(c: Element, parent: Ctx): TableCell? {
         val decl = styles.resolve(c)
         if (decl["display"] == "none") return null
@@ -728,7 +711,6 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
             }
 
             WHITE_LINES -> {
-                // spaces collapse, the line breaks stay
                 val text = raw.replace("\r\n", "\n").replace('\r', '\n').replace(LINE_SPACE, "\n")
                     .replace(BLANKS, " ")
                 appendStyled(text, ctx)
@@ -771,7 +753,6 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
             appendRaw(shaped, ctx)
             return
         }
-        // lowercase letters become small caps
         var i = 0
         while (i < text.length) {
             val lower = text[i].isLowerCase()
@@ -789,7 +770,6 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
 
     private fun appendRaw(text: String, ctx: Ctx) {
         if (text.isEmpty()) return
-        // style the first letter if the block has a ::first-letter rule
         val initial = firstLetter
         if (initial != null && text.isNotBlank()) {
             firstLetter = null
@@ -801,7 +781,6 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
             }
         }
         if (buf.isEmpty()) {
-            // a block starts at its first real character, not leading spaces
             if (text.isBlank() && ctx.white == WHITE_COLLAPSE) return
             open = ctx
             val top = before ?: pendingBefore
@@ -851,7 +830,6 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
         // a big first letter stays on its line (it isn't a real drop cap)
         const val MAX_INITIAL = 2.4f
 
-        // pictures this small (dp), or with these names, stay inline
         const val SMALL_DP = 56f
         val INLINE_CLASSES = listOf("inline", "emoji", "icon", "glyph", "gaiji", "symbol", "smiley", "char")
         val INLINE_ALIGNS = setOf("middle", "text-bottom", "text-top", "bottom", "top", "baseline")

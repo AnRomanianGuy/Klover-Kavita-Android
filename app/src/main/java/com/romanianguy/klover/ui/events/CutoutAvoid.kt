@@ -30,11 +30,10 @@ internal fun rememberCutouts(): List<Rect> {
     }
 }
 
-// whether [box] runs into a cut-out, with [margin] of air around it
 internal fun List<Rect>.hit(box: Rect, margin: Float): Boolean = any { it.inflate(margin).overlaps(box) }
 
-// stretches of the top edge between [x0] and [x1] that a camera hole leaves free, with some air round the hole.
-// Wire is hung along each, ending beside the hole and starting again after it
+// stretches of the top edge between [x0] and [x1] that a camera hole leaves free, with air round the hole;
+// wire is hung along each
 internal fun freeRuns(cutouts: List<Rect>, x0: Float, x1: Float, ry: Float, unit: Float): List<Pair<Float, Float>> {
     val gaps = cutouts.filter { it.top < ry && it.bottom > 0f && it.right > x0 && it.left < x1 }.sortedBy { it.left }
     val runs = ArrayList<Pair<Float, Float>>()
@@ -48,7 +47,6 @@ internal fun freeRuns(cutouts: List<Rect>, x0: Float, x1: Float, ry: Float, unit
     return runs
 }
 
-// draws [block] with the cut-outs (plus air round them) left blank, for things that run across, like wire or a web
 internal fun DrawScope.aroundCutouts(cutouts: List<Rect>, block: DrawScope.() -> Unit) {
     if (cutouts.isEmpty()) {
         block()

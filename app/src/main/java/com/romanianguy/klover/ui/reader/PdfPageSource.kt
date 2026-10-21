@@ -48,15 +48,12 @@ import java.io.File
 
 private const val RENDER_WIDTH = 1500
 
-// how long the zoom has to rest before the sharper picture is rendered
 private const val SETTLE_MILLIS = 140L
 
 // no rendered page is taller than this: a long-strip PDF page would otherwise ask for a bitmap of hundreds of
 // megabytes
 private const val RENDER_MAX_HEIGHT = 6000
 
-// RENDER_WIDTH wide, as tall as the shape asks but capped at RENDER_MAX_HEIGHT (the page shrinks past that); never
-// zero
 internal fun pdfRenderSize(pageWidth: Int, pageHeight: Int): Pair<Int, Int> {
     val w = pageWidth.coerceAtLeast(1)
     val h = pageHeight.coerceAtLeast(1)
@@ -66,16 +63,11 @@ internal fun pdfRenderSize(pageWidth: Int, pageHeight: Int): Pair<Int, Int> {
     return width to RENDER_MAX_HEIGHT
 }
 
-// zoomed past this, the page picture is soft and a sharper one of the visible part is drawn over it
 internal const val SHARP_FROM = 1.15f
 
-// a render of the part of a page that is on screen
 internal class TileSpec(
-    // where it goes, in the zoomed area's coordinates
     val area: Rect,
-    // the same part of the page, in PDF points
     val points: Rect,
-    // the size to render it at, so one pixel is one screen pixel
     val pixels: IntSize,
 )
 
@@ -254,7 +246,6 @@ class PdfPageSource private constructor(
     }
 
     companion object {
-        // opens file and measures every page up front so wide pages can be detected for spreads
         suspend fun open(file: File): PdfPageSource = withContext(Dispatchers.IO) {
             val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
             try {

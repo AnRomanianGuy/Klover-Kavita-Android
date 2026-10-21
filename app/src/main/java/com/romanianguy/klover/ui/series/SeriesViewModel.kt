@@ -75,7 +75,6 @@ class SeriesViewModel(
         chapter: InnerChapter,
         read: Boolean,
         pagesRead: Int,
-        // the server didn't take it, put the marks back
         onFailed: () -> Unit,
     ): Int {
         val before = marks.snapshot()
@@ -126,7 +125,6 @@ class SeriesViewModel(
 
     init {
         load()
-        // asked once, manga and comics are read at different speeds
         viewModelScope.launch {
             val series = (state.first { it.series is Loadable.Ready }.series as Loadable.Ready).value
             libraryKind.value = runCatching { repo.libraries() }.getOrNull()
@@ -164,7 +162,6 @@ class SeriesViewModel(
 
     private fun mark(mark: PendingMark, onFailed: () -> Unit = {}) {
         viewModelScope.launch {
-            // Queued: the page shows it marked meanwhile
             if (marksQueue.mark(mark) == MarkResult.Failed) onFailed()
             load()
         }

@@ -10,10 +10,8 @@ private const val SAMPLE_H = 96
 
 private const val GREY_SPREAD = 26
 
-// Kavita makes a cover for a book or PDF from its first page: white or grey, with text that shrunk is only a light
-// haze.
-// a real cover has colour, dark areas or solid black art (a black and white manga cover), so it isn't taken for a
-// page
+// Kavita makes book and PDF covers from the first page: white or grey, and shrunk text is only a haze.
+// a real cover has colour, dark areas or solid black art
 fun looksLikeTextPage(pixels: IntArray): Boolean {
     if (pixels.isEmpty()) return false
     var grey = 0

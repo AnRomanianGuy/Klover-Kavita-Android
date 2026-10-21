@@ -12,8 +12,7 @@ class DownloadStore(private val file: File) {
         if (file.isFile) KavitaJson.decodeFromString(serializer, file.readText()) else emptyList()
     }.getOrDefault(emptyList())
 
-    // an unreadable index makes load answer "nothing", which anything that deletes unknown files must not take for
-    // "nothing is downloaded"
+    // an unreadable index loads as nothing; anything that deletes unknown files must not trust that
     fun isReadable(): Boolean = runCatching {
         !file.isFile || KavitaJson.decodeFromString(serializer, file.readText()).let { true }
     }.getOrDefault(false)

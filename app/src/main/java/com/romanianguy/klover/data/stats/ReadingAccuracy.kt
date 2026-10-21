@@ -232,7 +232,6 @@ fun withWords(data: AccuracyData, chapterId: Int, count: Int): AccuracyData {
     return data.copy(words = words)
 }
 
-// once per book
 fun withLearnedFactor(data: AccuracyData, chapterId: Int, observed: Float): AccuracyData {
     val info = data.words[chapterId] ?: return data
     if (info.learned) return data

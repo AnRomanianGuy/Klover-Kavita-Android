@@ -21,7 +21,6 @@ class AppNavigator(
     initialStacks: Map<TopLevelDestination, List<NavKey>>,
     initialTab: TopLevelDestination,
 ) {
-    // Ordered by recency of use: the last entry is the tab on screen.
     private val stacks = linkedMapOf<TopLevelDestination, MutableList<NavKey>>()
 
     var currentTab by mutableStateOf(initialTab)
@@ -41,7 +40,6 @@ class AppNavigator(
 
     fun select(tab: TopLevelDestination) {
         if (tab == currentTab) {
-            // Re-selecting the active tab pops back to its root, like the platform apps do.
             stacks.getValue(tab).let { while (it.size > 1) it.removeAt(it.lastIndex) }
         } else {
             currentTab = tab

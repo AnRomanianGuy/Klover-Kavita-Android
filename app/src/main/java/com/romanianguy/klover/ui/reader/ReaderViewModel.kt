@@ -136,7 +136,6 @@ class ReaderViewModel(
     private val _chapterFinished = MutableStateFlow(false)
     private val _sleepLeft = MutableStateFlow<Long?>(null)
 
-    // milliseconds left on the sleep timer; null if none is set
     val sleepLeft: StateFlow<Long?> = _sleepLeft
     private val _sleepAtChapterEnd = MutableStateFlow(false)
     val sleepAtChapterEnd: StateFlow<Boolean> = _sleepAtChapterEnd
@@ -256,7 +255,6 @@ class ReaderViewModel(
         }
     }
 
-    // section lengths of a downloaded book, null if it isn't downloaded
     suspend fun downloadedBookSizes(sections: Int): List<Int>? =
         downloads.bookSizes(chapterId, sections, remember = !prefs.value.incognito)
 
@@ -344,7 +342,6 @@ class ReaderViewModel(
         if (prefs.value.incognito) return
         if (jumped) accuracy.dropChecks(chapterId)
         val spentNow = accuracy.spent(chapterId) + liveSeconds().toInt()
-        // comics and manga read start to end teach whole-chapter pace
         if (kind != PaceKind.Text && kind != PaceKind.Novel) {
             if (jumped || segmentUnits < 0f) {
                 segmentSpent = spentNow
@@ -387,7 +384,6 @@ class ReaderViewModel(
         if (!prefs.value.incognito) pace.record(kind, seconds, units, series.value?.first, confirmed = busy)
     }
 
-    // touches mean reading, leaving the app means a pause
     private var touches = 0
     private var lastTouchAt = 0L
     private var leftTheApp = false

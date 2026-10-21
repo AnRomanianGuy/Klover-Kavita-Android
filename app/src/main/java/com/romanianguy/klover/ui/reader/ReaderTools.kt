@@ -89,7 +89,6 @@ fun BookmarkButton(viewModel: ReaderViewModel, page: Int) {
     }
 }
 
-// A short note for a flagged page (optional: skipping keeps the flag without one)
 @Composable
 fun NoteDialog(initial: String, onSave: (String) -> Unit, onSkip: () -> Unit) {
     var text by remember { mutableStateOf(initial) }

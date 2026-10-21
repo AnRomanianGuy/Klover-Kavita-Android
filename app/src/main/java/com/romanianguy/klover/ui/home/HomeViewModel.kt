@@ -45,7 +45,6 @@ class HomeViewModel(
         if (shown) load(initial = true) else shown = true
     }
 
-    // marks a series read / unread from a card's menu, then reloads the rails so progress bars match
     fun markSeries(seriesId: Int, read: Boolean) {
         viewModelScope.launch {
             marks.mark(PendingMark(MarkKind.Series, seriesId, 0, read))

@@ -31,9 +31,7 @@ fun RollingText(
     val motion = MaterialTheme.motionScheme
     val numberStyle = style.copy(fontFeatureSettings = "tnum")
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        // Runs of digits and runs of anything else, in order. Digits are keyed by their place counted from the right
-        // of
-        // their number, so a number that gains or loses a digit keeps the ones in the ones place.
+        // runs of digits and of anything else; digits are keyed from the right so a number gaining a digit keeps the ones place
         var i = 0
         var run = 0
         while (i < text.length) {

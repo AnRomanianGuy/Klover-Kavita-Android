@@ -92,7 +92,6 @@ fun ChoiceToggleButton(
     }
 }
 
-// the selected button is scrolled into view
 @Composable
 fun <T> ChoiceButtonRow(
     options: List<T>,

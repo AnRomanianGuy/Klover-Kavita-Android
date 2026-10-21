@@ -26,9 +26,7 @@ data class ReaderLayout(
 fun rememberReaderLayout(mode: PageMode, tabletopEnabled: Boolean = true): ReaderLayout {
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
     val windowSize = LocalWindowInfo.current.containerSize
-    // A fold half open, or just bent to under 170 degrees: the pages go on either side of it like a book's.
     val hinge = rememberBookHinge()
-    // fold lying across the screen (laptop style); stays null for a book-style fold
     val tabletop = if (tabletopEnabled) adaptiveInfo.windowPosture.separatingHorizontalHingeBounds.firstOrNull() else null
     val wideEnough = adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
     val aspect = if (windowSize.height > 0) windowSize.width.toFloat() / windowSize.height else 0f

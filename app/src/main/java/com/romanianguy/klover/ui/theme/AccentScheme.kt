@@ -100,8 +100,6 @@ fun accentColorScheme(seed: Int, dark: Boolean, contrast: Double = 0.0): ColorSc
     }
 }
 
-// true-black backgrounds with surfaces stepping up from there; accents untouched. Works for generated and dynamic
-// schemes
 fun ColorScheme.asAmoled(): ColorScheme = copy(
     background = Color.Black,
     surface = Color.Black,

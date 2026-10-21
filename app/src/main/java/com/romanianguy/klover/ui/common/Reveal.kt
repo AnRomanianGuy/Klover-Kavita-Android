@@ -13,7 +13,6 @@ import androidx.compose.ui.unit.dp
 import com.romanianguy.klover.data.prefs.MotionStyle
 import kotlinx.coroutines.delay
 
-// cards rise, grow and fade in one after another (index), once; Calm has no bounce, Reduced is a short fade
 fun Modifier.reveal(index: Int): Modifier = composed {
     val motion = LocalAppSettings.current.motionStyle
     val progress = remember { Animatable(0f) }

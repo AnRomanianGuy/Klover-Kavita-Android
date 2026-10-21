@@ -101,7 +101,6 @@ fun AboutTab(viewModel: AboutViewModel = koinViewModel()) {
             .padding(top = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        // Hero
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(contentAlignment = Alignment.Center) {
                 Box(
@@ -255,8 +254,7 @@ private fun EstimateCard() {
             InfoRow(
                 kind.label(),
                 profile?.let {
-                    // "Steady", or "Steady · Fast" when the reader is also faster or slower than usual for this kind
-                    // of content.
+                    // "Steady", or "Steady · Fast" when the reader is also faster or slower than usual for this kind of content
                     val speed = when (it.speed) {
                         Speed.Fast -> stringResource(R.string.tag_fast)
                         Speed.Slow -> stringResource(R.string.tag_slow)

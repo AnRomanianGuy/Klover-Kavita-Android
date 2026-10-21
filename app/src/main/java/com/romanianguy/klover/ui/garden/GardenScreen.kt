@@ -534,7 +534,6 @@ private fun Clover(
     }
 }
 
-// a clover from above: hearts around a middle, each outlined in the page colour so they read as separate leaves
 private fun DrawScope.drawCloverLeaves(count: Int, color: Color, outline: Color) {
     val s = size.minDimension
     val centre = Offset(size.width / 2f, size.height * 0.46f)
@@ -546,7 +545,6 @@ private fun DrawScope.drawCloverLeaves(count: Int, color: Color, outline: Color)
         cubicTo(0.78f, -0.72f, 0.55f, -0.18f, 0f, 0f)
         close()
     }
-    // leaf angles, degrees clockwise from up
     val angles = when (count) {
         3 -> listOf(0f, 120f, 240f)
         4 -> listOf(45f, 135f, 225f, 315f)

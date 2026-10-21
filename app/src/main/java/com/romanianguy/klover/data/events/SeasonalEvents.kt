@@ -3,8 +3,7 @@ package com.romanianguy.klover.data.events
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
-// [group] is what a profile's choice belongs to: Christmas and Christmas with the New Year are one season, so a
-// profile's Christmas border carries on when the New Year joins in
+// [group] is what a profile's choice belongs to: Christmas and Christmas with New Year are one season
 enum class SeasonalEvent(val key: String, val group: String = key) {
     Halloween("halloween"),
     StPatricks("st-patricks"),
@@ -12,7 +11,7 @@ enum class SeasonalEvent(val key: String, val group: String = key) {
     ChristmasNewYear("christmas-newyear", group = "christmas"),
 }
 
-// an event that is on now; [year] is the year its season starts in, so the same event a year later is a new one
+// [year] is the year its season starts in
 data class ActiveEvent(val event: SeasonalEvent, val year: Int, val peak: LocalDate) {
     val id: String get() = "${event.group}-$year"
 
@@ -20,8 +19,7 @@ data class ActiveEvent(val event: SeasonalEvent, val year: Int, val peak: LocalD
 }
 
 object SeasonalEvents {
-    // Christmas starts two weeks before its day, Halloween and St. Patrick's Day a week before it; every event stays for a
-    // week after its day
+    // Christmas starts two weeks before its day, Halloween and St. Patrick's Day a week before; all stay a week after
     const val LEAD_DAYS = 14L
     const val SHORT_LEAD_DAYS = 7L
     const val TAIL_DAYS = 7L
@@ -31,8 +29,7 @@ object SeasonalEvents {
         else -> LEAD_DAYS
     }
 
-    // Christmas and the New Year are too close for separate windows, so they share one stretch: Christmas for the two
-    // weeks before the day, then Christmas with the New Year from Dec 26 until a week after New Year's Day
+    // Christmas and New Year share one stretch: Christmas until Dec 25, then both until a week after New Year's Day
     fun peak(event: SeasonalEvent, year: Int): LocalDate = when (event) {
         SeasonalEvent.Halloween -> LocalDate.of(year, 10, 31)
         SeasonalEvent.StPatricks -> LocalDate.of(year, 3, 17)

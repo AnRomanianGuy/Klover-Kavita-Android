@@ -8,14 +8,12 @@ data class ResourceRef(val name: String, val mime: String)
 
 private val RESOURCE_URL = Regex("""book-resources\?[^"'\s)<>]*""", RegexOption.IGNORE_CASE)
 
-// the book files an HTML or CSS text refers to through book-resources?file=... URLs, decoded, no repeats
 fun extractBookResourceFiles(text: String): List<String> =
     RESOURCE_URL.findAll(text)
         .mapNotNull { fileParam(it.value.substringAfter('?').replace("&amp;", "&")) }
         .distinct()
         .toList()
 
-// the decoded value of the `file` parameter of a raw query string, or `null` when there is none
 fun fileParam(rawQuery: String?): String? =
     rawQuery?.split('&')
         ?.firstOrNull { it.startsWith("file=") }
@@ -31,8 +29,7 @@ fun percentDecode(value: String): String {
     while (i < value.length) {
         if (value[i] == '%' && i + 2 <= value.lastIndex) {
             val digits = value.substring(i + 1, i + 3)
-            // Two real hex digits: toIntOrNull alone also takes a sign, so "%+1" or "%-1" would turn into a stray
-            // byte.
+            // toIntOrNull alone also takes a sign, so "%+1" would turn into a stray byte
             val hex = if (digits.all { it in '0'..'9' || it in 'a'..'f' || it in 'A'..'F' }) digits.toInt(16) else null
             if (hex != null) {
                 out.write(hex)
@@ -40,7 +37,7 @@ fun percentDecode(value: String): String {
                 continue
             }
         }
-        // Copy whole code points so characters outside the BMP are not split into two broken halves.
+        // whole code points, so characters outside the BMP aren't split
         val codePoint = value.codePointAt(i)
         out.write(String(Character.toChars(codePoint)).toByteArray(Charsets.UTF_8))
         i += Character.charCount(codePoint)
@@ -48,7 +45,6 @@ fun percentDecode(value: String): String {
     return out.toString(Charsets.UTF_8.name())
 }
 
-// best guess of a mime type from a book file name, for resources the server did not label
 fun mimeForBookFile(file: String): String = when (file.substringAfterLast('.', "").lowercase()) {
     "png" -> "image/png"
     "jpg", "jpeg" -> "image/jpeg"

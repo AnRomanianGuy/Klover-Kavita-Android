@@ -140,9 +140,7 @@ internal fun VolumeSheet(
     var rows by remember(tile.key) { mutableStateOf<List<VolumeRow>?>(null) }
     var inner by remember(tile.key) { mutableStateOf<List<InnerChapter>>(emptyList()) }
     var estimated by remember(tile.key) { mutableStateOf(false) }
-    // how far into the single file reading is; marking chapters moves it before the page reloads
     var pagesRead by remember(tile.key) { mutableIntStateOf(single?.pagesRead ?: 0) }
-    // whole files marked from here, until the page's progress catches up
     val fileRead = remember(tile.key) { mutableStateMapOf<Int, Float>() }
     var menuFor by remember(tile.key) { mutableStateOf<String?>(null) }
 
@@ -180,7 +178,6 @@ internal fun VolumeSheet(
         return row.inner?.let { partBadge(entry, it.start, it.endExclusive) } ?: summarizeDownloads(listOf(entry))
     }
 
-    // the server was unreachable or said no: put back what the sheet showed in advance
     var problem by remember(tile.key) { mutableStateOf(false) }
     LaunchedEffect(problem) {
         if (problem) {
@@ -422,7 +419,6 @@ private fun SheetHeader(
             }
         }
 
-        // "Read again" once the whole volume is read, "Continue" part way
         val finished = !rows.isNullOrEmpty() && rows.all { readOf(it) >= READ }
         FilledTonalButton(onClick = onStart) {
             Text(
@@ -593,7 +589,6 @@ private fun DownloadMark(badge: DownloadBadge) {
                         modifier = Modifier.size(22.dp),
                     )
                     is DownloadBadge.Active -> when {
-                        // gave up (server unreachable, say); swiping again retries
                         shown.failed -> Icon(
                             Icons.Outlined.ErrorOutline,
                             contentDescription = stringResource(R.string.swipe_retry_download),

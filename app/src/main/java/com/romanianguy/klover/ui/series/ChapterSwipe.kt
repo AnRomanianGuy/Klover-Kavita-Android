@@ -80,8 +80,6 @@ private class SwipeDone(val action: SwipeAction, val label: String, val doneLabe
 
 private const val THRESHOLD = 0.28f
 
-// right marks read (unread once read), left downloads (removes once downloaded); the card springs back and the art
-// grows with the pull
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SwipeableChapter(
@@ -220,7 +218,6 @@ private fun SwipeBackground(
         else -> listOf(scheme.primary, scheme.tertiary, scheme.secondary)
     }
     val reveal = (pull / THRESHOLD).coerceIn(0f, 1f)
-    // stays "counted" while the card returns
     val counts = locked || pull >= THRESHOLD
 
     val haptics = LocalHapticFeedback.current
@@ -229,7 +226,6 @@ private fun SwipeBackground(
     LaunchedEffect(counts, action) {
         if (counts && settings.haptics) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
     }
-    // the picture jumps when it counts, as the motion setting says
     val popSpec: FiniteAnimationSpec<Float> = when (style) {
         MotionStyle.Bouncy -> spring(dampingRatio = 0.32f, stiffness = Spring.StiffnessMediumLow)
         MotionStyle.Calm -> spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow)
@@ -245,7 +241,6 @@ private fun SwipeBackground(
             burst.snapTo(0f)
         }
     }
-    // a little tilt, only while counted and the motion is Bouncy
     val tilt = if (counts && style == MotionStyle.Bouncy) {
         rememberInfiniteTransition(label = "swipe-tilt").animateFloat(
             initialValue = -7f,

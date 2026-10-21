@@ -46,12 +46,8 @@ class DownloadService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_PAUSE_ALL) manager.pauseAll()
 
-        // Must be called promptly after startForegroundService(), before anything else can go wrong. The system caps
-        // how
-        // long data sync services may run in the foreground each day; once that is used up it refuses a new one by
-        // throwing,
-        // and an uncaught throw here would take the whole app down. The downloads then simply carry on without the
-        // service's protection (and queue again if the process is stopped).
+        // must follow startForegroundService() at once. The daily data-sync limit makes the system refuse by throwing;
+        // downloads then go on without the service's protection
         try {
             ServiceCompat.startForeground(
                 this,
@@ -68,7 +64,6 @@ class DownloadService : Service() {
             watcher = scope.launch {
                 manager.running.collectLatest { running ->
                     if (running.isEmpty()) {
-                        // A short grace period: the next queued chapter starts a moment after the last one ends.
                         delay(STOP_DELAY_MS)
                         stopSelf()
                     } else {
@@ -80,8 +75,7 @@ class DownloadService : Service() {
         return START_NOT_STICKY
     }
 
-    // the daily data-sync limit was hit: must stop now (running on is a crash), downloads go on only while the
-    // process lives
+    // the daily data-sync limit was hit: stop now, downloads go on only while the process lives
     override fun onTimeout(startId: Int, fgsType: Int) {
         stopSelf(startId)
     }
