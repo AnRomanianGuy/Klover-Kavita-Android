@@ -29,6 +29,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
@@ -605,24 +606,50 @@ private fun DrawScope.paint(
 
 private fun Char.stretches() = this == ' ' || this == ' '
 
-// A justified line has its spaces widened, but getHorizontalPosition measures the line as if it were not: without this
-// a marker slips left by the extra width of every space before it
-private fun TextLayoutResult.xAt(line: Int, offset: Int, chars: String): Float {
-    val x = getHorizontalPosition(offset, true)
-    if (layoutInput.style.textAlign != TextAlign.Justify || line >= lineCount - 1) return x
+// A justified line has its spaces widened, but the layout's position lookups measure the line as if it were not: without
+// this a read-aloud marker slips left, and a touch lands on a character further along, by the extra width of every space before it
+private class Stretch(val start: Int, val end: Int, val each: Float, val chars: String) {
+    fun before(offset: Int): Float {
+        var spaces = 0
+        for (i in start until minOf(offset, end)) if (chars[i].stretches()) spaces++
+        return each * spaces
+    }
+}
+
+private fun TextLayoutResult.stretchOf(line: Int, chars: String): Stretch? {
+    if (layoutInput.style.textAlign != TextAlign.Justify || line >= lineCount - 1) return null
     val start = getLineStart(line)
     var end = getLineEnd(line, visibleEnd = false)
     while (end > start && chars[end - 1] == ' ') end--
+    if (end <= start) return null
     var spaces = 0
-    var before = 0
-    for (i in start until end) {
-        if (!chars[i].stretches()) continue
-        spaces++
-        if (i < offset) before++
+    for (i in start until end) if (chars[i].stretches()) spaces++
+    if (spaces == 0) return null
+    val each = (getLineRight(line) - getBoundingBox(end - 1).right) / spaces
+    return if (each > 0f) Stretch(start, end, each, chars) else null
+}
+
+private fun TextLayoutResult.xAt(line: Int, offset: Int, chars: String): Float =
+    getHorizontalPosition(offset, true) + (stretchOf(line, chars)?.before(offset) ?: 0f)
+
+// the character under a touch, as drawn
+private fun TextLayoutResult.offsetAt(at: Offset, chars: String): Int {
+    val stretch = stretchOf(getLineForVerticalPosition(at.y), chars) ?: return getOffsetForPosition(at)
+    var found = stretch.start
+    for (i in stretch.start until stretch.end) {
+        if (getHorizontalPosition(i, true) + stretch.before(i) > at.x) break
+        found = i
     }
-    if (spaces == 0 || end <= start) return x
-    val extra = (getLineRight(line) - getBoundingBox(end - 1).right) / spaces
-    return x + extra.coerceAtLeast(0f) * before
+    return found
+}
+
+// the box of a character as drawn
+private fun TextLayoutResult.boxOf(offset: Int, chars: String): Rect {
+    val box = getBoundingBox(offset)
+    val stretch = stretchOf(getLineForOffset(offset), chars) ?: return box
+    val shift = stretch.before(offset)
+    val wider = if (offset < stretch.end && chars[offset].stretches()) stretch.each else 0f
+    return Rect(box.left + shift, box.top, box.right + shift + wider, box.bottom)
 }
 
 private class Hit(val speech: Int, val link: BookLink?)
@@ -633,10 +660,11 @@ private fun hit(pieces: List<Piece>?, at: Offset, slop: Float): Hit? {
         if (p !is TextPiece) continue
         if (at.x < p.x - slop || at.x > p.x + p.w + slop || at.y < p.y || at.y > p.y + p.h) continue
         val local = Offset(at.x - p.x, at.y - p.y + p.top)
-        val char = p.layout.getOffsetForPosition(local).coerceIn(p.charFrom, max(p.charFrom, p.charTo - 1))
+        val chars = p.block.text
+        val char = p.layout.offsetAt(local, chars).coerceIn(p.charFrom, max(p.charFrom, p.charTo - 1))
         // only counts when the touch is on its text, not the empty end of the line
         val link = p.block.spans.firstOrNull { it.fmt.link != null && char >= it.start && char < it.end }?.fmt?.link
-            ?.takeIf { p.layout.getBoundingBox(char).inflate(slop).contains(local) }
+            ?.takeIf { p.layout.boxOf(char, chars).inflate(slop).contains(local) }
         return Hit(p.block.speechStart + char, link)
     }
     return null
