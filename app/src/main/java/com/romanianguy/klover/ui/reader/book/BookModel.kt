@@ -15,6 +15,7 @@ data class BookStyle(
     val text: Color,
     val link: Color,
     val selection: Color,
+    val word: Color,
     val fontFamily: FontFamily = FontFamily.Serif,
     val lineHeight: Float = 1.6f,
     val justify: Boolean = true,

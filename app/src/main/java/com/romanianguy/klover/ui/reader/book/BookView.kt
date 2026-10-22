@@ -535,7 +535,7 @@ private fun BookScreen(
                         val origin = Offset(p.x, p.y - p.top)
                         if (mark.active) {
                             paint(p, mark.sentenceFrom, mark.sentenceTo, style.selection, origin)
-                            paint(p, mark.wordFrom, mark.wordTo, style.link.copy(alpha = 0.4f), origin)
+                            paint(p, mark.wordFrom, mark.wordTo, style.word, origin)
                         }
                         drawText(p.layout, topLeft = origin)
                     }

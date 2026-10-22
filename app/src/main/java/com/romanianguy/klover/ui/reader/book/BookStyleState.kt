@@ -48,6 +48,7 @@ internal fun rememberBookStyle(prefs: AppSettings, layout: ReaderLayout): BookSt
             text = palette.text,
             link = palette.link,
             selection = palette.selection,
+            word = palette.word,
             fontFamily = prefs.bookFont.composeFamily(),
             lineHeight = prefs.bookLineSpacing,
             justify = prefs.bookJustify,

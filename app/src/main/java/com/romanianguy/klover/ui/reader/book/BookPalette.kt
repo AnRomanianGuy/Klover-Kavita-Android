@@ -19,6 +19,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
@@ -27,18 +30,40 @@ import com.romanianguy.klover.R
 import com.romanianguy.klover.data.prefs.BookFont
 import com.romanianguy.klover.data.prefs.BookTheme
 
-data class BookPalette(val background: Color, val text: Color, val link: Color, val selection: Color)
+// selection is the sentence being read aloud, word the word in it; both sit under the text
+data class BookPalette(val background: Color, val text: Color, val link: Color, val selection: Color, val word: Color)
+
+private fun BookPalette(background: Color, text: Color, link: Color, selection: Color) =
+    BookPalette(background, text, link, selection, link.copy(alpha = 0.4f).compositeOver(selection))
 
 @Composable
 fun BookTheme.palette(): BookPalette = when (this) {
-    BookTheme.App -> MaterialTheme.colorScheme.let {
-        BookPalette(it.surface, it.onSurface, it.primary, it.primaryContainer)
-    }
+    BookTheme.App -> MaterialTheme.colorScheme.let { appPalette(it.surface, it.onSurface, it.primary) }
 
     BookTheme.Paper -> BookPalette(Color(0xFFFAF7F0), Color(0xFF1C1B18), Color(0xFF1A5FB4), Color(0xFFCFE0F7))
     BookTheme.Sepia -> BookPalette(Color(0xFFF1E4C8), Color(0xFF4A3520), Color(0xFF8A4B14), Color(0xFFE2C48F))
     BookTheme.Dark -> BookPalette(Color(0xFF1B1B1F), Color(0xFFD9D9DE), Color(0xFF8AB4F8), Color(0xFF3B4A66))
     BookTheme.Black -> BookPalette(Color.Black, Color(0xFFC6C6CA), Color(0xFF8AB4F8), Color(0xFF2B3A55))
+}
+
+private const val MIN_WORD_CONTRAST = 4f
+
+// The scheme's own containers can be as light as the text on a vivid wallpaper palette, so the marks are tints of the
+// accent over the page instead, and the word's tint backs off until the text on it stays readable
+internal fun appPalette(background: Color, text: Color, accent: Color): BookPalette {
+    fun contrast(a: Color, b: Color): Float {
+        val la = a.luminance() + 0.05f
+        val lb = b.luminance() + 0.05f
+        return if (la > lb) la / lb else lb / la
+    }
+    val sentence = lerp(background, accent, 0.14f)
+    var mix = 0.5f
+    var word = lerp(background, accent, mix)
+    while (mix > 0.3f && contrast(text, word) < MIN_WORD_CONTRAST) {
+        mix -= 0.04f
+        word = lerp(background, accent, mix)
+    }
+    return BookPalette(background, text, accent, sentence, word)
 }
 
 fun BookFont.composeFamily(): FontFamily = when (this) {
