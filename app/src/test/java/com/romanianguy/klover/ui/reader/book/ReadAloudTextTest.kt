@@ -82,6 +82,34 @@ class ReadAloudTextTest {
         assertEquals("Fourth line", text.substring(sentenceAt(text, text.length - 1).first))
     }
 
+    private fun sentence(text: String, at: String): String {
+        val range = sentenceAt(text, text.indexOf(at))
+        return text.substring(range.first, range.last + 1)
+    }
+
+    @Test
+    fun aClosingQuoteStaysWithItsSentence() {
+        val dialogue = "“I am not coming.” She turned away. He said, \"Fine!\" Then he left."
+        assertEquals("“I am not coming.”", sentence(dialogue, "not"))
+        assertEquals("She turned away.", sentence(dialogue, "turned"))
+        assertEquals("He said, \"Fine!\"", sentence(dialogue, "Fine"))
+        assertEquals("Then he left.", sentence(dialogue, "left"))
+        assertEquals(
+            listOf("“I am not coming.”", "She turned away.", "He said, \"Fine!\"", "Then he left."),
+            chunkForSpeech(dialogue, max = 22).map { it.text },
+        )
+    }
+
+    @Test
+    fun anAbbreviationDoesNotEndASentence() {
+        val text = "Mr. Smith met Dr. J. Jones at noon. They talked, e.g. about rain. Fine."
+        assertEquals("Mr. Smith met Dr. J. Jones at noon.", sentence(text, "Smith"))
+        assertEquals("They talked, e.g. about rain.", sentence(text, "rain"))
+        // a capital I or A before a dot is a word ending a sentence, not an initial
+        val word = "So did I. Then we ate."
+        assertEquals("So did I.", sentence(word, "did"))
+    }
+
     @Test
     fun nextSentenceSkipsTheSpacesAfterIt() {
         assertEquals(text.indexOf("Second"), nextSentenceStart(text, 3))

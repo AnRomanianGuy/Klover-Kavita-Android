@@ -55,12 +55,7 @@ fun chunkForSpeech(text: String, max: Int = 360): List<SpeechChunk> {
     var start = 0
     var i = 0
     while (i < text.length) {
-        val c = text[i]
-        val end = when {
-            c == '\n' -> i + 1
-            c in ".!?…" && (i + 1 >= text.length || text[i + 1].isWhitespace()) -> i + 1
-            else -> -1
-        }
+        val end = sentenceStop(text, i)
         if (end > 0) {
             if (end > start) segments += start until end
             start = end
@@ -100,8 +95,30 @@ fun chunkForSpeech(text: String, max: Int = 360): List<SpeechChunk> {
     return chunks
 }
 
-private fun isSentenceEnd(text: String, i: Int): Boolean =
-    text[i] == '\n' || (text[i] in ".!?…" && (i + 1 >= text.length || text[i + 1].isWhitespace()))
+private const val TERMINALS = ".!?…"
+private const val CLOSERS = "\"'”’»)]"
+private val ABBREVIATIONS = setOf(
+    "mr", "mrs", "ms", "dr", "prof", "sr", "jr", "st", "mt", "vs", "cf", "e.g", "i.e", "lt", "col", "gen", "capt", "sgt", "rev",
+)
+
+// where a sentence ending at text[i] stops (exclusive, closing quotes included), or -1 when none ends there
+private fun sentenceStop(text: String, i: Int): Int {
+    if (text[i] == '\n') return i + 1
+    if (text[i] !in TERMINALS) return -1
+    var end = i + 1
+    while (end < text.length && text[end] in CLOSERS) end++
+    if (end < text.length && !text[end].isWhitespace()) return -1
+    return if (text[i] == '.' && endsAbbreviation(text, i)) -1 else end
+}
+
+// "Mr. Smith", "e.g. this", "J. Smith": the dot does not end the sentence
+private fun endsAbbreviation(text: String, dot: Int): Boolean {
+    if (text.getOrNull(dot + 1) != ' ') return false
+    var from = dot
+    while (from > 0 && (text[from - 1].isLetter() || text[from - 1] == '.')) from--
+    val word = text.substring(from, dot)
+    return word.lowercase() in ABBREVIATIONS || (word.length == 1 && word[0].isUpperCase() && word[0] != 'I' && word[0] != 'A')
+}
 
 fun wordStartAt(text: String, offset: Int): Int {
     var i = offset.coerceIn(0, text.length)
@@ -109,16 +126,26 @@ fun wordStartAt(text: String, offset: Int): Int {
     return i
 }
 
+// whether a sentence ends exactly at s, so a new one starts there
+private fun sentenceBreaksAt(text: String, s: Int): Boolean {
+    var j = s - 1
+    while (j > 0 && text[j] in CLOSERS) j--
+    return j >= 0 && sentenceStop(text, j) == s
+}
+
 fun sentenceAt(text: String, offset: Int): IntRange {
     if (text.isEmpty()) return 0 until 0
     val at = offset.coerceIn(0, text.length - 1)
     var start = at
-    while (start > 0 && !isSentenceEnd(text, start - 1)) start--
+    while (start > 0 && !sentenceBreaksAt(text, start)) start--
     while (start < text.length - 1 && text[start].isWhitespace() && text[start] != '\n') start++
     var end = at
-    while (end < text.length && !isSentenceEnd(text, end)) end++
-    end = (end + 1).coerceAtMost(text.length)
-    return start until end
+    while (end < text.length) {
+        val stop = sentenceStop(text, end)
+        if (stop > 0) return start until stop.coerceAtLeast(start)
+        end++
+    }
+    return start until text.length
 }
 
 fun nextSentenceStart(text: String, offset: Int): Int {
