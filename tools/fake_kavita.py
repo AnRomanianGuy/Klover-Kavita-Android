@@ -193,7 +193,10 @@ def style_test_html(cid, page, host):
         '<p class="cap1">capitalised by css text-transform</p><p class="big">Bigger by a percentage.</p>'
         '<div class="box"><p>A boxed paragraph.</p></div><hr class="dash"><p>After the rule. Footnote<sup>1</sup> and H<sub>2</sub>O.</p>'
         '<p><a href="https://example.com/">An external link</a> and <a href="#local">an internal one</a>.</p>'
-        '<p><abbr title="Extensible">XML</abbr> &amp; <q>a short quotation</q> with a <mark>mark</mark> and <del>deleted</del> text.</p></div>'
+        '<p><abbr title="Extensible">XML</abbr> &amp; <q>a short quotation</q> with a <mark>mark</mark> and <del>deleted</del> text.</p>'
+        '<p>Dr. Smith paid $1,250.50 on 3/14/2025 at 10:30 a.m. and wrote to https://example.com/a?b=1 about it, e.g. page 5. '
+        '&#8220;Well,&#8221; she said, &#8220;it&#8217;s 5&#8217;10&#8243; and 3.5 kg&#8230; I&#8217;m not sure; King Henry VIII met Louis XIV in 1520 &#8212; '
+        'or so they say.&#8221; Then the 2nd of May came, with 100% of the &#163;40 gone and No. 7 still missing.</p></div>'
     )
 
 

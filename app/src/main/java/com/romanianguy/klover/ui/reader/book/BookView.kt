@@ -42,12 +42,14 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.style.ResolvedTextDirection
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
@@ -582,11 +584,12 @@ private fun DrawScope.paint(
     // line by line; each line runs to its end including a hyphen the layout added, which the range path leaves out
     val firstLine = text.getLineForOffset(a)
     val lastLine = text.getLineForOffset(b - 1)
+    val chars = p.block.text
     translate(origin.x, origin.y) {
         for (line in firstLine..lastLine) {
-            val left = if (line == firstLine) text.getHorizontalPosition(a, true) else text.getLineLeft(line)
+            val left = if (line == firstLine) text.xAt(line, a, chars) else text.getLineLeft(line)
             val right = if (line == lastLine && b < text.getLineEnd(line, visibleEnd = false)) {
-                text.getHorizontalPosition(b, true)
+                text.xAt(line, b, chars)
             } else {
                 text.getLineRight(line)
             }
@@ -598,6 +601,28 @@ private fun DrawScope.paint(
             )
         }
     }
+}
+
+private fun Char.stretches() = this == ' ' || this == ' '
+
+// A justified line has its spaces widened, but getHorizontalPosition measures the line as if it were not: without this
+// a marker slips left by the extra width of every space before it
+private fun TextLayoutResult.xAt(line: Int, offset: Int, chars: String): Float {
+    val x = getHorizontalPosition(offset, true)
+    if (layoutInput.style.textAlign != TextAlign.Justify || line >= lineCount - 1) return x
+    val start = getLineStart(line)
+    var end = getLineEnd(line, visibleEnd = false)
+    while (end > start && chars[end - 1] == ' ') end--
+    var spaces = 0
+    var before = 0
+    for (i in start until end) {
+        if (!chars[i].stretches()) continue
+        spaces++
+        if (i < offset) before++
+    }
+    if (spaces == 0 || end <= start) return x
+    val extra = (getLineRight(line) - getBoundingBox(end - 1).right) / spaces
+    return x + extra.coerceAtLeast(0f) * before
 }
 
 private class Hit(val speech: Int, val link: BookLink?)
