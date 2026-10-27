@@ -3,6 +3,7 @@ package com.romanianguy.klover.ui.settings
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -36,7 +37,6 @@ import com.romanianguy.klover.ui.common.ConnectedChoiceGroup
 import com.romanianguy.klover.ui.common.reveal
 import com.romanianguy.klover.ui.profiles.ProfileSettingsSection
 import java.time.LocalDate
-import kotlinx.coroutines.launch
 
 @Composable
 internal fun AccountTab(state: SettingsUiState, vm: SettingsViewModel) {
@@ -51,6 +51,72 @@ internal fun AccountTab(state: SettingsUiState, vm: SettingsViewModel) {
         if (uri != null) vm.importFrom(uri)
     }
 
+    AccountGroup(state, vm, onSignOut = { confirmSignOut = true })
+    SettingsGroup(R.string.settings_data_group, Modifier.reveal(1)) {
+        SwitchSetting(
+            title = R.string.settings_data_saver,
+            hint = R.string.settings_data_saver_hint,
+            checked = state.settings.dataSaver,
+            onChange = { vm.set(PrefKeys.DATA_SAVER, it) },
+        )
+    }
+    DownloadsGroup(state, vm)
+    StorageGroup(vm)
+    BackupGroup(
+        onExport = { exportLauncher.launch("klover-backup-${LocalDate.now()}.json") },
+        onImport = { confirmImport = true },
+    )
+    AboutGroup(onReset = { confirmReset = true })
+
+    if (confirmSignOut) {
+        ConfirmDialog(
+            title = R.string.settings_sign_out_title,
+            body = R.string.settings_sign_out_body,
+            confirm = R.string.settings_sign_out,
+            onDismiss = { confirmSignOut = false },
+            onConfirm = vm::signOut,
+        )
+    }
+    if (confirmImport) {
+        ConfirmDialog(
+            title = R.string.settings_backup_import_title,
+            body = R.string.settings_backup_import_body,
+            confirm = R.string.settings_backup_import_choose,
+            onDismiss = { confirmImport = false },
+            onConfirm = { importLauncher.launch(arrayOf("*/*")) },
+        )
+    }
+    backupResult?.let { message ->
+        AlertDialog(
+            onDismissRequest = vm::dismissBackupResult,
+            text = { Text(stringResource(message)) },
+            confirmButton = { TextButton(onClick = vm::dismissBackupResult) { Text(stringResource(R.string.backup_done)) } },
+        )
+    }
+    if (confirmReset) {
+        ConfirmDialog(
+            title = R.string.settings_reset_title,
+            body = R.string.settings_reset_body,
+            confirm = R.string.settings_reset_confirm,
+            onDismiss = { confirmReset = false },
+            onConfirm = vm::resetAll,
+        )
+    }
+}
+
+@Composable
+private fun ConfirmDialog(title: Int, body: Int, confirm: Int, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(title)) },
+        text = { Text(stringResource(body)) },
+        confirmButton = { TextButton(onClick = { onDismiss(); onConfirm() }) { Text(stringResource(confirm)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+@Composable
+private fun AccountGroup(state: SettingsUiState, vm: SettingsViewModel, onSignOut: () -> Unit) {
     SettingsGroup(R.string.settings_account, Modifier.reveal(0)) {
         ProfileSettingsSection()
         state.session?.let { session ->
@@ -70,7 +136,7 @@ internal fun AccountTab(state: SettingsUiState, vm: SettingsViewModel) {
             }
         }
         ListItem(
-            modifier = Modifier.clickable { confirmSignOut = true },
+            modifier = Modifier.clickable(onClick = onSignOut),
             leadingContent = { Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
             content = { Text(stringResource(R.string.settings_sign_out), color = MaterialTheme.colorScheme.error) },
             colors = rowColors(),
@@ -106,16 +172,10 @@ internal fun AccountTab(state: SettingsUiState, vm: SettingsViewModel) {
             onChange = { vm.set(PrefKeys.INCOGNITO, it) },
         )
     }
+}
 
-    SettingsGroup(R.string.settings_data_group, Modifier.reveal(1)) {
-        SwitchSetting(
-            title = R.string.settings_data_saver,
-            hint = R.string.settings_data_saver_hint,
-            checked = state.settings.dataSaver,
-            onChange = { vm.set(PrefKeys.DATA_SAVER, it) },
-        )
-    }
-
+@Composable
+private fun DownloadsGroup(state: SettingsUiState, vm: SettingsViewModel) {
     SettingsGroup(R.string.settings_downloads, Modifier.reveal(2)) {
         SwitchSetting(
             title = R.string.settings_download_wifi,
@@ -145,7 +205,7 @@ internal fun AccountTab(state: SettingsUiState, vm: SettingsViewModel) {
             checked = state.settings.smartDownloads,
             onChange = { vm.set(PrefKeys.SMART_DOWNLOADS, it) },
         )
-        androidx.compose.animation.AnimatedVisibility(visible = state.settings.smartDownloads) {
+        AnimatedVisibility(visible = state.settings.smartDownloads) {
             Column {
                 ChoiceSetting(R.string.settings_smart_ahead) {
                     ConnectedChoiceGroup(
@@ -165,7 +225,10 @@ internal fun AccountTab(state: SettingsUiState, vm: SettingsViewModel) {
             }
         }
     }
+}
 
+@Composable
+private fun StorageGroup(vm: SettingsViewModel) {
     SettingsGroup(R.string.settings_storage, Modifier.reveal(2)) {
         val cacheBytes by vm.cacheBytes.collectAsStateWithLifecycle()
         val context = LocalContext.current
@@ -178,24 +241,30 @@ internal fun AccountTab(state: SettingsUiState, vm: SettingsViewModel) {
             colors = rowColors(),
         )
     }
+}
 
+@Composable
+private fun BackupGroup(onExport: () -> Unit, onImport: () -> Unit) {
     SettingsGroup(R.string.settings_backup, Modifier.reveal(3)) {
         ListItem(
-            modifier = Modifier.clickable { exportLauncher.launch("klover-backup-${LocalDate.now()}.json") },
+            modifier = Modifier.clickable(onClick = onExport),
             leadingContent = { Icon(Icons.Filled.Upload, contentDescription = null) },
             content = { Text(stringResource(R.string.settings_backup_export)) },
             supportingContent = { Text(stringResource(R.string.settings_backup_export_hint)) },
             colors = rowColors(),
         )
         ListItem(
-            modifier = Modifier.clickable { confirmImport = true },
+            modifier = Modifier.clickable(onClick = onImport),
             leadingContent = { Icon(Icons.Filled.Download, contentDescription = null) },
             content = { Text(stringResource(R.string.settings_backup_import)) },
             supportingContent = { Text(stringResource(R.string.settings_backup_import_hint)) },
             colors = rowColors(),
         )
     }
+}
 
+@Composable
+private fun AboutGroup(onReset: () -> Unit) {
     SettingsGroup(R.string.settings_about, Modifier.reveal(4)) {
         ListItem(
             content = { Text(stringResource(R.string.app_name)) },
@@ -203,51 +272,8 @@ internal fun AccountTab(state: SettingsUiState, vm: SettingsViewModel) {
             colors = rowColors(),
         )
         OutlinedButton(
-            onClick = { confirmReset = true },
+            onClick = onReset,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         ) { Text(stringResource(R.string.settings_reset)) }
-    }
-
-    if (confirmSignOut) {
-        AlertDialog(
-            onDismissRequest = { confirmSignOut = false },
-            title = { Text(stringResource(R.string.settings_sign_out_title)) },
-            text = { Text(stringResource(R.string.settings_sign_out_body)) },
-            confirmButton = {
-                TextButton(onClick = { confirmSignOut = false; vm.signOut() }) { Text(stringResource(R.string.settings_sign_out)) }
-            },
-            dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text(stringResource(R.string.action_cancel)) } },
-        )
-    }
-    if (confirmImport) {
-        AlertDialog(
-            onDismissRequest = { confirmImport = false },
-            title = { Text(stringResource(R.string.settings_backup_import_title)) },
-            text = { Text(stringResource(R.string.settings_backup_import_body)) },
-            confirmButton = {
-                TextButton(onClick = { confirmImport = false; importLauncher.launch(arrayOf("*/*")) }) {
-                    Text(stringResource(R.string.settings_backup_import_choose))
-                }
-            },
-            dismissButton = { TextButton(onClick = { confirmImport = false }) { Text(stringResource(R.string.action_cancel)) } },
-        )
-    }
-    backupResult?.let { message ->
-        AlertDialog(
-            onDismissRequest = vm::dismissBackupResult,
-            text = { Text(stringResource(message)) },
-            confirmButton = { TextButton(onClick = vm::dismissBackupResult) { Text(stringResource(R.string.backup_done)) } },
-        )
-    }
-    if (confirmReset) {
-        AlertDialog(
-            onDismissRequest = { confirmReset = false },
-            title = { Text(stringResource(R.string.settings_reset_title)) },
-            text = { Text(stringResource(R.string.settings_reset_body)) },
-            confirmButton = {
-                TextButton(onClick = { confirmReset = false; vm.resetAll() }) { Text(stringResource(R.string.settings_reset_confirm)) }
-            },
-            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(stringResource(R.string.action_cancel)) } },
-        )
     }
 }
