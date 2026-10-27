@@ -275,7 +275,7 @@ internal fun layoutBook(
                 val tall = askedHeight ?: askedWidth?.div(aspect) ?: (1.15f * emPx)
                 val broad = askedWidth ?: (tall * aspect)
                 val height = tall.coerceIn(0.3f * emPx, 3f * emPx)
-                val wide = broad.coerceIn(0.3f * emPx, width * 0.9f)
+                val wide = broad.coerceAtMost(width * 0.9f).coerceAtLeast(0.3f * emPx)
                 ranges += AnnotatedString.Range(
                     Placeholder(with(density) { wide.toSp() }, with(density) { height.toSp() }, PlaceholderVerticalAlign.TextCenter),
                     i,

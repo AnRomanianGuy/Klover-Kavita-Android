@@ -76,21 +76,27 @@ private fun cssString(v: String, start: Int, out: StringBuilder): Int {
 
 private fun Char.isHexDigit() = this in '0'..'9' || this in 'a'..'f' || this in 'A'..'F'
 
+// NaN and infinity parse as floats but are no size
+internal fun String.finiteFloat(): Float? = toFloatOrNull()?.takeIf { it.isFinite() }
+
+// no real book asks for more than this, and a larger value only pushes text off the page
+private const val MAX_EM = 100f
+
 internal fun lengthEm(value: String): Float? {
     val v = value.trim().lowercase()
     if (v == "0") return 0f
     return when {
-        v.endsWith("rem") -> v.dropLast(3).toFloatOrNull()
-        v.endsWith("em") -> v.dropLast(2).toFloatOrNull()
-        v.endsWith("ex") || v.endsWith("ch") -> v.dropLast(2).toFloatOrNull()?.div(2f)
-        v.endsWith("px") -> v.dropLast(2).toFloatOrNull()?.div(16f)
-        v.endsWith("pt") -> v.dropLast(2).toFloatOrNull()?.div(12f)
-        v.endsWith("pc") -> v.dropLast(2).toFloatOrNull()
-        v.endsWith("mm") -> v.dropLast(2).toFloatOrNull()?.times(0.2362f)
-        v.endsWith("cm") -> v.dropLast(2).toFloatOrNull()?.times(2.362f)
-        v.endsWith("in") -> v.dropLast(2).toFloatOrNull()?.times(6f)
+        v.endsWith("rem") -> v.dropLast(3).finiteFloat()
+        v.endsWith("em") -> v.dropLast(2).finiteFloat()
+        v.endsWith("ex") || v.endsWith("ch") -> v.dropLast(2).finiteFloat()?.div(2f)
+        v.endsWith("px") -> v.dropLast(2).finiteFloat()?.div(16f)
+        v.endsWith("pt") -> v.dropLast(2).finiteFloat()?.div(12f)
+        v.endsWith("pc") -> v.dropLast(2).finiteFloat()
+        v.endsWith("mm") -> v.dropLast(2).finiteFloat()?.times(0.2362f)
+        v.endsWith("cm") -> v.dropLast(2).finiteFloat()?.times(2.362f)
+        v.endsWith("in") -> v.dropLast(2).finiteFloat()?.times(6f)
         else -> null
-    }
+    }?.coerceIn(-MAX_EM, MAX_EM)
 }
 
 private val NAMED_COLORS = mapOf(

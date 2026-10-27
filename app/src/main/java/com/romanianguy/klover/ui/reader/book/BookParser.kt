@@ -44,6 +44,9 @@ private const val WHITE_COLLAPSE = 0
 private const val WHITE_PRE = 1
 private const val WHITE_LINES = 2
 
+// a margin wider than this only pushes the text off the page
+private const val MAX_SIDE_EM = 12f
+
 private data class Ctx(
     val fmt: Fmt = Fmt(),
     val kind: Kind = Kind.Para,
@@ -378,7 +381,7 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
             }
         }
         decl["color"]?.let(::cssColor)?.let { f = f.copy(color = it) }
-        decl["letter-spacing"]?.let { s -> f = f.copy(spacing = if (s == "normal") 0f else lengthEm(s) ?: f.spacing) }
+        decl["letter-spacing"]?.let { s -> f = f.copy(spacing = if (s == "normal") 0f else lengthEm(s)?.coerceIn(-0.2f, 1.5f) ?: f.spacing) }
         decl["text-transform"]?.let { t ->
             transform = when (t) {
                 "uppercase" -> Transform.Upper
@@ -395,7 +398,7 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
                 else -> WHITE_COLLAPSE
             }
         }
-        decl["text-indent"]?.let { v -> lengthEm(v)?.let { firstEm = it * scale } }
+        decl["text-indent"]?.let { v -> lengthEm(v)?.let { firstEm = (it * scale).coerceIn(-5f, 8f) } }
         decl["text-align"]?.let { a ->
             align = when (a) {
                 "center" -> Align.Center
@@ -405,6 +408,10 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
                 else -> align
             }
         }
+
+        // sizes compound with every level of nesting, so a stack of font-size rules cannot grow without end
+        scale = scale.coerceIn(0.4f, 4f)
+        if (f.sizeRel !in 0.3f..4f) f = f.copy(sizeRel = f.sizeRel.coerceIn(0.3f, 4f))
 
         var left = parent.leftEm
         var right = parent.rightEm
@@ -421,8 +428,8 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
             transform = transform,
             smallCaps = smallCaps,
             firstEm = firstEm,
-            leftEm = left.coerceAtLeast(0f),
-            rightEm = right.coerceAtLeast(0f),
+            leftEm = left.coerceIn(0f, MAX_SIDE_EM),
+            rightEm = right.coerceIn(0f, MAX_SIDE_EM),
         )
     }
 
@@ -502,11 +509,11 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
         value == "large" -> 1.15f
         value == "x-large" -> 1.35f
         value == "xx-large" -> 1.6f
-        value.endsWith("%") -> value.dropLast(1).toFloatOrNull()?.div(100f)
-        value.endsWith("rem") -> value.dropLast(3).toFloatOrNull()
-        value.endsWith("em") -> value.dropLast(2).toFloatOrNull()
-        value.endsWith("px") -> value.dropLast(2).toFloatOrNull()?.div(16f)
-        value.endsWith("pt") -> value.dropLast(2).toFloatOrNull()?.div(12f)
+        value.endsWith("%") -> value.dropLast(1).finiteFloat()?.div(100f)
+        value.endsWith("rem") -> value.dropLast(3).finiteFloat()
+        value.endsWith("em") -> value.dropLast(2).finiteFloat()
+        value.endsWith("px") -> value.dropLast(2).finiteFloat()?.div(16f)
+        value.endsWith("pt") -> value.dropLast(2).finiteFloat()?.div(12f)
         else -> null
     }?.coerceIn(0.5f, 3f)
 
