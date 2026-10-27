@@ -68,22 +68,12 @@ import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AboutTab(viewModel: AboutViewModel = koinViewModel()) {
     val ui by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val clipboard = LocalClipboard.current
-    val scope = rememberCoroutineScope()
     val resources = LocalResources.current
     val unknown = stringResource(R.string.about_server_unknown)
-    var copied by remember { mutableStateOf(false) }
-    LaunchedEffect(copied) {
-        if (copied) {
-            delay(2000)
-            copied = false
-        }
-    }
 
     val metrics = resources.displayMetrics
     val screen = "${(metrics.widthPixels / metrics.density).toInt()} x ${(metrics.heightPixels / metrics.density).toInt()} dp"
@@ -101,36 +91,7 @@ fun AboutTab(viewModel: AboutViewModel = koinViewModel()) {
             .padding(top = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(contentAlignment = Alignment.Center) {
-                Box(
-                    Modifier
-                        .size(112.dp)
-                        .clip(MaterialShapes.Cookie9Sided.toShape())
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                )
-                Icon(
-                    Icons.AutoMirrored.Filled.MenuBook,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(52.dp),
-                )
-            }
-            Spacer(Modifier.height(16.dp))
-            Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmallEmphasized)
-            Text(
-                stringResource(R.string.about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                stringResource(R.string.about_tagline),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-        }
+        AboutHeader()
 
         InfoCard(R.string.about_section_server) {
             ui.session?.let {
@@ -164,36 +125,7 @@ fun AboutTab(viewModel: AboutViewModel = koinViewModel()) {
             ).forEach { InfoRow(it, stringResource(R.string.about_licence), stacked = true) }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = {
-                runCatching {
-                    context.startActivity(
-                        Intent(Intent.ACTION_VIEW, "https://www.kavitareader.com".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
-                }
-            }) {
-                Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null)
-                Spacer(Modifier.size(8.dp))
-                Text(stringResource(R.string.about_open_kavita))
-            }
-            OutlinedButton(onClick = {
-                val text = buildString {
-                    appendLine("Klover ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
-                    appendLine("Android ${Build.VERSION.RELEASE} / API ${Build.VERSION.SDK_INT}")
-                    appendLine("${Build.MANUFACTURER} ${Build.MODEL}, $screen")
-                    appendLine("Kavita $serverVersion")
-                    ui.session?.let { appendLine("Server ${it.serverUrl}") } // never the token or the API key
-                }
-                scope.launch {
-                    clipboard.setClipEntry(ClipData.newPlainText("Klover", text).toClipEntry())
-                    copied = true
-                }
-            }) {
-                Icon(if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy, contentDescription = null)
-                Spacer(Modifier.size(8.dp))
-                Text(stringResource(if (copied) R.string.about_copied else R.string.about_copy_info))
-            }
-        }
+        AboutButtons(supportInfo(screen, serverVersion, ui.session?.serverUrl))
         Text(
             stringResource(R.string.about_footer),
             style = MaterialTheme.typography.bodySmall,
@@ -202,6 +134,87 @@ fun AboutTab(viewModel: AboutViewModel = koinViewModel()) {
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
         )
     }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AboutHeader() {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .size(112.dp)
+                    .clip(MaterialShapes.Cookie9Sided.toShape())
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+            )
+            Icon(
+                Icons.AutoMirrored.Filled.MenuBook,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(52.dp),
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmallEmphasized)
+        Text(
+            stringResource(R.string.about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Text(
+            stringResource(R.string.about_tagline),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+    }
+}
+
+@Composable
+private fun AboutButtons(info: String) {
+    val context = LocalContext.current
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    var copied by remember { mutableStateOf(false) }
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(2000)
+            copied = false
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(onClick = {
+            runCatching {
+                context.startActivity(
+                    Intent(Intent.ACTION_VIEW, "https://www.kavitareader.com".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+        }) {
+            Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null)
+            Spacer(Modifier.size(8.dp))
+            Text(stringResource(R.string.about_open_kavita))
+        }
+        OutlinedButton(onClick = {
+            scope.launch {
+                clipboard.setClipEntry(ClipData.newPlainText("Klover", info).toClipEntry())
+                copied = true
+            }
+        }) {
+            Icon(if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy, contentDescription = null)
+            Spacer(Modifier.size(8.dp))
+            Text(stringResource(if (copied) R.string.about_copied else R.string.about_copy_info))
+        }
+    }
+}
+
+// the server url is the only part of the session that goes in, never the token or the API key
+private fun supportInfo(screen: String, serverVersion: String, serverUrl: String?) = buildString {
+    appendLine("Klover ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+    appendLine("Android ${Build.VERSION.RELEASE} / API ${Build.VERSION.SDK_INT}")
+    appendLine("${Build.MANUFACTURER} ${Build.MODEL}, $screen")
+    appendLine("Kavita $serverVersion")
+    if (serverUrl != null) appendLine("Server $serverUrl")
 }
 
 @Composable

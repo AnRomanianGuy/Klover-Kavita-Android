@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="about_title">About</string>
-    <string name="about_tagline">Your Kavita library, beautifully read.</string>
+    <string name="about_tagline">A Kavita client for Android.</string>
     <string name="about_version">Version %1$s (%2$d)</string>
     <string name="about_section_server">Your server</string>
     <string name="about_server_address">Address</string>
