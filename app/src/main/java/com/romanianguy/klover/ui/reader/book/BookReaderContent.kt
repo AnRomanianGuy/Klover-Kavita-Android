@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.SystemClock
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
@@ -14,6 +15,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -236,31 +238,12 @@ internal fun BookReaderContent(
     val bookProgress = (position.section + (position.screen + 1f) / position.screens.coerceAtLeast(1)) / sections
     ReaderForecast(viewModel, textKind, bookLeft ?: controller.textLeft.toFloat(), bookProgress)
 
-    val speaking = remember { SpeakingRate() }
-    val aloudSmoother = remember { LeftSmoother() }
-    val aloudClock = remember { LongArray(1) }
-    LaunchedEffect(readAloud.position, wantsPlay, paused) {
-        if (wantsPlay && !paused) speaking.onPosition(readAloud.position, SystemClock.elapsedRealtime()) else speaking.pause()
-    }
-    LaunchedEffect(prefs.ttsSpeed) {
-        speaking.reset()
-        aloudSmoother.reset()
-    }
-    LaunchedEffect(wantsPlay, position.section) { aloudSmoother.reset() }
+    val aloudEstimate = rememberAloudEstimate(readAloud, position.section, prefs.ttsSpeed)
     val insights: @Composable () -> Unit = {
         val aloud = if (wantsPlay && position.textReady && position.text.isNotEmpty()) {
             val inSection = (position.text.length - readAloud.position).coerceAtLeast(0)
             val toBookEnd = if (prefs.ttsAutoNext) bookCharsLeft(inSection, position.section, sections, seen, words) else null
-            val chars = toBookEnd ?: inSection.toFloat()
-            // speech speed wavers, so only re-estimate every few seconds
-            val target = chars / speaking.charsPerSecond(prefs.ttsSpeed)
-            val now = SystemClock.elapsedRealtime()
-            val seconds = if (now - aloudClock[0] >= ALOUD_REFRESH_MS) {
-                aloudClock[0] = now
-                aloudSmoother.next(chars.coerceAtLeast(1f), target)
-            } else {
-                aloudSmoother.scaled(chars.coerceAtLeast(1f), target)
-            }
+            val seconds = aloudEstimate.secondsLeft(toBookEnd ?: inSection.toFloat(), prefs.ttsSpeed)
             ReadAloudLeft(seconds.toLong(), if (toBookEnd != null) LeftScope.Book else LeftScope.Section)
         } else {
             null
@@ -458,71 +441,50 @@ internal fun BookReaderContent(
             ) {
                 val inset = rememberBookInset(bookHinge)
                 Row(Modifier.fillMaxWidth()) {
-                Spacer(Modifier.width(inset))
-                ReadAloudDock(
-                    minimized = minimized && !overlayVisible,
-                    paused = paused,
-                    progress = { readAloud.progress },
-                    onExpand = { minimized = false },
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(bottom = dockBottom)
-                        // watches touches without consuming them
-                        .pointerInput(Unit) {
-                            awaitPointerEventScope {
-                                while (true) {
-                                    awaitPointerEvent(PointerEventPass.Initial)
-                                    playerTouches++
+                    Spacer(Modifier.width(inset))
+                    ReadAloudDock(
+                        minimized = minimized && !overlayVisible,
+                        paused = paused,
+                        progress = { readAloud.progress },
+                        onExpand = { minimized = false },
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(bottom = dockBottom)
+                            // watches touches without consuming them
+                            .pointerInput(Unit) {
+                                awaitPointerEventScope {
+                                    while (true) {
+                                        awaitPointerEvent(PointerEventPass.Initial)
+                                        playerTouches++
+                                    }
                                 }
-                            }
-                        },
-                ) {
-                    readAloudBar(Modifier)
-                }
+                            },
+                    ) {
+                        readAloudBar(Modifier)
+                    }
                 }
             }
-            AnimatedVisibility(
-                visible = atEnd && tabletop == null,
-                enter = fadeIn(motion.defaultEffectsSpec()) + expandVertically(
-                    motion.defaultSpatialSpec(),
-                    expandFrom = Alignment.Bottom,
-                ),
-                exit = fadeOut(motion.fastEffectsSpec()) + shrinkVertically(
-                    motion.defaultSpatialSpec(),
-                    shrinkTowards = Alignment.Bottom,
-                ),
-            ) {
+            RisingPanel(visible = atEnd && tabletop == null) {
                 val pillGap by animateDpAsState(
                     if (overlayVisible) 8.dp else 24.dp,
                     motion.defaultSpatialSpec(),
                     label = "pill-gap",
                 )
-                val endPill: @Composable () -> Unit = {
-                    EndOfChapter(
-                        nextChapterId = ready.nextChapterId,
-                        onOpenNext = onOpenChapter,
-                        modifier = Modifier
-                            .padding(bottom = pillGap)
-                            .padding(WindowInsets.navigationBars.asPaddingValues()),
-                    )
-                }
                 val pillInset = rememberBookInset(bookHinge)
                 Row(Modifier.fillMaxWidth()) {
                     Spacer(Modifier.width(pillInset))
-                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { endPill() }
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        EndOfChapter(
+                            nextChapterId = ready.nextChapterId,
+                            onOpenNext = onOpenChapter,
+                            modifier = Modifier
+                                .padding(bottom = pillGap)
+                                .padding(WindowInsets.navigationBars.asPaddingValues()),
+                        )
+                    }
                 }
             }
-            AnimatedVisibility(
-                visible = overlayVisible && tabletop == null,
-                enter = fadeIn(motion.defaultEffectsSpec()) + expandVertically(
-                    motion.defaultSpatialSpec(),
-                    expandFrom = Alignment.Bottom,
-                ),
-                exit = fadeOut(motion.fastEffectsSpec()) + shrinkVertically(
-                    motion.defaultSpatialSpec(),
-                    shrinkTowards = Alignment.Bottom,
-                ),
-            ) {
+            RisingPanel(visible = overlayVisible && tabletop == null) {
                 BottomControls(
                     label = positionLabel(position, sections),
                     currentIndex = position.section,
@@ -561,6 +523,55 @@ internal fun BookReaderContent(
             )
         }
     }
+}
+
+// how long the voice has left, steadied so the number does not jump with every change of speech speed
+private class AloudEstimate {
+    val speaking = SpeakingRate()
+    val smoother = LeftSmoother()
+    private var refreshedAt = 0L
+
+    fun secondsLeft(chars: Float, speed: Float): Float {
+        val target = chars / speaking.charsPerSecond(speed)
+        val now = SystemClock.elapsedRealtime()
+        // speech speed wavers, so only re-estimate every few seconds
+        return if (now - refreshedAt >= ALOUD_REFRESH_MS) {
+            refreshedAt = now
+            smoother.next(chars.coerceAtLeast(1f), target)
+        } else {
+            smoother.scaled(chars.coerceAtLeast(1f), target)
+        }
+    }
+}
+
+@Composable
+private fun rememberAloudEstimate(readAloud: ReadAloud, section: Int, speed: Float): AloudEstimate {
+    val estimate = remember { AloudEstimate() }
+    LaunchedEffect(readAloud.position, readAloud.active, readAloud.paused) {
+        if (readAloud.active && !readAloud.paused) {
+            estimate.speaking.onPosition(readAloud.position, SystemClock.elapsedRealtime())
+        } else {
+            estimate.speaking.pause()
+        }
+    }
+    LaunchedEffect(speed) {
+        estimate.speaking.reset()
+        estimate.smoother.reset()
+    }
+    LaunchedEffect(readAloud.active, section) { estimate.smoother.reset() }
+    return estimate
+}
+
+// grows up from the bottom edge while it fades in
+@Composable
+private fun ColumnScope.RisingPanel(visible: Boolean, content: @Composable AnimatedVisibilityScope.() -> Unit) {
+    val motion = MaterialTheme.motionScheme
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn(motion.defaultEffectsSpec()) + expandVertically(motion.defaultSpatialSpec(), expandFrom = Alignment.Bottom),
+        exit = fadeOut(motion.fastEffectsSpec()) + shrinkVertically(motion.defaultSpatialSpec(), shrinkTowards = Alignment.Bottom),
+        content = content,
+    )
 }
 
 @Composable
