@@ -101,26 +101,26 @@ internal class BookImages(
         sizes[src]?.let { return it }
         val url = resolve(src) ?: return null
         val found = withContext(Dispatchers.IO) {
-            val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            val file = localFile(url)?.file
-            val head: ByteArray = if (file != null) {
-                file.inputStream().use { it.readNBytes(HEAD_BYTES) }
-            } else {
-                val response = try {
-                    client.newCall(Request.Builder().url(url).build()).await()
-                } catch (e: IOException) {
-                    return@withContext null
+            // a connection that drops while the start of the file is read leaves the size unknown, nothing worse
+            try {
+                val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                val file = localFile(url)?.file
+                val head: ByteArray = if (file != null) {
+                    file.inputStream().use { it.readNBytes(HEAD_BYTES) }
+                } else {
+                    client.newCall(Request.Builder().url(url).build()).await().use { r ->
+                        if (!r.isSuccessful) return@withContext null
+                        r.body.byteStream().readNBytes(HEAD_BYTES)
+                    }
                 }
-                response.use { r ->
-                    if (!r.isSuccessful) return@withContext null
-                    r.body.byteStream().readNBytes(HEAD_BYTES)
+                BitmapFactory.decodeByteArray(head, 0, head.size, options)
+                if (options.outWidth > 0 && options.outHeight > 0) {
+                    IntSize(options.outWidth, options.outHeight)
+                } else {
+                    svgFileSize(head.decodeToString())
                 }
-            }
-            BitmapFactory.decodeByteArray(head, 0, head.size, options)
-            if (options.outWidth > 0 && options.outHeight > 0) {
-                IntSize(options.outWidth, options.outHeight)
-            } else {
-                svgFileSize(head.decodeToString())
+            } catch (e: IOException) {
+                null
             }
         }
         if (found != null) sizes[src] = found

@@ -32,11 +32,14 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.graphics.createBitmap
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -124,6 +127,10 @@ class PdfPageSource private constructor(
         pageSizes.getOrNull(page)?.takeIf { it.height > 0 }?.let { it.width.toFloat() / it.height }
 
     private val lock = Mutex()
+
+    @Volatile
+    private var closed = false
+    private val closing = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val cache = object : LruCache<Int, Bitmap>((Runtime.getRuntime().maxMemory() / 6).toInt()) {
         override fun sizeOf(key: Int, value: Bitmap): Int = value.byteCount
     }
@@ -193,23 +200,28 @@ class PdfPageSource private constructor(
 
     private suspend fun renderPart(page: Int, spec: TileSpec): Bitmap? = withContext(Dispatchers.Default) {
         lock.withLock {
-            if (page !in 0 until pageCount) return@withLock null
+            if (closed || page !in 0 until pageCount) return@withLock null
             val target = try {
                 createBitmap(spec.pixels.width, spec.pixels.height)
             } catch (e: OutOfMemoryError) {
                 return@withLock null
             }
             target.eraseColor(Color.WHITE)
-            renderer.openPage(page).use { pdfPage ->
-                val sx = spec.pixels.width / spec.points.width
-                val sy = spec.pixels.height / spec.points.height
-                val matrix = Matrix().apply {
-                    setScale(sx, sy)
-                    postTranslate(-spec.points.left * sx, -spec.points.top * sy)
+            // a page the renderer cannot draw is a page that did not load, not a crash
+            try {
+                renderer.openPage(page).use { pdfPage ->
+                    val sx = spec.pixels.width / spec.points.width
+                    val sy = spec.pixels.height / spec.points.height
+                    val matrix = Matrix().apply {
+                        setScale(sx, sy)
+                        postTranslate(-spec.points.left * sx, -spec.points.top * sy)
+                    }
+                    pdfPage.render(target, null, matrix, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                 }
-                pdfPage.render(target, null, matrix, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                target
+            } catch (e: RuntimeException) {
+                null
             }
-            target
         }
     }
 
@@ -221,28 +233,38 @@ class PdfPageSource private constructor(
         cache[page]?.let { return@withContext it }
         val bitmap = lock.withLock {
             cache[page]?.let { return@withLock it }
-            if (page !in 0 until pageCount) return@withLock null
-            renderer.openPage(page).use { pdfPage ->
-                val (width, height) = pdfRenderSize(pdfPage.width, pdfPage.height)
-                // A page that still does not fit in memory is shown as a page that did not load, not as a crash
-                val target = try {
-                    createBitmap(width, height)
-                } catch (e: OutOfMemoryError) {
-                    return@use null
+            if (closed || page !in 0 until pageCount) return@withLock null
+            try {
+                renderer.openPage(page).use { pdfPage ->
+                    val (width, height) = pdfRenderSize(pdfPage.width, pdfPage.height)
+                    // a page that still does not fit in memory is shown as a page that did not load, not as a crash
+                    val target = try {
+                        createBitmap(width, height)
+                    } catch (e: OutOfMemoryError) {
+                        return@use null
+                    }
+                    target.also {
+                        it.eraseColor(Color.WHITE) // PDFs have no background of their own
+                        pdfPage.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    }
                 }
-                target.also {
-                    it.eraseColor(Color.WHITE) // PDFs have no background of their own
-                    pdfPage.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                }
+            } catch (e: RuntimeException) {
+                null
             }
         }
         bitmap?.also { cache.put(page, it) }
     }
 
+    // the renderer cannot close while a page is open, so this waits for a page that is being drawn
     override fun close() {
-        runCatching { renderer.close() }
-        runCatching { descriptor.close() }
+        closed = true
         cache.evictAll()
+        closing.launch {
+            lock.withLock {
+                runCatching { renderer.close() }
+                runCatching { descriptor.close() }
+            }
+        }
     }
 
     companion object {
