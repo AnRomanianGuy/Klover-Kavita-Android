@@ -428,8 +428,7 @@ internal fun BookReaderContent(
             Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(tabletop.panelHeight)) {
                 TabletopPanel(
                     title = { ReaderTitle(ready.info) },
-                    label = stringResource(R.string.book_section_label, position.section + 1, sections) +
-                        if (position.screens > 1) "  ·  ${position.screen + 1} / $position.screens" else "",
+                    label = positionLabel(position, sections),
                     index = position.section,
                     lastIndex = sections - 1,
                     rtl = false,
@@ -580,8 +579,7 @@ internal fun BookReaderContent(
                 ),
             ) {
                 BottomControls(
-                    label = stringResource(R.string.book_section_label, position.section + 1, sections) +
-                        if (position.screens > 1) "  ·  ${position.screen + 1} / $position.screens" else "",
+                    label = positionLabel(position, sections),
                     currentIndex = position.section,
                     lastIndex = sections - 1,
                     rtl = false,
@@ -619,6 +617,13 @@ internal fun BookReaderContent(
         }
     }
 }
+
+@Composable
+private fun positionLabel(position: BookPosition, sections: Int): String =
+    stringResource(R.string.book_section_label, position.section + 1, sections) + screenSuffix(position.screen, position.screens)
+
+// "  ·  2 / 5" once the section is longer than one screen
+internal fun screenSuffix(screen: Int, screens: Int): String = if (screens > 1) "  ·  ${screen + 1} / $screens" else ""
 
 private const val ALOUD_REFRESH_MS = 5_000L
 
