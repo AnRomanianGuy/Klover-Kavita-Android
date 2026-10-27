@@ -53,11 +53,11 @@ class KloverApp : Application(), SingletonImageLoader.Factory {
     private fun startServices() {
         get<SettingsStore>()
         get<SessionManager>()
-        // Created early (not on first use) so interrupted downloads pick up again as soon as the app starts.
+        // created early (not on first use) so interrupted downloads pick up again as soon as the app starts
         get<DownloadManager>().sweepRead()
         // created at once so data from before accounts goes to whichever account signs in first
         get<ProfileStore>() // follows the signed-in account from the start
-        // The launcher's long-press "Continue" follows the last chapter opened by the signed-in account.
+        // the launcher's long-press "Continue" follows the last chapter opened by the signed-in account
         val lastRead = get<LastReadStore>()
         val accounts = get<AccountStorage>()
         val scope = get<CoroutineScope>()
@@ -67,7 +67,7 @@ class KloverApp : Application(), SingletonImageLoader.Factory {
         }
         get<BadgeWatcher>() // watches for badges from the start
         get<ReadingStats>()
-        // Marks kept for later start going out at once, and again whenever the network comes back.
+        // marks kept for later start going out at once, and again whenever the network comes back
         val marks = get<MarkQueue>()
         scope.launch {
             get<DownloadManager>().network.map { it.online }.distinctUntilChanged().filter { it }.collect { marks.nudge() }

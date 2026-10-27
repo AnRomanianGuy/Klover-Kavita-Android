@@ -31,8 +31,8 @@ import kotlinx.coroutines.withContext
 private const val ART_WIDTH = 480
 private const val ART_HEIGHT = 720
 
-// The picture for the media control while reading aloud: the book's cover, or the made-up cover where the app would show
-// one (no cover, a first page of text, the data saver). Nothing is drawn; the picture goes to [onArt].
+// the picture for the media control while reading aloud: the book's cover, or the made-up cover where the app would show
+// one (no cover, a first page of text, the data saver). Nothing is drawn; the picture goes to [onArt]
 @Composable
 fun NarrationCover(enabled: Boolean, url: String?, title: String, onArt: (Bitmap?) -> Unit) {
     val context = LocalContext.current

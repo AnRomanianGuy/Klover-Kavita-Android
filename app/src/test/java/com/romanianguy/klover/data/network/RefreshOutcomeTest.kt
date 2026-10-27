@@ -31,7 +31,7 @@ class RefreshOutcomeTest {
     @Test
     fun aDroppedConnectionIsNotAReasonToSignOut() {
         assertEquals(RefreshOutcome.Unavailable, resolveRefresh(sequenceOf(RefreshAttempt.Failed)))
-        // One refusal and one try that got no answer: not known to be over.
+        // one refusal and one try that got no answer: not known to be over
         assertEquals(
             RefreshOutcome.Unavailable,
             resolveRefresh(sequenceOf(RefreshAttempt.Refused, RefreshAttempt.Failed)),

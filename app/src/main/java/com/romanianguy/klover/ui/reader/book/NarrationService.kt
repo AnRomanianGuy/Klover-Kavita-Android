@@ -33,8 +33,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
-// Keeps the voice going with the screen off and shows it as media: a notification, the lock screen and quick settings
-// player, and headset buttons. The voice itself is in ReadAloud; this only shows it and passes the controls on.
+// keeps the voice going with the screen off and shows it as media: a notification, the lock screen and quick settings
+// player, and headset buttons. The voice itself is in ReadAloud; this only shows it and passes the controls on
 class NarrationService : Service() {
     private val main = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -198,8 +198,8 @@ class NarrationService : Service() {
             getSystemService(AudioManager::class.java).requestAudioFocus(request)
             focus = request
         }
-        // The speech engine plays the sound from its own app, and the system hands headset and media keys only to an app
-        // that is playing something itself: a silent loop makes this one the player.
+        // the speech engine plays the sound from its own app, and the system hands headset and media keys only to an app
+        // that is playing something itself: a silent loop makes this one the player
         if (silence == null) silence = silentLoop()?.also { it.play() }
         if (wakeLock?.isHeld != true) {
             wakeLock = getSystemService(PowerManager::class.java)

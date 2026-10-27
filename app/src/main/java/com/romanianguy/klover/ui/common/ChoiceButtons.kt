@@ -46,7 +46,7 @@ fun ChoiceToggleButton(
     modifier: Modifier = Modifier,
     label: @Composable () -> Unit,
 ) {
-    // The button you pick squashes a little and springs back past its size, so the choice lands with a bounce.
+    // the button you pick squashes a little and springs back past its size, so the choice lands with a bounce
     val pop = remember { Animatable(1f) }
     val bouncy = LocalAppSettings.current.motionStyle == MotionStyle.Bouncy
     var firstComposition by remember { mutableStateOf(true) }

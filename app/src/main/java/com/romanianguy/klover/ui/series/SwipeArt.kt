@@ -92,7 +92,7 @@ private fun DrawScope.drawClover(
         withTransform({
             translate(cx, cy)
             rotate(i * 90f + 90f * pop, Offset.Zero)
-            // The tips stay a little apart so the four leaves read as leaves, not as one blob.
+            // the tips stay a little apart so the four leaves read as leaves, not as one blob
             translate(0f, -s * 0.045f)
             scale(scale, scale, Offset.Zero)
         }) {

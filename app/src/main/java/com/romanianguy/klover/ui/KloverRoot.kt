@@ -39,7 +39,7 @@ private data class Stage(val kind: Kind, val account: String? = null)
 
 @Composable
 fun KloverRoot(onReady: () -> Unit = {}) {
-    // null until DataStore has answered (a few milliseconds): the theme and start tab depend on it.
+    // null until DataStore has answered (a few milliseconds): the theme and start tab depend on it
     val loadedSettings by koinInject<SettingsStore>().settings.collectAsStateWithLifecycle<AppSettings?>(null)
     val settings = loadedSettings ?: return
     val sessionState by koinInject<SessionManager>().state.collectAsStateWithLifecycle()
@@ -70,7 +70,7 @@ fun KloverRoot(onReady: () -> Unit = {}) {
                         ProfilePickerHost {
                             OpenTransitionHost { PeekHost { MainShell(startTab = settings.startTab.toDestination()) } }
                         }
-                        // Above everything, the reader included: a badge is celebrated where it is earned.
+                        // above everything, the reader included: a badge is celebrated where it is earned
                         BadgeCelebrationHost(Modifier.align(Alignment.TopCenter))
                     }
                 }

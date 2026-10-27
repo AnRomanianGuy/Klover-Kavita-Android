@@ -80,8 +80,8 @@ fun SettingsScreen(
                     Tab(
                         selected = pagerState.currentPage == index,
                         onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
-                        // One line, a little smaller: "Appearance" would otherwise break in the middle of the word on
-                        // a narrow screen.
+                        // one line, a little smaller: "Appearance" would otherwise break in the middle of the word on
+                        // a narrow screen
                         text = {
                             Text(
                                 stringResource(title),

@@ -7,7 +7,7 @@ import org.junit.Test
 class PdfRenderSizeTest {
     @Test
     fun anOrdinaryPageIsRenderedAtTheFullWidth() {
-        // A4 in points.
+        // A4 in points
         assertEquals(1500 to 2122, pdfRenderSize(595, 842))
     }
 
@@ -16,7 +16,7 @@ class PdfRenderSizeTest {
         val (w, h) = pdfRenderSize(600, 60_000)
         assertEquals(6000, h)
         assertTrue(w in 1..1500)
-        // The shape is kept (to within a pixel of rounding).
+        // the shape is kept (to within a pixel of rounding)
         assertEquals(600.0 / 60_000, w.toDouble() / h, 0.0005)
     }
 

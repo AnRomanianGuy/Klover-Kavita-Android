@@ -41,7 +41,7 @@ class LoginViewModel(
     init {
         viewModelScope.launch {
             val last = settings.lastServer.first()
-            // Don't clobber anything the user already started typing.
+            // don't clobber anything the user already started typing
             _state.update { if (it.server.isEmpty()) it.copy(server = last) else it }
         }
     }

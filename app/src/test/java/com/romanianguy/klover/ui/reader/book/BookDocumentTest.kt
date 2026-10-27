@@ -16,7 +16,7 @@ class BookDocumentTest {
         val m = parse("<p>First one.</p><p>Second   one.</p>")
         assertEquals(listOf("First one.", "Second one."), m.texts().map { it.text })
         assertEquals("First one.\nSecond one.", m.speech)
-        // A block's start is where its text sits in the speech.
+        // A block's start is where its text sits in the speech
         m.texts().forEach { assertEquals(it.text, m.speech.substring(it.speechStart, it.speechStart + it.text.length)) }
     }
 
@@ -71,7 +71,7 @@ class BookDocumentTest {
         val links = block.spans.mapNotNull { it.fmt.link }
         assertEquals(listOf(4), links.mapNotNull { it.section })
         assertEquals(listOf("https://example.org/x"), links.mapNotNull { it.url })
-        // The script link is not a link at all.
+        // the script link is not a link at all
         assertEquals(2, links.size)
     }
 

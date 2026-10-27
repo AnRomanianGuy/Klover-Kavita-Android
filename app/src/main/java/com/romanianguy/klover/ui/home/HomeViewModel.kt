@@ -60,7 +60,7 @@ class HomeViewModel(
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             if (!initial) _state.update { it.copy(refreshing = true) }
-            // Each rail loads and fails on its own, so one slow endpoint never blanks the whole screen.
+            // each rail loads and fails on its own, so one slow endpoint never blanks the whole screen
             val deck = async { loadable { repo.onDeck() }.also { r -> _state.update { it.copy(onDeck = r) } } }
             val updated = async { loadable { repo.recentlyUpdated() }.also { r -> _state.update { it.copy(recentlyUpdated = r) } } }
             val added = async { loadable { repo.recentlyAdded() }.also { r -> _state.update { it.copy(recentlyAdded = r) } } }

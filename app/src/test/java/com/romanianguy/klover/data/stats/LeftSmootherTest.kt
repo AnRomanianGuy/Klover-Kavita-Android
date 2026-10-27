@@ -14,7 +14,7 @@ class LeftSmootherTest {
     fun withTheSamePaceTheShownTimeCountsDownWithTheReading() {
         val s = LeftSmoother()
         s.next(40f, 600f)
-        // 10 of 40 units read, the raw estimate agrees: 450.
+        // 10 of 40 units read, the raw estimate agrees: 450
         assertEquals(450f, s.next(30f, 450f), 0.5f)
     }
 
@@ -22,7 +22,7 @@ class LeftSmootherTest {
     fun smallWobblesInTheRawEstimateDoNotMoveWhatIsShown() {
         val s = LeftSmoother()
         s.next(40f, 600f)
-        // The raw estimate is 4% off from what reading alone would give: ignored.
+        // the raw estimate is 4% off from what reading alone would give: ignored
         assertEquals(450f, s.next(30f, 450f * 1.04f), 0.5f)
     }
 
@@ -30,10 +30,10 @@ class LeftSmootherTest {
     fun aMediumChangeIsFollowedOnlyAStepAtATime() {
         val s = LeftSmoother()
         s.next(40f, 600f)
-        // 25% more than expected: one update moves it 5%, not 25%.
+        // 25% more than expected: one update moves it 5%, not 25%
         val once = s.next(30f, 450f * 1.25f)
         assertEquals(450f * 1.05f, once, 1f)
-        // Kept up, it gets there in a few more.
+        // Kept up, it gets there in a few more
         var shown = once
         var units = 30f
         repeat(6) {
@@ -47,7 +47,7 @@ class LeftSmootherTest {
     fun aRealJumpIsTakenAtOnce() {
         val s = LeftSmoother()
         s.next(40f, 600f)
-        // The reader slowed to half speed for good: the raw estimate doubles, and what is shown goes with it.
+        // the reader slowed to half speed for good: the raw estimate doubles, and what is shown goes with it
         assertEquals(900f, s.next(30f, 900f), 1f)
     }
 

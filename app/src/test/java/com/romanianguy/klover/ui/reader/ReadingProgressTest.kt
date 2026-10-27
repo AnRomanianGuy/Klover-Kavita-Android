@@ -6,7 +6,7 @@ import org.junit.Test
 class ReadingProgressTest {
     @Test
     fun theSixthPageCountsAsSixPagesRead() {
-        // The bug report: "if I'm on page 6 it saves page 5".
+        // the bug report: "if I'm on page 6 it saves page 5"
         assertEquals(6, pagesRead(lastVisibleIndex = 5, pageCount = 20))
     }
 
@@ -37,7 +37,7 @@ class ReadingProgressTest {
         for (index in 0 until 19) {
             assertEquals(index, resumeIndex(pagesRead(index, 20), 20))
         }
-        // The last page marks the chapter read, so reopening it starts again from the beginning.
+        // the last page marks the chapter read, so reopening it starts again from the beginning
         assertEquals(0, resumeIndex(pagesRead(19, 20), 20))
     }
 

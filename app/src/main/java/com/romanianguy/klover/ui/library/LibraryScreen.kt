@@ -173,7 +173,7 @@ fun LibraryScreen(
                     else -> BodyKind.Grid
                 },
                 libraryId = state.libraryId,
-                // Position of the chosen button in the row (0 = All): decides which way the content slides.
+                // position of the chosen button in the row (0 = All): decides which way the content slides
                 position = state.libraryId?.let { id -> libraryIds.indexOf(id) + 1 } ?: 0,
                 items = state.items,
                 loadingMore = state.loadingMore,
@@ -205,7 +205,7 @@ fun LibraryScreen(
                         BodyKind.Loading -> LoadingState()
                         BodyKind.Error -> ErrorState(stringResource(R.string.error_generic), onRetry = viewModel::retry)
                         BodyKind.Empty -> {
-                            // Nothing found is not the same as nothing there, and neither is "offline".
+                            // nothing found is not the same as nothing there, and neither is "offline"
                             val searching = !state.filters.isEmpty || state.query.isNotBlank()
                             ErrorState(
                                 message = when {

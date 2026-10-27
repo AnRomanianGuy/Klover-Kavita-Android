@@ -224,7 +224,7 @@ class PdfPageSource private constructor(
             if (page !in 0 until pageCount) return@withLock null
             renderer.openPage(page).use { pdfPage ->
                 val (width, height) = pdfRenderSize(pdfPage.width, pdfPage.height)
-                // A page that still does not fit in memory is shown as a page that did not load, not as a crash.
+                // A page that still does not fit in memory is shown as a page that did not load, not as a crash
                 val target = try {
                     createBitmap(width, height)
                 } catch (e: OutOfMemoryError) {

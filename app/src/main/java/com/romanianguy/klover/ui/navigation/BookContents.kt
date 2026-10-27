@@ -213,7 +213,7 @@ private fun ContentsRow(destination: TopLevelDestination, selected: Boolean, onC
         TopLevelDestination.Settings -> scheme.tertiaryContainer to scheme.onTertiaryContainer
     }
     val motion = LocalAppSettings.current.motionStyle
-    // Only the tile of the place you are in turns; the others have no animation running at all.
+    // only the tile of the place you are in turns; the others have no animation running at all
     val turn = if (selected && motion != MotionStyle.Reduced) {
         rememberInfiniteTransition(label = "tile").animateFloat(
             0f,

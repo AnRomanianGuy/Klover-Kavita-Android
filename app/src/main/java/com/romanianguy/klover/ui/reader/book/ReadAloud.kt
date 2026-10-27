@@ -230,7 +230,7 @@ data class NarrationState(
     val artwork: Bitmap? = null,
 )
 
-// What the reader tells the voice about the book, so it can go on to the next section by itself with the screen off.
+// what the reader tells the voice about the book, so it can go on to the next section by itself with the screen off
 class NarrationHost(
     val sections: Int,
     val autoNext: Boolean,
@@ -240,8 +240,8 @@ class NarrationHost(
     val onAdvanced: (section: Int) -> Unit,
 )
 
-// The voice. It keeps going when the reader is not drawn (screen off, another app in front): it moves on from section
-// to section itself, and a foreground service shows the controls. It lives and dies with the open reader.
+// the voice. It keeps going when the reader is not drawn (screen off, another app in front): it moves on from section
+// to section itself, and a foreground service shows the controls. It lives and dies with the open reader
 class ReadAloud(context: Context) {
     private val appContext = context.applicationContext
     private val main = Handler(Looper.getMainLooper())

@@ -128,7 +128,7 @@ class ChapterLookup(
         if (!network) return null
         return withContext(Dispatchers.IO) {
             val found = runCatching { fetch(usable, volume) }.getOrNull()
-            // A failed request is not kept (it may be only the network); a successful empty answer is.
+            // A failed request is not kept (it may be only the network); a successful empty answer is
             if (found != null) writeCache(file, found)
             found?.takeIf { it.isNotEmpty() }
         }

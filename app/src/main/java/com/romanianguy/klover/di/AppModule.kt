@@ -119,7 +119,7 @@ val appModule = module {
             },
         )
     }
-    // Public catalogues are asked through a client of their own: it never carries the Kavita sign-in.
+    // public catalogues are asked through a client of their own: it never carries the Kavita sign-in
     single(named("public")) {
         OkHttpClient.Builder()
             .connectTimeout(8, TimeUnit.SECONDS)

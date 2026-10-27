@@ -53,9 +53,9 @@ private fun fromNumbers(names: List<String>): List<InnerChapter>? {
             "$volume|${chapter.groupValues[1]}"
         }
     }
-    // Most pages must say a chapter, or the matches are a coincidence (a "c" in a name).
+    // most pages must say a chapter, or the matches are a coincidence (a "c" in a name)
     if (numbers.count { it != null } < names.size * 0.8) return null
-    // Pages that say nothing (a cover first, say) belong to the chapter they sit next to.
+    // pages that say nothing (a cover first, say) belong to the chapter they sit next to
     val firstKnown = numbers.firstOrNull { it != null } ?: return null
     var carry = firstKnown
     val keys = numbers.map { number ->
@@ -100,7 +100,7 @@ private fun numberedFolders(labels: List<String>): List<String>? {
 private fun build(labels: List<String>, describe: (String) -> Pair<String, String?>): List<InnerChapter>? {
     val runs = ArrayList<Pair<Int, String>>() // start page, label
     for (i in labels.indices) if (i == 0 || labels[i] != labels[i - 1]) runs += i to labels[i]
-    // The same label coming back later means the label does not tell chapters apart.
+    // the same label coming back later means the label does not tell chapters apart
     if (runs.map { it.second }.distinct().size != runs.size) return null
     if (runs.size < 2) return null
     val chapters = runs.mapIndexed { index, (start, label) ->

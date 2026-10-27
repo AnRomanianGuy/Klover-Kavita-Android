@@ -29,7 +29,7 @@ class ReadingAccuracyTest {
         assertEquals(1f, c.correction, 0f)
         assertNull(c.band)
         assertEquals(false, c.accurate)
-        // Before there is any history the range is as wide as the default allows for.
+        // Before there is any history the range is as wide as the default allows for
         val r = c.range(1000)
         assertEquals(600L, r.first)
         assertEquals(1400L, r.last)
@@ -51,7 +51,7 @@ class ReadingAccuracyTest {
         assertEquals(Steadiness.Regular, steadinessOf(0.25f))
         assertEquals(Steadiness.Varied, steadinessOf(0.35f))
         assertEquals(Steadiness.Erratic, steadinessOf(0.5f))
-        // Manga starts at 8 s a page: 5 s is fast, 8 s is average, 13 s is slow. Too few readings say average.
+        // Manga starts at 8 s a page: 5 s is fast, 8 s is average, 13 s is slow. Too few readings say average
         fun pace(secondsPerPage: Float, count: Int) = PaceSample(
             seconds = secondsPerPage * 10f,
             units = 10f,
@@ -67,7 +67,7 @@ class ReadingAccuracyTest {
     fun theProfileNeedsEnoughChecksAndGivesAPercentage() {
         assertNull(profile(PaceKind.Pages, repeated(1.0f, 3), null))
         val p = profile(PaceKind.Pages, repeated(1.0f, 20), null)!!
-        // Always exactly right: the narrowest range allowed (8%), so 92%.
+        // Always exactly right: the narrowest range allowed (8%), so 92%
         assertEquals(92, p.accuracyPercent)
         assertEquals(Steadiness.Steady, p.steadiness)
         assertNull(overallProfile(emptyMap()))
@@ -93,7 +93,7 @@ class ReadingAccuracyTest {
     fun theRangeComesOnlyOnceThereIsEnoughToSayAndFollowsHowOftenItMissed() {
         assertNull(band(repeated(1.0f, MIN_FOR_BAND - 1)))
         val tight = band(repeated(1.0f, 20))!!
-        // Outcomes that scatter between 0.6 and 1.6 give a wider range than ones that all say 1.
+        // Outcomes that scatter between 0.6 and 1.6 give a wider range than ones that all say 1
         var scattered: Outcomes? = null
         val ratios = floatArrayOf(0.6f, 1.6f, 0.8f, 1.3f, 0.7f, 1.5f, 1.0f, 0.9f, 1.2f, 0.65f)
         repeat(3) { for (r in ratios) scattered = addOutcome(scattered, r) }
@@ -111,7 +111,7 @@ class ReadingAccuracyTest {
 
     @Test
     fun olderReadingFadesSoTheSummaryFollowsTheReader() {
-        // A long spell of estimates 40% short, then a long spell of right ones: the correction goes away.
+        // A long spell of estimates 40% short, then a long spell of right ones: the correction goes away
         var o: Outcomes? = null
         repeat(60) { o = addOutcome(o, 1.4f) }
         val before = correction(o)
@@ -142,10 +142,10 @@ class ReadingAccuracyTest {
         data = withSpent(data, 7, 760)                                    // 800 s in all by the end
         data = withFinished(data, 7, spentNow = 800)
         assertTrue(data.pending.isEmpty())
-        // 760 s really passed after a prediction of 600: a ratio of about 1.27.
+        // 760 s really passed after a prediction of 600: a ratio of about 1.27
         val o = data.outcomes.getValue("pages")
         assertEquals(1, o.n)
-        // One outcome moves the correction only a little (it is trusted gradually).
+        // one outcome moves the correction only a little (it is trusted gradually)
         val c = correction(o)
         assertTrue("correction $c", c > 1f && c < 1.1f)
     }
@@ -176,7 +176,7 @@ class ReadingAccuracyTest {
 
     @Test
     fun theWholeRecordStaysWithinAHandfulOfKilobytes() {
-        // Every kind of content with a long history, six chapters half read, and the paces of 60 series: the worst case.
+        // every kind of content with a long history, six chapters half read, and the paces of 60 series: the worst case
         var outcomes = emptyMap<String, Outcomes>()
         for (kind in PaceKind.entries) {
             var o: Outcomes? = null
@@ -212,15 +212,15 @@ class ReadingAccuracyTest {
 class AccuracyLimitsTest {
     @Test
     fun aChapterTeachesTheEstimateBeforeItIsFinished() {
-        // 40 units left at the first spot, 600 s predicted; by the second, 20 units later, 180 s had passed.
+        // 40 units left at the first spot, 600 s predicted; by the second, 20 units later, 180 s had passed
         var data = withCheck(AccuracyData(), 5, "pages", predictedSeconds = 600, spentNow = 0, spot = 0, unitsLeft = 40)
         data = withCheck(data, 5, "pages", predictedSeconds = 320, spentNow = 180, spot = 1, unitsLeft = 20)
-        // The first prediction covered 600 s for 40 units, so 300 s for the 20 read: it took 180 s, a ratio of 0.6.
+        // the first prediction covered 600 s for 40 units, so 300 s for the 20 read: it took 180 s, a ratio of 0.6
         val outcomes = data.outcomes.getValue("pages")
         assertEquals(1, outcomes.n)
         assertTrue(data.pending.getValue(5).checks[0].done)
         assertTrue(!data.pending.getValue(5).checks[1].done)
-        // Leaving the chapter there (never finishing it) has still taught the estimate something.
+        // Leaving the chapter there (never finishing it) has still taught the estimate something
     }
 
     @Test
@@ -236,7 +236,7 @@ class AccuracyLimitsTest {
         var data = withCheck(AccuracyData(), 5, "pages", 600, 0, spot = 0, unitsLeft = 40)
         data = withCheck(data, 5, "pages", 320, 180, spot = 1, unitsLeft = 20)
         data = withFinished(data, 5, spentNow = 400)
-        // One outcome from the first stretch, one from the last (the second prediction against the rest of the chapter).
+        // one outcome from the first stretch, one from the last (the second prediction against the rest of the chapter)
         assertEquals(2, data.outcomes.getValue("pages").n)
         assertTrue(data.pending.isEmpty())
     }
@@ -246,7 +246,7 @@ class AccuracyLimitsTest {
         var data = withCheck(AccuracyData(), 5, "pages", 600, 0, spot = 0, unitsLeft = 40)
         data = withoutChecks(data, 5)
         assertTrue(data.pending.getValue(5).checks.isEmpty())
-        // Which spots have been used is kept, so the same spot is not taken twice.
+        // which spots have been used is kept, so the same spot is not taken twice
         assertEquals(1, data.pending.getValue(5).taken)
     }
 
@@ -265,13 +265,13 @@ class AccuracyLimitsTest {
         data = withLearnedFactor(data, 1, observed = 1.6f)
         val first = data.wordFactor
         assertTrue("factor $first", first > 1.2f && first < 1.6f)
-        // The same book again counts for nothing more.
+        // the same book again counts for nothing more
         assertEquals(first, withLearnedFactor(data, 1, 1.6f).wordFactor, 0f)
-        // A second book that says the same moves it further.
+        // A second book that says the same moves it further
         data = withLearnedFactor(withWords(data, 2, 7000), 2, 1.6f)
         assertTrue(data.wordFactor > first)
         assertEquals(2, data.wordFactorN)
-        // A book with no kept count cannot teach anything.
+        // A book with no kept count cannot teach anything
         assertEquals(data.wordFactor, withLearnedFactor(data, 99, 2f).wordFactor, 0f)
     }
 
@@ -331,7 +331,7 @@ class SpeakingRateTest {
         val rate = SpeakingRate()
         var position = 0
         var now = 0L
-        // 6 characters every 300 ms is 20 characters a second, where the setting at 1x would say 15.
+        // 6 characters every 300 ms is 20 characters a second, where the setting at 1x would say 15
         repeat(40) {
             rate.onPosition(position, now)
             position += 6
@@ -375,7 +375,7 @@ class SpeakingRateTest {
 class ChapterPaceTest {
     @Test
     fun aChapterReadThroughFromItsStartGivesItsPace() {
-        // 20 pages (19.5 left of 20.5 at the first look), 240 s: 12 s a page.
+        // 20 pages (19.5 left of 20.5 at the first look), 240 s: 12 s a page
         val (seconds, pages) = chapterPace(
             startUnits = 20.5f,
             endUnits = 0.5f,
@@ -413,9 +413,9 @@ class ChapterPaceTest {
 
     @Test
     fun theWordCountFactorIsTheRealTextAgainstWhatTheCountSays() {
-        // Ten sections of 3600 characters = 36000; 6000 words at 6 characters = 36000: the count is right.
+        // Ten sections of 3600 characters = 36000; 6000 words at 6 characters = 36000: the count is right
         assertEquals(1f, observedWordFactor(List(10) { 3600 }, 10, 6000)!!, 0.001f)
-        // The same text with a count that is half of it: the real text is twice what the count says.
+        // the same text with a count that is half of it: the real text is twice what the count says
         assertEquals(2f, observedWordFactor(List(10) { 3600 }, 10, 3000)!!, 0.001f)
     }
 
@@ -429,7 +429,7 @@ class ChapterPaceTest {
     @Test
     fun aBookOnTheDeviceTeachesTheSameAsFiveSectionsRead() {
         // Reading the first five of ten gives the average of those five; the whole book gives the true one. Both are what the
-        // reader and the download hand to the same function, so the same book can be learnt from either way.
+        // reader and the download hand to the same function, so the same book can be learnt from either way
         val all = List(10) { 3000 + it * 100 }
         val five = all.take(5)
         val fromAll = observedWordFactor(all, 10, 6000)!!

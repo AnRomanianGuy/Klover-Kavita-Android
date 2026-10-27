@@ -473,7 +473,7 @@ private fun UpdatedRail(
                 opensSeries = true,
                 openKey = "home-updated-${item.seriesId}",
                 downloadBadge = seriesDownloadFor.badge(SeriesDownloadInfo(item.seriesId, item.seriesName, item.libraryId, item.format, 0)),
-                // This rail does not know the read state, so both actions are offered.
+                // this rail does not know the read state, so both actions are offered
                 actions = ReadActions(
                     isRead = false,
                     isUnread = false,

@@ -54,7 +54,7 @@ class HybridAccuracySimulation {
                     }
                 }
                 val calibration = calibrate(outcomes)
-                // Judge this chapter's predictions with what was known before it (the outcomes of the chapters before).
+                // Judge this chapter's predictions with what was known before it (the outcomes of the chapters before)
                 if (chapter >= 3) {
                     for ((page, raw) in predictions) {
                         val actual = times.drop(page + 1).sum()
@@ -68,7 +68,7 @@ class HybridAccuracySimulation {
                         }
                     }
                 }
-                // The chapter is finished: its predictions become outcomes.
+                // the chapter is finished: its predictions become outcomes
                 for ((page, raw) in predictions) {
                     outcomeRatio(times.drop(page + 1).sum(), raw)?.let { outcomes = addOutcome(outcomes, it) }
                 }

@@ -62,7 +62,7 @@ class LibraryFiltersTest {
         assertEquals(SeriesFilterField.Penciller, FilterRef.person(PersonRoles.Penciller, 3, "C").field)
         val writer = FilterRef.person(PersonRoles.Writer, 1, "A")
         val artist = FilterRef.person(PersonRoles.CoverArtist, 2, "B")
-        // Two roles are two statements, since each is its own field on the server.
+        // Two roles are two statements, since each is its own field on the server
         assertEquals(2, LibraryFilters().toggle(writer).toggle(artist).toStatements().size)
         assertEquals(RefKind.Person, writer.kind)
         assertEquals(RefKind.Genre, FilterRef.genre(1, "x").kind)

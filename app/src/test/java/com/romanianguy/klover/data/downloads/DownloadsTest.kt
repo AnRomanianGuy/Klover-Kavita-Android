@@ -52,7 +52,7 @@ class DownloadsTest {
         assertEquals("café", percentDecode("caf%C3%A9"))
         assertEquals("100%", percentDecode("100%"))
         assertEquals("a%zzb", percentDecode("a%zzb"))
-        // A sign is not a hex digit: these stay as typed instead of becoming a stray byte.
+        // A sign is not a hex digit: these stay as typed instead of becoming a stray byte
         assertEquals("a%+1b", percentDecode("a%+1b"))
         assertEquals("a%-1b", percentDecode("a%-1b"))
         assertEquals("日本語.png", percentDecode("%E6%97%A5%E6%9C%AC%E8%AA%9E.png"))
@@ -140,7 +140,7 @@ class DownloadsTest {
             store.save(saved)
             assertEquals(saved, store.load())
 
-            // A corrupt file must not crash the app; it just reads as empty.
+            // A corrupt file must not crash the app; it just reads as empty
             File(dir, "index.json").writeText("{not json")
             assertEquals(emptyList<DownloadEntry>(), store.load())
         } finally {
@@ -159,7 +159,7 @@ class SeriesDownloadTest {
         assertEquals(DownloadBadge.None, seriesDownloadBadge(emptyList(), 60))
         assertEquals(DownloadBadge.Done, seriesDownloadBadge(listOf(entry(1, 30), entry(2, 30)), 60))
         assertEquals(DownloadBadge.Partial, seriesDownloadBadge(listOf(entry(1, 30)), 60))
-        // Without a known page count a finished download can only be called partial: more might exist.
+        // without a known page count a finished download can only be called partial: more might exist
         assertEquals(DownloadBadge.Partial, seriesDownloadBadge(listOf(entry(1, 30)), 0))
     }
 
@@ -233,7 +233,7 @@ class SeriesDownloadTest {
     @Test
     fun aDownloadAskedForInIncognitoIsMarkedAndOldIndexesStillLoad() {
         assertTrue(entry(1, 10).copy(incognito = true).incognito)
-        // An index written before the flag existed has no such field: the download is not incognito.
+        // An index written before the flag existed has no such field: the download is not incognito
         val json = com.romanianguy.klover.data.network.KavitaJson
         val written = json.parseToJsonElement(json.encodeToString(DownloadEntry.serializer(), entry(2, 10).copy(incognito = true)))
         val old = kotlinx.serialization.json.JsonObject(written.jsonObject.filterKeys { it != "incognito" })

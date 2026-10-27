@@ -389,7 +389,7 @@ fun WeekChart(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Box(Modifier.height(barHeight).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-                    // A day without reading still shows a small stub, so the row reads as a row.
+                    // A day without reading still shows a small stub, so the row reads as a row
                     Box(
                         Modifier
                             .fillMaxWidth()

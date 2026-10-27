@@ -18,7 +18,7 @@ class ReadingStats(
     scope: CoroutineScope,
     private val today: () -> LocalDate = { LocalDate.now() },
 ) {
-    // One set of days per account: signing in as someone else shows their statistics, and streaks, instead.
+    // one set of days per account: signing in as someone else shows their statistics, and streaks, instead
     private val store = AccountStore(
         storage,
         "stats.json",
@@ -93,8 +93,8 @@ fun summarize(days: Map<String, DayStat>, today: LocalDate): StatsSummary {
     val active = byDate.filterValues { it.seconds >= ACTIVE_DAY_SECONDS }.keys
     val total = byDate.values.sumOf { it.seconds }
 
-    // Current streak: consecutive reading days ending today - or yesterday, so the streak is not lost until the day
-    // is over.
+    // current streak: consecutive reading days ending today - or yesterday, so the streak is not lost until the day
+    // is over
     var streak = 0
     var day = if (today in active) today else today.minusDays(1)
     while (day in active) {

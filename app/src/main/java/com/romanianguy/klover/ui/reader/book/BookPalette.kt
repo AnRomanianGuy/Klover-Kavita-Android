@@ -48,7 +48,7 @@ fun BookTheme.palette(): BookPalette = when (this) {
 
 private const val MIN_WORD_CONTRAST = 4f
 
-// The scheme's own containers can be as light as the text on a vivid wallpaper palette, so the marks are tints of the
+// the scheme's own containers can be as light as the text on a vivid wallpaper palette, so the marks are tints of the
 // accent over the page instead, and the word's tint backs off until the text on it stays readable
 internal fun appPalette(background: Color, text: Color, accent: Color): BookPalette {
     fun contrast(a: Color, b: Color): Float {

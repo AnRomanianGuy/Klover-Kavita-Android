@@ -44,7 +44,7 @@ class PersonalisationTest {
     @Test
     fun differentHuesAreDifferentColours() {
         assertNotEquals(hueSeed(30f), hueSeed(210f))
-        // Out-of-range hues are clamped, not crashed on.
+        // Out-of-range hues are clamped, not crashed on
         assertEquals(hueSeed(360f), hueSeed(999f))
         assertEquals(hueSeed(0f), hueSeed(-5f))
     }

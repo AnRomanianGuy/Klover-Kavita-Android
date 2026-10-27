@@ -81,7 +81,7 @@ class SeriesReaderStoreAccountTest {
         data.edit { it[stringPreferencesKey("series_7")] = "RightToLeft,-,-,-" }
         val accounts = Accounts().apply { account.value = "alice" }
         val store = SeriesReaderStore(data, accounts, s)
-        // The move happens just after the store is made.
+        // the move happens just after the store is made
         var found: ReadingDirection? = null
         repeat(40) {
             found = store.prefs(7).first().direction
@@ -91,7 +91,7 @@ class SeriesReaderStoreAccountTest {
         assertEquals(ReadingDirection.RightToLeft, found)
         accounts.account.value = "bob"
         assertNull(store.prefs(7).first().direction)
-        // And it is not still lying about under the old name.
+        // And it is not still lying about under the old name
         assertTrue(data.data.first().asMap().keys.none { it.name == "series_7" })
     }
 }

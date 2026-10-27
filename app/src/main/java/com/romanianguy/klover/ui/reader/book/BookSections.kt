@@ -42,8 +42,8 @@ internal fun rememberBookPosition(chapterId: Int, sections: Int, startSection: I
     return remember(chapterId, sections) { BookPosition(sections, section) }
 }
 
-// The text of the book's sections as the server sends it. The sections next to the one being read are fetched ahead, so
-// turning into one doesn't wait for the server.
+// the text of the book's sections as the server sends it. The sections next to the one being read are fetched ahead, so
+// turning into one doesn't wait for the server
 @Stable
 internal class SectionFeed(private val viewModel: ReaderViewModel, private val sections: Int) {
     var html by mutableStateOf<Loadable<String>>(Loadable.Loading)

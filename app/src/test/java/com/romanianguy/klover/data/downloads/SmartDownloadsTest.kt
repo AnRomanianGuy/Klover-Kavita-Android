@@ -35,7 +35,7 @@ class SmartDownloadsTest {
 
     @Test
     fun chaptersAlreadyReadAreSkippedNotCounted() {
-        // 5 was read earlier: the three after chapter 3 are 4, 6 and 7.
+        // 5 was read earlier: the three after chapter 3 are 4, 6 and 7
         val ahead = chaptersAhead(chapters, unread = setOf(3, 4, 6, 7, 8), currentId = 3, count = 3)
         assertEquals(listOf(4, 6, 7), ahead.map { it.chapterId })
     }
@@ -58,7 +58,7 @@ class SmartDownloadsTest {
     @Test
     fun readChaptersGoExceptTheLatestOne() {
         val entries = listOf(entry(1), entry(2), entry(3), entry(4, read = 3))
-        // 1, 2, 3 are read; 3 is the latest read and stays. 4 is still being read.
+        // 1, 2, 3 are read; 3 is the latest read and stays. 4 is still being read
         assertEquals(setOf(1, 2), smartCleanupCandidates(entries).toSet())
     }
 
@@ -71,7 +71,7 @@ class SmartDownloadsTest {
     @Test
     fun nothingGoesBeforeTheServerHasThePosition() {
         val entries = listOf(entry(1, pending = true), entry(2), entry(3))
-        // 1 is waiting to sync so it stays; of the other two the later one is kept.
+        // 1 is waiting to sync so it stays; of the other two the later one is kept
         assertEquals(listOf(2), smartCleanupCandidates(entries))
         assertTrue(smartCleanupCandidates(listOf(entry(1, pending = true), entry(2, pending = true))).isEmpty())
     }

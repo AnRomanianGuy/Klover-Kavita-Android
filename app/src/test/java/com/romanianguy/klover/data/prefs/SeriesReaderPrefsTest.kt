@@ -72,7 +72,7 @@ class SeriesReaderPrefsTest {
             ReadingDirection.LeftToRight,
             effectiveReaderSettings(fixed, SeriesReaderPrefs(), libraryType = 0).readingDirection,
         )
-        // A series' own choice still wins.
+        // A series' own choice still wins
         val picked = SeriesReaderPrefs(direction = ReadingDirection.RightToLeft)
         assertEquals(
             ReadingDirection.RightToLeft,
@@ -100,7 +100,7 @@ class SeriesReaderPrefsTest {
         assertEquals(PageMode.Single, effective.pageMode)
         assertEquals(ReadingStyle.Webtoon, effective.readingStyle)
         assertEquals(DoubleTapZoom.Gentle, effective.doubleTapZoom)
-        // A series with no choices follows the general settings.
+        // A series with no choices follows the general settings
         val untouched = effectiveReaderSettings(general, SeriesReaderPrefs(), libraryType = 1)
         assertEquals(general.pageMode, untouched.pageMode)
         assertEquals(general.readingStyle, untouched.readingStyle)

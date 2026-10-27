@@ -88,7 +88,7 @@ class ZoomableTest {
         rule.onNodeWithTag("page").performTouchInput { doubleClick() }
         rule.waitUntil(timeoutMillis = 5_000) { state.scale > 2.4f }
 
-        // Drag far further than the zoomed overflow allows.
+        // Drag far further than the zoomed overflow allows
         rule.onNodeWithTag("page").performTouchInput {
             swipe(start = center, end = center + Offset(5_000f, 5_000f), durationMillis = 200)
         }

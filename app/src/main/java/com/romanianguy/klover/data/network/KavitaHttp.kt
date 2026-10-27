@@ -68,7 +68,7 @@ class TokenAuthenticator(
             val session = sessions.current ?: return null
             if (!sent.url.isSameServerAs(session)) return null
 
-            // Another request already refreshed while we waited for the lock.
+            // another request already refreshed while we waited for the lock
             if (sentToken != null && sentToken != session.token) return sent.withToken(session.token)
 
             when (val outcome = resolveRefresh(attempts(session))) {
@@ -76,7 +76,7 @@ class TokenAuthenticator(
                     runBlocking { sessions.updateTokens(outcome.user.token, outcome.user.refreshToken) }
                     return sent.withToken(outcome.user.token)
                 }
-                // The server said no to every way of getting a new token: the session is over.
+                // the server said no to every way of getting a new token: the session is over
                 RefreshOutcome.Rejected -> {
                     runBlocking { sessions.signOut() }
                     return null
@@ -194,6 +194,6 @@ internal fun resolveRefresh(attempts: Sequence<RefreshAttempt>): RefreshOutcome 
             RefreshAttempt.Failed -> failed = true
         }
     }
-    // No try at all (no refresh token and no key) is as rejected as it gets: there is nothing to renew with.
+    // no try at all (no refresh token and no key) is as rejected as it gets: there is nothing to renew with
     return if (failed) RefreshOutcome.Unavailable else RefreshOutcome.Rejected
 }

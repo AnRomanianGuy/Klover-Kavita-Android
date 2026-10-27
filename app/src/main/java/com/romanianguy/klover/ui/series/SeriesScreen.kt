@@ -552,7 +552,7 @@ private fun Header(
                 metadata?.summary?.let(::htmlToPlainText)?.takeIf { it.isNotBlank() }?.let { ExpandableSummary(it) }
                 val motion = MaterialTheme.motionScheme
                 val progress = series.progress()
-                // The numbers stay while the block fades out, so it does not show zeros on its way out.
+                // the numbers stay while the block fades out, so it does not show zeros on its way out
                 val lastProgress = remember { ProgressSnapshot() }
                 if (progress != null) lastProgress.set(progress, series.pagesRead, series.pages)
                 Column {

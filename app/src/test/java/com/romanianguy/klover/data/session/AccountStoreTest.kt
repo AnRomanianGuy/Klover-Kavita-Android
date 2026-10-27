@@ -77,7 +77,7 @@ class AccountStoreTest {
 
         folders.account.value = null
         assertTrue(store.data.value.isEmpty())
-        // Nothing is written for nobody.
+        // nothing is written for nobody
         store.update { it + ("ghost" to 1) }
         folders.account.value = "alice"
         assertEquals(40, store.data.value["minutes"])
@@ -136,12 +136,12 @@ class AccountStoreTest {
     fun anAccountIsTheServerAndTheUserOnIt() {
         fun session(url: String, id: Int, name: String) = Session(url, "t", null, "k", name, id)
         val a = accountKey(session("https://kavita.example.com", 5, "Alice"))
-        // The same user whichever way the address is written.
+        // the same user whichever way the address is written
         assertEquals(a, accountKey(session("https://KAVITA.example.com/", 5, "alice")))
-        // Another user on the same server, or the same user number on another server, is another account.
+        // another user on the same server, or the same user number on another server, is another account
         assertNotEquals(a, accountKey(session("https://kavita.example.com", 6, "Alice")))
         assertNotEquals(a, accountKey(session("https://other.example.com", 5, "Alice")))
-        // When the user's id is not known, the name tells them apart (without regard to case).
+        // when the user's id is not known, the name tells them apart (without regard to case)
         assertEquals(
             accountKey(session("https://k.example.com", 0, "Bob")),
             accountKey(session("https://k.example.com", 0, " bob ")),
@@ -150,7 +150,7 @@ class AccountStoreTest {
             accountKey(session("https://k.example.com", 0, "Bob")),
             accountKey(session("https://k.example.com", 0, "Carol")),
         )
-        // Safe as a folder name.
+        // Safe as a folder name
         assertTrue(a.matches(Regex("[0-9a-f]{16}")))
     }
 

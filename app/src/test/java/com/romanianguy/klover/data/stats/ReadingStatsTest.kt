@@ -48,10 +48,10 @@ class ReadingStatsTest {
             today,
         )
         assertEquals(3, ending.currentStreak)
-        // Nothing read yet today: the streak is still alive until the day is over.
+        // nothing read yet today: the streak is still alive until the day is over
         val alive = summarize(days(today.minusDays(1) to read(5), today.minusDays(2) to read(5)), today)
         assertEquals(2, alive.currentStreak)
-        // Missed yesterday as well: it is gone.
+        // Missed yesterday as well: it is gone
         val broken = summarize(days(today.minusDays(2) to read(5)), today)
         assertEquals(0, broken.currentStreak)
     }

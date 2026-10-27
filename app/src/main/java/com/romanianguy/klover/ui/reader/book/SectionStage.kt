@@ -47,9 +47,9 @@ internal class Arrival(val key: Int, val section: Int, val model: BookModel, val
 
 internal class Turn(val from: List<Piece>, val to: List<Piece>, val forward: Boolean)
 
-// What happens when the reader moves from one section to the next. A new section is brought in beside the old one, which
+// what happens when the reader moves from one section to the next. A new section is brought in beside the old one, which
 // stays until it is laid out; then the two slide (or, held like a book, a leaf turns). In the book posture the neighbouring
-// sections also wait, laid out and hidden, so a finger can pull the leaf over the end of a section and a tap turns at once.
+// sections also wait, laid out and hidden, so a finger can pull the leaf over the end of a section and a tap turns at once
 @Stable
 internal class SectionStage(
     private val position: BookPosition,
@@ -351,8 +351,8 @@ internal fun SectionStageHost(
     if (stage.showing == null || (stage.slow && feed.loading)) LoadingState()
 }
 
-// The leaf between two sections: forward, the right page of the old section turns over onto the new one; back, the left
-// page turns back onto the earlier section. [progress] runs 0 to 1 in the direction of the turn.
+// the leaf between two sections: forward, the right page of the old section turns over onto the new one; back, the left
+// page turns back onto the earlier section. [progress] runs 0 to 1 in the direction of the turn
 @Composable
 private fun Leaf(
     from: List<Piece>,

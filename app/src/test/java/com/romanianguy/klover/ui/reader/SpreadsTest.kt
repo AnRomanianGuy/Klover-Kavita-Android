@@ -59,7 +59,7 @@ class SpreadsTest {
         val dual = buildSpreads(10, dual = true)
         val single = buildSpreads(10, dual = false)
         // Looking at the spread with pages 3 and 4, then folding: we land on that spread's first page (3),
-        // so the reader never jumps to something the user had not just seen.
+        // so the reader never jumps to something the user had not just seen
         val dualIndex = dual.indexOfPage(4)
         assertEquals(listOf(3, 4), dual[dualIndex].pages)
         assertEquals(3, single[single.indexOfPage(dual[dualIndex].first)].first)
@@ -69,7 +69,7 @@ class SpreadsTest {
 
     @Test
     fun aChapterStartNeverJoinsThePageBeforeIt() {
-        // 12 pages, chapters starting at 0, 4 and 8: pairing would put pages 3 and 4 together.
+        // 12 pages, chapters starting at 0, 4 and 8: pairing would put pages 3 and 4 together
         val spreads = buildSpreads(12, dual = true, breaks = setOf(0, 4, 8))
         assertEquals(
             listOf(listOf(0), listOf(1, 2), listOf(3), listOf(4, 5), listOf(6, 7), listOf(8, 9), listOf(10, 11)),

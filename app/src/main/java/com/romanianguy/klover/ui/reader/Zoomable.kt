@@ -147,7 +147,7 @@ fun Modifier.zoomable(
         .then(gestures)
         .onSizeChanged {
             // A new window size (folding, rotating, resizing) leaves the old zoom and its region pointing at the
-            // wrong place.
+            // wrong place
             if (state.size != IntSize.Zero && state.size != it) state.resetInstantly()
             state.size = it
         }

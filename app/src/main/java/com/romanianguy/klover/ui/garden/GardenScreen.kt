@@ -128,7 +128,7 @@ fun GardenScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     }
     val recap = remember(history, summary) { recapOf(history, summary, System.currentTimeMillis()) }
     // A badge once earned stays earned (a weekly goal in the weeks after, too); what the facts say now counts at
-    // once.
+    // once
     val kept by koinInject<BadgeWatcher>().earned.collectAsStateWithLifecycle(emptySet())
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()

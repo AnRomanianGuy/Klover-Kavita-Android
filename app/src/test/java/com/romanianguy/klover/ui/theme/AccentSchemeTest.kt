@@ -15,7 +15,7 @@ class AccentSchemeTest {
         return (hi + 0.05f) / (lo + 0.05f)
     }
 
-    // Custom has no colour of its own: it follows the hue slider.
+    // Custom has no colour of its own: it follows the hue slider
     private val seeds = Accent.entries.filter { it != Accent.Custom }.mapNotNull { it.seed }
 
     @Test
@@ -48,7 +48,7 @@ class AccentSchemeTest {
         assertEquals(Color.Black, amoled.background)
         assertEquals(Color.Black, amoled.surface)
         assertEquals(dark.primary, amoled.primary)
-        // Cards still step up from the black so they stay distinguishable.
+        // Cards still step up from the black so they stay distinguishable
         assertTrue(amoled.surfaceContainerHighest.luminance() > amoled.surfaceContainerLow.luminance())
         assertTrue(contrast(amoled.surface, amoled.onSurface) >= 7f)
     }

@@ -74,7 +74,7 @@ class DownloadsViewModel(
         manager.coverFile(chapterId)?.let { Uri.fromFile(it).toString() } ?: urls.chapterCover(chapterId)
 
     init {
-        // Positions read offline go to the server as soon as it can be reached.
+        // positions read offline go to the server as soon as it can be reached
         viewModelScope.launch { runCatching { manager.syncPending() } }
     }
 

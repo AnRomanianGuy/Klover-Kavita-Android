@@ -374,7 +374,7 @@ internal fun BookReaderContent(
             override fun onSwipeOut(direction: Int, travel: Float, speed: Float) = stage.swipeOut(direction, travel, speed)
 
             override fun onTap(zone: Int) {
-                // zone: -1 left edge, 1 right edge, 0 middle. Tap zones off makes every tap a middle tap.
+                // zone: -1 left edge, 1 right edge, 0 middle. Tap zones off makes every tap a middle tap
                 val effective = if (!prefs.tapZones) 0 else if (prefs.invertTapZones) -zone else zone
                 if (effective == 0) overlayVisible = !overlayVisible else turn(effective)
             }

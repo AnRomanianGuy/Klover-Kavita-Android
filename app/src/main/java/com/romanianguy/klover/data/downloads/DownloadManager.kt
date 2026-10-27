@@ -642,7 +642,7 @@ class DownloadManager(
         val request = Request.Builder().url(url).apply { if (offset > 0) header("Range", "bytes=$offset-") }.build()
         val response = client.newCall(request).await()
         return response.use {
-            // 416: the partial file already has every byte.
+            // 416: the partial file already has every byte
             if (it.code == 416 && part.isFile) {
                 part.renameTo(target)
                 return@use it.header("Content-Type")?.substringBefore(';')?.trim()

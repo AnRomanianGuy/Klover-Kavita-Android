@@ -126,7 +126,7 @@ class SettingsViewModel(
     }
 
     fun signOut() {
-        // Signing out is final for this profile: its saved login goes with it (the other profiles stay to pick from).
+        // signing out is final for this profile: its saved login goes with it (the other profiles stay to pick from)
         profiles.activeKey.value?.let(profiles::remove)
         viewModelScope.launch { auth.signOut() }
     }

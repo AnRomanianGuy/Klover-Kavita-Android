@@ -86,7 +86,7 @@ class LibraryViewModel(
             val genres = runCatching { repo.genres() }.getOrNull().orEmpty()
             _state.update { it.copy(genres = genres.sortedBy { g -> g.title.lowercase() }) }
         }
-        // Typing is debounced; library / sort changes go through reload() directly.
+        // typing is debounced; library / sort changes go through reload() directly
         viewModelScope.launch {
             _state
                 .map { it.query }
@@ -192,7 +192,7 @@ class LibraryViewModel(
             }
             val result = marks?.mark(PendingMark(MarkKind.Series, seriesId, 0, read))
                 ?: if (runCatching { repo.markSeries(seriesId, read) }.isFailure) MarkResult.Failed else MarkResult.Done
-            // Queued keeps the card as marked: it reaches the server when it can.
+            // queued keeps the card as marked: it reaches the server when it can
             if (result == MarkResult.Failed) _state.update { it.copy(items = before) }
         }
     }

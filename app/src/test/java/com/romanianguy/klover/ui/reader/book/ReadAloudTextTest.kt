@@ -31,7 +31,7 @@ class ReadAloudTextTest {
             assertEquals(c.text, text.substring(c.start, c.start + c.text.length))
             last = c.start
         }
-        // Nothing is lost: the pieces together are the text without its separating spaces.
+        // nothing is lost: the pieces together are the text without its separating spaces
         assertEquals(text.replace(" ", ""), chunks.joinToString("") { it.text }.replace(" ", ""))
     }
 
@@ -51,7 +51,7 @@ class ReadAloudTextTest {
             listOf("Heading\nFirst paragraph here."),
             chunkForSpeech("Heading\nFirst paragraph here.", max = 200).map { it.text },
         )
-        // ...but not when that would be too long.
+        // ...but not when that would be too long
         assertEquals(
             listOf("Heading", "First paragraph here."),
             chunkForSpeech("Heading\nFirst paragraph here.", max = 25).map { it.text },
@@ -76,7 +76,7 @@ class ReadAloudTextTest {
         val range = sentenceAt(text, second + 5)
         assertEquals("Second one is a little longer!", text.substring(range.first, range.last + 1))
         assertEquals("First one here.", text.substring(sentenceAt(text, 0).first, sentenceAt(text, 0).last + 1))
-        // A line break ends a sentence too (the break itself is not part of it).
+        // A line break ends a sentence too (the break itself is not part of it)
         val third = sentenceAt(text, text.indexOf("Third"))
         assertEquals("Third?", text.substring(third.first, third.last + 1))
         assertEquals("Fourth line", text.substring(sentenceAt(text, text.length - 1).first))
@@ -120,11 +120,11 @@ class ReadAloudTextTest {
     @Test
     fun previousSentenceRestartsTheCurrentOneOnlyWhenWellIntoIt() {
         val second = text.indexOf("Second")
-        // Right at the start of a sentence: go to the one before.
+        // Right at the start of a sentence: go to the one before
         assertEquals(0, previousSentenceStart(text, second + 3))
-        // Well into a sentence: back to its own start.
+        // well into a sentence: back to its own start
         assertEquals(second, previousSentenceStart(text, second + 25, restartAfter = 20))
-        // Not far enough in to count as "well into" with the default threshold: goes to the one before.
+        // not far enough in to count as "well into" with the default threshold: goes to the one before
         assertEquals(0, previousSentenceStart(text, second + 25))
         assertEquals(0, previousSentenceStart(text, 0))
     }

@@ -11,7 +11,7 @@ import org.junit.Test
 import java.nio.file.Files
 
 class InnerReadMarksTest {
-    // A file of 12 pages: chapters of 4 pages each.
+    // A file of 12 pages: chapters of 4 pages each
     private val chapters = listOf(
         InnerChapter(0, 4, "Chapter 1", "1"),
         InnerChapter(4, 8, "Chapter 2", "2"),

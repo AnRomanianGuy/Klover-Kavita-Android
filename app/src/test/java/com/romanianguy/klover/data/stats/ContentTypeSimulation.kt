@@ -21,7 +21,7 @@ class ContentTypeSimulation {
         val errors = ArrayList<Float>()
         val kinds = listOf(Kind(PaceKind.Manga, 7f), Kind(PaceKind.Pages, 20f), Kind(PaceKind.Pdf, 50f))
         repeat(150) {
-            // What the reader has learnt, per content kind (or - the old way - for all page-like content together).
+            // what the reader has learnt, per content kind (or - the old way - for all page-like content together)
             val global = HashMap<String, PaceSample?>()
             for (chapter in 0 until 24) {
                 val k = kinds[chapter % kinds.size]
@@ -34,7 +34,7 @@ class ContentTypeSimulation {
                     val before = global[key]
                     global[key] = addPace(PaceKind.Pages, before, times[page], 1f)
                     if (chapter >= 6 && page + 1 in setOf(6, 16)) {
-                        // The prior a chapter starts from is the kind's own starting guess when kinds are separate.
+                        // the prior a chapter starts from is the kind's own starting guess when kinds are separate
                         val prior = if (separate) k.kind else PaceKind.Pages
                         val estimate = estimatePace(prior, global[key], null, session) * (40 - 1 - page + 0.5f)
                         val actual = times.drop(page + 1).sum()

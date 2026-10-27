@@ -342,7 +342,7 @@ private fun AppNavDisplay(navigator: AppNavigator, bookMode: Boolean, openSeries
                 chapterId = key.chapterId,
                 startPage = key.startPage,
                 onBack = { navigator.pop() },
-                // Moving to another chapter replaces the reader instead of stacking readers.
+                // moving to another chapter replaces the reader instead of stacking readers
                 onOpenChapter = { navigator.replaceTop(ReaderKey(it)) },
             )
         }

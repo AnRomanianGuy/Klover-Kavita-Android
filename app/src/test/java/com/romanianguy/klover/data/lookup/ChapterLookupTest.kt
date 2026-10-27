@@ -87,7 +87,7 @@ class ChapterLookupTest {
         assertEquals(123, found.last().endExclusive)
         assertTrue(found.all { it.estimated })
         assertEquals("Chapter 2 · Pochitas Whereabouts", found[1].title)
-        // A file of different length scales them.
+        // A file of different length scales them
         val scaled = estimateInnerChapters(list, filePages = 246)
         assertEquals(listOf(0, 106, 158, 206), scaled.map { it.start })
     }
@@ -95,7 +95,7 @@ class ChapterLookupTest {
     @Test
     fun aFileOfJustOneChapterIsNotSplitByTheWholeVolumesChapters() {
         val list = parseVolumeChapters(chapters)
-        // 25 pages is about one chapter of this volume, not the volume.
+        // 25 pages is about one chapter of this volume, not the volume
         assertTrue(estimateInnerChapters(list, filePages = 25).isEmpty())
         assertTrue(estimateInnerChapters(list, filePages = 400).isEmpty())
     }
@@ -126,10 +126,10 @@ class ChapterLookupTest {
         assertNotNull(first)
         assertEquals(4, first!!.size)
         val before = net.requests.size
-        // The second time it comes from what was kept.
+        // the second time it comes from what was kept
         assertEquals(4, lookup.volumeChapters(listOf("Chainsaw Man"), 1, network = true)!!.size)
         assertEquals(before, net.requests.size)
-        // Only the title and the volume were sent, to the public catalogue.
+        // only the title and the volume were sent, to the public catalogue
         assertTrue(net.requests.all { it.startsWith("https://api.mangadex.org/") })
         assertTrue(net.requests.none { it.contains("apiKey", ignoreCase = true) || it.contains("token", ignoreCase = true) })
     }

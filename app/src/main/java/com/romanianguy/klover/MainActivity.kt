@@ -53,7 +53,7 @@ class MainActivity : ComponentActivity() {
         val chapter = intent.getIntExtra(ContinueShortcut.EXTRA_CHAPTER, 0)
         val account = intent.getStringExtra(ContinueShortcut.EXTRA_ACCOUNT)
         if (chapter > 0 && account != null) LaunchRequests.pending.value = LaunchRequests.Continue(chapter, account)
-        // Handled once: turning the phone or coming back must not open it again.
+        // handled once: turning the phone or coming back must not open it again
         intent.action = null
     }
 

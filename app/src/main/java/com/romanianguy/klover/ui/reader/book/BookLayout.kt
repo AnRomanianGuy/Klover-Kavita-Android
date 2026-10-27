@@ -496,7 +496,7 @@ internal fun layoutBook(
         return Laid(image, null, 0f, w, h, 0.3f * em, paraGap, false, float = group) to consumed
     }
 
-    // 1. Measure every block at the width it will have.
+    // 1. Measure every block at the width it will have
     val laid = ArrayList<Laid>(blocks.size)
     var next = 0
     while (next < blocks.size) {
@@ -538,7 +538,7 @@ internal fun layoutBook(
         next++
     }
 
-    // 2. Pour them into columns.
+    // 2. Pour them into columns
     val columns = ArrayList<List<Piece>>()
     var current = ArrayList<Piece>()
     var y = 0f
@@ -656,13 +656,13 @@ internal fun layoutBook(
             var fit = end - line
             val left = lines - end
             if (fit > 0 && left > 0) {
-                // Orphans and widows: a lone line is not left at the foot of a column or carried to the top of the
-                // next.
+                // orphans and widows: a lone line is not left at the foot of a column or carried to the top of the
+                // next
                 if (line == 0 && fit < 2 && current.isNotEmpty()) fit = 0
                 else if (left == 1 && fit >= 3) fit -= 1
             }
             if (fit == lines - line && item.keepWithNext && current.isNotEmpty()) {
-                // A heading that would end a column goes to the next one, with its text.
+                // A heading that would end a column goes to the next one, with its text
                 val need = layout.getLineBottom(lines - 1) + followHeight(index)
                 if (need > room) fit = 0
             }
@@ -696,7 +696,7 @@ internal fun layoutBook(
     }
     if (current.isNotEmpty() || columns.isEmpty()) columns += current
 
-    // 3. Group columns into screens and give every piece its place on its screen.
+    // 3. Group columns into screens and give every piece its place on its screen
     val screens = ArrayList<List<Piece>>()
     var c = 0
     while (c < columns.size) {

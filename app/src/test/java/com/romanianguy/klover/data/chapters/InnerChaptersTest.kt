@@ -11,7 +11,7 @@ class InnerChaptersTest {
 
     @Test
     fun foldersPerChapterAreFoundAsKavitaNamesThem() {
-        // Kavita puts the folder's name in front of the page's, joined with an underscore.
+        // Kavita puts the folder's name in front of the page's, joined with an underscore
         val names = pages("Chapter 1_", 4) + pages("Chapter 2_", 5) + pages("Chapter 3_", 3)
         val found = detectInnerChapters(names)
         assertEquals(listOf(0 to 4, 4 to 9, 9 to 12), found.map { it.start to it.endExclusive })
@@ -72,7 +72,7 @@ class InnerChaptersTest {
 
     @Test
     fun aSplitIntoTinyPiecesIsNotBelieved() {
-        // Every page its own "chapter": the names were read wrongly.
+        // every page its own "chapter": the names were read wrongly
         val names = (1..12).map { "c$it.jpg" }
         assertTrue(detectInnerChapters(names).isEmpty())
     }
@@ -153,7 +153,7 @@ class InnerChaptersTest {
 
     @Test
     fun foldersNamedCAndAZeroPaddedNumberAreChapters() {
-        // c020 .. c026 with plain page numbers inside, the way a scanlation zip is laid out.
+        // c020 .. c026 with plain page numbers inside, the way a scanlation zip is laid out
         val names = (20..26).flatMap { chapter -> pages("c0${chapter}_", 5 + chapter % 3, ext = "jpg") }
         val found = detectInnerChapters(names)
         assertEquals((20..26).map { it.toString() }, found.map { it.number })

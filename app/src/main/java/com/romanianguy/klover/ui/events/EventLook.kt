@@ -12,8 +12,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.romanianguy.klover.data.events.SeasonalEvent
 
-// How one event looks: the decor over the screen, the decor for the left page of an open book, what sits on the floating
-// bar, and how a profile that took the event is dressed (ring, badge in its corner, name in the editor).
+// how one event looks: the decor over the screen, the decor for the left page of an open book, what sits on the floating
+// bar, and how a profile that took the event is dressed (ring, badge in its corner, name in the editor)
 internal class EventLook(
     @StringRes val name: Int,
     val ring: List<Color>,
@@ -30,8 +30,8 @@ internal fun SeasonalEvent.look(): EventLook = when (this) {
     SeasonalEvent.ChristmasNewYear -> NewYearLook
 }
 
-// Drawn over the app and never in the way of a touch. [startX] is where the page starts when a book is open on two
-// pages, [perched] means the floating bar is up and the things sit on it instead of in the corners.
+// drawn over the app and never in the way of a touch. [startX] is where the page starts when a book is open on two
+// pages, [perched] means the floating bar is up and the things sit on it instead of in the corners
 @Composable
 fun SeasonalDecor(bottomInset: Dp, modifier: Modifier = Modifier, startX: Dp = 0.dp, perched: Boolean = false) {
     val look = LocalActiveEvent.current?.event?.look() ?: return

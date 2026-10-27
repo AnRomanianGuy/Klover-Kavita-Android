@@ -34,7 +34,7 @@ class BookAccuracySimulation {
         val rnd = Random(21)
         val errors = ArrayList<Float>()
         repeat(runs) {
-            // A book of 18 sections of very different length (a few short ones: title page, notes).
+            // A book of 18 sections of very different length (a few short ones: title page, notes)
             val sections = 18
             val lengths = List(sections) { i -> (if (i == 0 || i == sections - 1) logNormal(rnd, 2500f, 0.5f) else logNormal(rnd, 16000f, 0.55f)).toInt().coerceAtLeast(400) }
             val total = lengths.sum()
@@ -45,7 +45,7 @@ class BookAccuracySimulation {
             var session: PaceSample? = null
             val seen = HashMap<Int, Int>()
 
-            // The reading, screen by screen: how long each took, in order.
+            // the reading, screen by screen: how long each took, in order
             class Screen(
                 val section: Int,
                 val index: Int,
@@ -75,7 +75,7 @@ class BookAccuracySimulation {
             for ((i, screen) in screens.withIndex()) {
                 seen[screen.section] = lengths[screen.section]
                 val isLastOfSection = i + 1 >= screens.size || screens[i + 1].section != screen.section
-                // The reader only learns from a screen when it turns to the next one in the same section.
+                // the reader only learns from a screen when it turns to the next one in the same section
                 if (!isLastOfSection) {
                     session = addPace(PaceKind.Text, session, screen.seconds, screen.chars.toFloat())
                     global = addPace(PaceKind.Text, global, screen.seconds, screen.chars.toFloat())

@@ -61,7 +61,7 @@ class SessionManager(
                     ),
                 )
             } else {
-                // Nothing stored, or the secrets cannot be decrypted (restored backup, wiped keystore).
+                // nothing stored, or the secrets cannot be decrypted (restored backup, wiped keystore)
                 if (server != null) context.sessionStore.edit { it.clear() }
                 SessionState.SignedOut
             }

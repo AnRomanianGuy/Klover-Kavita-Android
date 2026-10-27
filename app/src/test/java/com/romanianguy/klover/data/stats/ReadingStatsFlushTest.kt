@@ -20,7 +20,7 @@ class ReadingStatsFlushTest {
     fun whatWasCountedIsOnDiskAtOnceAfterAFlush() {
         val file = folder.newFile("stats.json")
         file.delete()
-        // The writer that waits a moment before saving never gets to run in this test: only flush() can have written.
+        // the writer that waits a moment before saving never gets to run in this test: only flush() can have written
         val stats = ReadingStats(SingleFile(file), CoroutineScope(Job() + Dispatchers.Unconfined), today = { today })
         stats.addSeconds(90)
         stats.addPages(3)

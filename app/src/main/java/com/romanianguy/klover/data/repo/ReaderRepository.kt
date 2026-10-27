@@ -36,7 +36,7 @@ class ReaderRepository(private val api: KavitaApi) {
 
     suspend fun bookPage(chapterId: Int, page: Int): String = withContext(Dispatchers.IO) {
         val text = api.bookPage(chapterId, page).string()
-        // ASP.NET may JSON-encode a string result depending on content negotiation; undo that if it did.
+        // ASP.NET may JSON-encode a string result depending on content negotiation; undo that if it did
         if (text.length >= 2 && text.first() == '"' && text.last() == '"') {
             runCatching { KavitaJson.decodeFromString(String.serializer(), text) }.getOrDefault(text)
         } else {

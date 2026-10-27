@@ -14,7 +14,7 @@ const val FIVE_LEAF_GUARANTEE = 55
 
 // 0..1, fixed by the entry: same chapter and moment give the same
 fun luck(entry: HistoryEntry): Double {
-    // SplitMix64 of the chapter and the time: well spread, and no state to keep.
+    // SplitMix64 of the chapter and the time: well spread, and no state to keep
     var z = (entry.chapterId.toLong() shl 32) xor entry.at xor 0x9E3779B97F4A7C15uL.toLong()
     z = (z xor (z ushr 30)) * -4658895280553007687L
     z = (z xor (z ushr 27)) * -7723592293110705685L

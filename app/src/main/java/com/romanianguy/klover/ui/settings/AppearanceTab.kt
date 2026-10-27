@@ -276,7 +276,7 @@ private fun AccentSwatches(settings: AppSettings, onSelect: (Accent) -> Unit) {
                     .clip(CircleShape)
                     .background(
                         if (accent == Accent.Custom && settings.accent != Accent.Custom) {
-                            // Not chosen yet: a rainbow, to say "pick any colour".
+                            // not chosen yet: a rainbow, to say "pick any colour"
                             Brush.sweepGradient(
                                 listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red),
                             )
