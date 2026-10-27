@@ -437,6 +437,9 @@ private const val IDLE_RAIL_ALPHA = 0.4f
 private val RAIL_TOP = 72.dp
 private val RAIL_BOTTOM = 24.dp
 private val PANEL_WIDTH = 76.dp
+
+// the panel stays above the time and streak pills that sit along the bottom edge while the controls are shown
+private val PANEL_BOTTOM = 64.dp
 private val PANEL_MARGIN = 8.dp
 private val PANEL_PAD = 12.dp
 private val PANEL_LABEL = 28.dp
@@ -452,7 +455,7 @@ private fun progressGeometry(size: Size, density: Float, insetTop: Float, insetB
         size.width - (PANEL_MARGIN + PANEL_WIDTH).value * density,
         top,
         size.width - PANEL_MARGIN.value * density,
-        bottom,
+        size.height - insetBottom - PANEL_BOTTOM.value * density,
     )
     val trackTop = card.top + (PANEL_PAD + PANEL_LABEL + PANEL_BUTTON + PANEL_TRACK_GAP).value * density
     val trackBottom = card.bottom - (PANEL_PAD + PANEL_BUTTON + PANEL_TRACK_GAP).value * density
