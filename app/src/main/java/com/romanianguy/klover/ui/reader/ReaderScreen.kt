@@ -170,7 +170,10 @@ fun ReaderScreen(
 
             is Loadable.Ready -> {
                 val ready = state.value
-                if (ready.format.isPaged) {
+                if (ready.format.isPaged && ready.info.pages <= 0) {
+                    ErrorState(message = stringResource(R.string.reader_no_pages), onRetry = null)
+                    BackHandler(onBack = onBack)
+                } else if (ready.format.isPaged) {
                     val urls = koinInject<ServerUrls>()
                     val source = remember(ready) { ImagePageSource(ready.chapterId, ready.info, urls, viewModel.localPageDir()) }
                     PagedReaderContent(ready, viewModel, source, onBack, onOpenChapter)

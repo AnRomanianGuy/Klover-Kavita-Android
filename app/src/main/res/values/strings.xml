@@ -262,6 +262,7 @@
 
     <!-- Reader -->
     <string name="reader_unsupported">This format can\'t be opened in Klover yet.</string>
+    <string name="reader_no_pages">This chapter has no pages. The file may be empty or damaged.</string>
     <string name="reader_preparing">Preparing document…</string>
     <string name="reader_settings">Reader settings</string>
     <string name="reader_next_chapter">Next chapter</string>
