@@ -256,64 +256,94 @@ internal fun VolumeSheet(
                             )
                         }
                         DropdownMenu(expanded = menuFor == row.key, onDismissRequest = { menuFor = null }) {
-                            if (read < READ) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.action_mark_read)) },
-                                    leadingIcon = { Icon(Icons.Outlined.DoneAll, contentDescription = null) },
-                                    onClick = { menuFor = null; mark(row, true) },
-                                )
-                            }
-                            if (read > 0f) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.action_mark_unread)) },
-                                    leadingIcon = { Icon(Icons.Outlined.RemoveDone, contentDescription = null) },
-                                    onClick = { menuFor = null; mark(row, false) },
-                                )
-                            }
-                            if (canDownload) {
-                                val failedDownload = download is DownloadBadge.Active && download.failed
-                                val have = (download is DownloadBadge.Done || download is DownloadBadge.Active) && !failedDownload
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            stringResource(
-                                                when {
-                                                    failedDownload -> R.string.swipe_retry_download
-                                                    have && wholeFileDownloaded -> R.string.swipe_remove_volume_download
-                                                    have -> R.string.swipe_remove_download
-                                                    else -> R.string.swipe_download
-                                                },
-                                            ),
-                                        )
-                                    },
-                                    leadingIcon = {
-                                        Icon(if (have) Icons.Outlined.DeleteOutline else Icons.Outlined.Download, contentDescription = null)
-                                    },
-                                    onClick = { menuFor = null; onToggleDownload(row.file, partOf(row)) },
-                                )
-                                val ahead = list.drop(index).take(DOWNLOAD_AHEAD)
-                                    .filter { badgeOf(it) == DownloadBadge.None || badgeOf(it) == DownloadBadge.Partial }
-                                if (ahead.size > 1) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.swipe_download_next, ahead.size)) },
-                                        leadingIcon = { Icon(Icons.Outlined.Download, contentDescription = null) },
-                                        onClick = { menuFor = null; onDownloadMany(ahead.map { it.file to partOf(it) }) },
-                                    )
-                                }
-                            }
-                            val unreadAbove = list.take(index).filter { readOf(it) < READ }
-                            if (unreadAbove.isNotEmpty()) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.swipe_mark_above_read)) },
-                                    leadingIcon = { Icon(Icons.Outlined.DoneAll, contentDescription = null) },
-                                    onClick = { menuFor = null; unreadAbove.forEach { mark(it, true) } },
-                                )
-                            }
+                            ChapterMenuItems(
+                                read = read,
+                                download = download,
+                                canDownload = canDownload,
+                                wholeFileDownloaded = wholeFileDownloaded,
+                                ahead = {
+                                    list.drop(index).take(DOWNLOAD_AHEAD)
+                                        .filter { badgeOf(it) == DownloadBadge.None || badgeOf(it) == DownloadBadge.Partial }
+                                },
+                                unreadAbove = { list.take(index).filter { readOf(it) < READ } },
+                                onClose = { menuFor = null },
+                                onMark = { target, asRead -> mark(target ?: row, asRead) },
+                                onToggleDownload = { onToggleDownload(row.file, partOf(row)) },
+                                onDownloadMany = { many -> onDownloadMany(many.map { it.file to partOf(it) }) },
+                            )
                         }
                     }
                 }
             }
         }
+    }
+}
+
+// the lists are computed only when the menu is open, so a long volume does no extra work per row
+@Composable
+private fun ChapterMenuItems(
+    read: Float,
+    download: DownloadBadge,
+    canDownload: Boolean,
+    wholeFileDownloaded: Boolean,
+    ahead: () -> List<VolumeRow>,
+    unreadAbove: () -> List<VolumeRow>,
+    onClose: () -> Unit,
+    onMark: (row: VolumeRow?, read: Boolean) -> Unit,
+    onToggleDownload: () -> Unit,
+    onDownloadMany: (List<VolumeRow>) -> Unit,
+) {
+    if (read < READ) {
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.action_mark_read)) },
+            leadingIcon = { Icon(Icons.Outlined.DoneAll, contentDescription = null) },
+            onClick = { onClose(); onMark(null, true) },
+        )
+    }
+    if (read > 0f) {
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.action_mark_unread)) },
+            leadingIcon = { Icon(Icons.Outlined.RemoveDone, contentDescription = null) },
+            onClick = { onClose(); onMark(null, false) },
+        )
+    }
+    if (canDownload) {
+        val failedDownload = download is DownloadBadge.Active && download.failed
+        val have = (download is DownloadBadge.Done || download is DownloadBadge.Active) && !failedDownload
+        DropdownMenuItem(
+            text = {
+                Text(
+                    stringResource(
+                        when {
+                            failedDownload -> R.string.swipe_retry_download
+                            have && wholeFileDownloaded -> R.string.swipe_remove_volume_download
+                            have -> R.string.swipe_remove_download
+                            else -> R.string.swipe_download
+                        },
+                    ),
+                )
+            },
+            leadingIcon = {
+                Icon(if (have) Icons.Outlined.DeleteOutline else Icons.Outlined.Download, contentDescription = null)
+            },
+            onClick = { onClose(); onToggleDownload() },
+        )
+        val next = ahead()
+        if (next.size > 1) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.swipe_download_next, next.size)) },
+                leadingIcon = { Icon(Icons.Outlined.Download, contentDescription = null) },
+                onClick = { onClose(); onDownloadMany(next) },
+            )
+        }
+    }
+    val above = unreadAbove()
+    if (above.isNotEmpty()) {
+        DropdownMenuItem(
+            text = { Text(stringResource(R.string.swipe_mark_above_read)) },
+            leadingIcon = { Icon(Icons.Outlined.DoneAll, contentDescription = null) },
+            onClick = { onClose(); above.forEach { onMark(it, true) } },
+        )
     }
 }
 
