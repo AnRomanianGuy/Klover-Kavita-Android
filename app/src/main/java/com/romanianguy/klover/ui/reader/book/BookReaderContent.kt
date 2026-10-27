@@ -64,6 +64,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.romanianguy.klover.R
 import com.romanianguy.klover.data.network.ServerUrls
+import com.romanianguy.klover.data.prefs.AppSettings
 import com.romanianguy.klover.data.prefs.PageTurn
 import com.romanianguy.klover.data.prefs.PrefKeys
 import com.romanianguy.klover.data.session.SessionManager
@@ -141,34 +142,7 @@ internal fun BookReaderContent(
         }
     }
     fun stopReading() = readAloud.end()
-    LaunchedEffect(position.section) {
-        position.text = ""
-        position.textReady = false
-        // the voice already moved on to this section by itself; anything else starts the section over
-        if (!(readAloud.active && readAloud.section == position.section)) {
-            readAloud.reset(position.resumeAt.takeIf { it < 0.95f } ?: 0f)
-        }
-    }
-    // new text arrived while reading: carry on (picture-only pages count as read)
-    LaunchedEffect(position.text, position.textReady) {
-        if (position.textReady && wantsPlay && !paused && readAloud.section != position.section) {
-            readAloud.play(position.section, position.text, readAloud.progress)
-        }
-    }
-    LaunchedEffect(readAloud.position, readAloud.wordEnd, wantsPlay, position.textReady) {
-        if (wantsPlay && position.textReady && position.text.isNotEmpty()) {
-            val sentence = sentenceAt(position.text, readAloud.position)
-            controller.highlight(sentence.first, sentence.last + 1, readAloud.position, readAloud.wordEnd)
-        } else if (position.textReady) {
-            controller.highlight(-1, -1, -1, -1)
-        }
-    }
-    LaunchedEffect(readAloud.failed) {
-        if (readAloud.failed) {
-            stopReading()
-            Toast.makeText(context, R.string.read_aloud_unavailable, Toast.LENGTH_LONG).show()
-        }
-    }
+    ReadAloudEffects(position, readAloud, controller)
 
     val style = rememberBookStyle(prefs, layout)
     val layoutDirection = LocalLayoutDirection.current
@@ -228,28 +202,7 @@ internal fun BookReaderContent(
         }
     }
 
-    // what the voice needs to carry on alone, and the media notification name (not the book's in incognito)
-    val resources = LocalResources.current
-    val aloudTitle = if (prefs.incognito) stringResource(R.string.read_aloud) else ready.info.seriesName.orEmpty()
-    val aloudChapter = if (prefs.incognito) "" else ready.info.title?.takeIf { it.isNotBlank() } ?: ready.info.chapterTitle.orEmpty()
-    SideEffect {
-        readAloud.host = NarrationHost(
-            sections = sections,
-            autoNext = prefs.ttsAutoNext,
-            title = aloudTitle,
-            subtitle = { index ->
-                val label = resources.getString(R.string.book_section_label, index + 1, sections)
-                if (aloudChapter.isBlank()) label else "$aloudChapter  ·  $label"
-            },
-            loadSpeech = { index -> withContext(Dispatchers.Default) { parseBookSection(viewModel.bookSection(index)).speech } },
-            onAdvanced = { index -> viewModel.saveProgress(index) },
-        )
-    }
-    // the voice moved to another section while the screen was off: catch the page up
-    LaunchedEffect(readAloud.section) {
-        val voice = readAloud.section
-        if (readAloud.active && voice >= 0 && voice != position.section) position.open(voice, readAloud.progress)
-    }
+    NarrationHostEffect(readAloud, position, ready, viewModel, prefs, sections)
     val readAloudBar: @Composable (Modifier) -> Unit = { barModifier ->
         ReadAloudBar(
             paused = paused,
@@ -443,16 +396,12 @@ internal fun BookReaderContent(
                     extra = { if (wantsPlay) readAloudBar(Modifier) },
                     insights = insights,
                     actions = {
-                        ReaderToolsButton(viewModel) { showTools = true }
-                        IconButton(onClick = { if (wantsPlay) stopReading() else startReading() }) {
-                            Icon(Icons.Filled.Headphones, contentDescription = stringResource(R.string.read_aloud))
-                        }
-                        IconButton(onClick = { showToc = true }) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.FormatListBulleted,
-                                contentDescription = stringResource(R.string.book_contents),
-                            )
-                        }
+                        BookActions(
+                            viewModel,
+                            onTools = { showTools = true },
+                            onReadAloud = { if (wantsPlay) stopReading() else startReading() },
+                            onContents = { showToc = true },
+                        )
                     },
                 )
             }
@@ -475,16 +424,12 @@ internal fun BookReaderContent(
                     }
                 },
                 actions = {
-                    ReaderToolsButton(viewModel) { showTools = true }
-                    IconButton(onClick = { if (wantsPlay) stopReading() else startReading() }) {
-                        Icon(Icons.Filled.Headphones, contentDescription = stringResource(R.string.read_aloud))
-                    }
-                    IconButton(onClick = { showToc = true }) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.FormatListBulleted,
-                            contentDescription = stringResource(R.string.book_contents),
-                        )
-                    }
+                    BookActions(
+                        viewModel,
+                        onTools = { showTools = true },
+                        onReadAloud = { if (wantsPlay) stopReading() else startReading() },
+                        onContents = { showToc = true },
+                    )
                     IconButton(onClick = { showSettings = true }) {
                         Icon(Icons.Filled.Tune, contentDescription = stringResource(R.string.reader_settings))
                     }
@@ -615,6 +560,83 @@ internal fun BookReaderContent(
                 },
             )
         }
+    }
+}
+
+@Composable
+private fun ReadAloudEffects(position: BookPosition, readAloud: ReadAloud, controller: BookPageController) {
+    val context = LocalContext.current
+    LaunchedEffect(position.section) {
+        position.text = ""
+        position.textReady = false
+        // the voice already moved on to this section by itself; anything else starts the section over
+        if (!(readAloud.active && readAloud.section == position.section)) {
+            readAloud.reset(position.resumeAt.takeIf { it < 0.95f } ?: 0f)
+        }
+    }
+    // new text arrived while reading: carry on (picture-only pages count as read)
+    LaunchedEffect(position.text, position.textReady) {
+        if (position.textReady && readAloud.active && !readAloud.paused && readAloud.section != position.section) {
+            readAloud.play(position.section, position.text, readAloud.progress)
+        }
+    }
+    LaunchedEffect(readAloud.position, readAloud.wordEnd, readAloud.active, position.textReady) {
+        if (readAloud.active && position.textReady && position.text.isNotEmpty()) {
+            val sentence = sentenceAt(position.text, readAloud.position)
+            controller.highlight(sentence.first, sentence.last + 1, readAloud.position, readAloud.wordEnd)
+        } else if (position.textReady) {
+            controller.highlight(-1, -1, -1, -1)
+        }
+    }
+    LaunchedEffect(readAloud.failed) {
+        if (readAloud.failed) {
+            readAloud.end()
+            Toast.makeText(context, R.string.read_aloud_unavailable, Toast.LENGTH_LONG).show()
+        }
+    }
+}
+
+// what the voice needs to carry on alone, and the media notification name (not the book's in incognito)
+@Composable
+private fun NarrationHostEffect(
+    readAloud: ReadAloud,
+    position: BookPosition,
+    ready: ReaderData,
+    viewModel: ReaderViewModel,
+    prefs: AppSettings,
+    sections: Int,
+) {
+    val resources = LocalResources.current
+    val title = if (prefs.incognito) stringResource(R.string.read_aloud) else ready.info.seriesName.orEmpty()
+    val chapter = if (prefs.incognito) "" else ready.info.title?.takeIf { it.isNotBlank() } ?: ready.info.chapterTitle.orEmpty()
+    SideEffect {
+        readAloud.host = NarrationHost(
+            sections = sections,
+            autoNext = prefs.ttsAutoNext,
+            title = title,
+            subtitle = { index ->
+                val label = resources.getString(R.string.book_section_label, index + 1, sections)
+                if (chapter.isBlank()) label else "$chapter  ·  $label"
+            },
+            loadSpeech = { index -> withContext(Dispatchers.Default) { parseBookSection(viewModel.bookSection(index)).speech } },
+            onAdvanced = { index -> viewModel.saveProgress(index) },
+        )
+    }
+    // the voice moved to another section while the screen was off: catch the page up
+    LaunchedEffect(readAloud.section) {
+        val voice = readAloud.section
+        if (readAloud.active && voice >= 0 && voice != position.section) position.open(voice, readAloud.progress)
+    }
+}
+
+@Composable
+private fun BookActions(viewModel: ReaderViewModel, onTools: () -> Unit, onReadAloud: () -> Unit, onContents: () -> Unit) {
+    ReaderToolsButton(viewModel, onTools)
+    IconButton(onClick = onReadAloud) {
+        Icon(Icons.Filled.Headphones, contentDescription = stringResource(R.string.read_aloud))
+    }
+    IconButton(onClick = onContents) {
+        Icon(Icons.AutoMirrored.Filled.FormatListBulleted, contentDescription = stringResource(R.string.book_contents))
     }
 }
 
