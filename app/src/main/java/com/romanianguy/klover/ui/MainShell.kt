@@ -72,6 +72,7 @@ import com.romanianguy.klover.ui.garden.GardenScreen
 import com.romanianguy.klover.ui.history.HistoryScreen
 import com.romanianguy.klover.ui.home.HomeScreen
 import com.romanianguy.klover.ui.library.LibraryScreen
+import com.romanianguy.klover.ui.navigation.AppNavigator
 import com.romanianguy.klover.ui.navigation.BookContentsPage
 import com.romanianguy.klover.ui.navigation.DownloadsKey
 import com.romanianguy.klover.ui.navigation.FloatingBarFootprint
@@ -116,7 +117,6 @@ fun MainShell(startTab: TopLevelDestination = TopLevelDestination.Home) {
             activity?.finish()
         }
     }
-    val listDetailStrategy = rememberListDetailSceneStrategy<NavKey>()
 
     val launch by LaunchRequests.pending.collectAsStateWithLifecycle()
     val activeAccount by koinInject<ProfileStore>().activeKey.collectAsStateWithLifecycle()
@@ -223,83 +223,11 @@ fun MainShell(startTab: TopLevelDestination = TopLevelDestination.Home) {
                         Spacer(Modifier.width(bookGap))
                     }
                     Box(Modifier.weight(1f).fillMaxHeight()) {
-                CompositionLocalProvider(
-                    LocalProfilePicker provides if (bookMode) null else openProfilePicker,
-                ) {
-                NavDisplay(
-                    backStack = navigator.backStack,
-                    // Every tab root is in the list, so NavDisplay always intercepts Back; at the Home root we close
-                    // the app.
-                    onBack = { goBack() },
-                    sceneStrategies = if (bookMode) emptyList() else listOf(listDetailStrategy),
-                    entryDecorators = listOf(
-                        rememberSaveableStateHolderNavEntryDecorator(),
-                        rememberViewModelStoreNavEntryDecorator(),
-                    ),
-                    entryProvider = entryProvider {
-                        entry<HomeKey> {
-                            HomeScreen(
-                                onOpenSeries = { openSeries(it) },
-                                onOpenStats = { navigator.push(StatsKey) },
-                                onContinue = { navigator.push(ReaderKey(it)) },
-                                onOpenHistory = { navigator.push(HistoryKey) },
-                                onOpenGarden = { navigator.push(GardenKey) },
-                            )
-                        }
-                        entry<LibraryKey>(
-                            metadata = ListDetailSceneStrategy.listPane(
-                                detailPlaceholder = { SelectSeriesPlaceholder() },
-                            ),
+                        CompositionLocalProvider(
+                            LocalProfilePicker provides if (bookMode) null else openProfilePicker,
                         ) {
-                            LibraryScreen(
-                                onOpenSeries = { id -> openSeries(id) },
-                            )
+                            AppNavDisplay(navigator, bookMode, ::openSeries, ::goBack)
                         }
-                        entry<SeriesKey>(metadata = ListDetailSceneStrategy.detailPane()) { key ->
-                            SeriesScreen(
-                                seriesId = key.seriesId,
-                                onBack = { goBack() },
-                                onRead = { chapterId -> if (chapterId > 0) navigator.push(ReaderKey(chapterId)) },
-                                onReadFrom = { chapterId, page -> if (chapterId > 0) navigator.push(ReaderKey(chapterId, page)) },
-                            )
-                        }
-                        entry<WantToReadKey>(
-                            metadata = ListDetailSceneStrategy.listPane(
-                                detailPlaceholder = { SelectSeriesPlaceholder() },
-                            ),
-                        ) {
-                            LibraryScreen(
-                                wantToRead = true,
-                                onOpenSeries = { id -> openSeries(id) },
-                            )
-                        }
-                        entry<DownloadsKey> {
-                            DownloadsScreen(
-                                onRead = { chapterId -> navigator.push(ReaderKey(chapterId)) },
-                                onOpenSeries = { openSeries(it) },
-                            )
-                        }
-                        entry<SettingsKey> { SettingsScreen() }
-                        entry<StatsKey> { StatsScreen(onBack = { goBack() }, onOpenHistory = { navigator.push(HistoryKey) }) }
-                        entry<GardenKey> { GardenScreen(onBack = { goBack() }) }
-                        entry<HistoryKey> {
-                            HistoryScreen(
-                                onBack = { goBack() },
-                                onOpen = { chapterId, page -> navigator.push(ReaderKey(chapterId, page)) },
-                            )
-                        }
-                        entry<ReaderKey> { key ->
-                            ReaderScreen(
-                                chapterId = key.chapterId,
-                                startPage = key.startPage,
-                                onBack = { navigator.pop() },
-                                // Moving to another chapter replaces the reader instead of stacking readers.
-                                onOpenChapter = { navigator.replaceTop(ReaderKey(it)) },
-                            )
-                        }
-                    },
-                )
-                }
                     }
                 }
             }
@@ -342,4 +270,82 @@ private fun SelectSeriesPlaceholder() {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+}
+
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+private fun AppNavDisplay(navigator: AppNavigator, bookMode: Boolean, openSeries: (Int) -> Unit, goBack: () -> Unit) {
+    val listDetailStrategy = rememberListDetailSceneStrategy<NavKey>()
+    NavDisplay(
+        backStack = navigator.backStack,
+        // every tab root is in the list, so NavDisplay always intercepts Back; at the Home root we close the app
+        onBack = goBack,
+        sceneStrategies = if (bookMode) emptyList() else listOf(listDetailStrategy),
+        entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator(),
+        ),
+        entryProvider = entryProvider {
+        entry<HomeKey> {
+            HomeScreen(
+                onOpenSeries = { openSeries(it) },
+                onOpenStats = { navigator.push(StatsKey) },
+                onContinue = { navigator.push(ReaderKey(it)) },
+                onOpenHistory = { navigator.push(HistoryKey) },
+                onOpenGarden = { navigator.push(GardenKey) },
+            )
+        }
+        entry<LibraryKey>(
+            metadata = ListDetailSceneStrategy.listPane(
+                detailPlaceholder = { SelectSeriesPlaceholder() },
+            ),
+        ) {
+            LibraryScreen(
+                onOpenSeries = { id -> openSeries(id) },
+            )
+        }
+        entry<SeriesKey>(metadata = ListDetailSceneStrategy.detailPane()) { key ->
+            SeriesScreen(
+                seriesId = key.seriesId,
+                onBack = { goBack() },
+                onRead = { chapterId -> if (chapterId > 0) navigator.push(ReaderKey(chapterId)) },
+                onReadFrom = { chapterId, page -> if (chapterId > 0) navigator.push(ReaderKey(chapterId, page)) },
+            )
+        }
+        entry<WantToReadKey>(
+            metadata = ListDetailSceneStrategy.listPane(
+                detailPlaceholder = { SelectSeriesPlaceholder() },
+            ),
+        ) {
+            LibraryScreen(
+                wantToRead = true,
+                onOpenSeries = { id -> openSeries(id) },
+            )
+        }
+        entry<DownloadsKey> {
+            DownloadsScreen(
+                onRead = { chapterId -> navigator.push(ReaderKey(chapterId)) },
+                onOpenSeries = { openSeries(it) },
+            )
+        }
+        entry<SettingsKey> { SettingsScreen() }
+        entry<StatsKey> { StatsScreen(onBack = { goBack() }, onOpenHistory = { navigator.push(HistoryKey) }) }
+        entry<GardenKey> { GardenScreen(onBack = { goBack() }) }
+        entry<HistoryKey> {
+            HistoryScreen(
+                onBack = { goBack() },
+                onOpen = { chapterId, page -> navigator.push(ReaderKey(chapterId, page)) },
+            )
+        }
+        entry<ReaderKey> { key ->
+            ReaderScreen(
+                chapterId = key.chapterId,
+                startPage = key.startPage,
+                onBack = { navigator.pop() },
+                // Moving to another chapter replaces the reader instead of stacking readers.
+                onOpenChapter = { navigator.replaceTop(ReaderKey(it)) },
+            )
+        }
+        },
+    )
 }
