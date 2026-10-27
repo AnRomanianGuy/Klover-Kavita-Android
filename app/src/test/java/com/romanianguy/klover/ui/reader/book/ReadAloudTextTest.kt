@@ -138,6 +138,31 @@ class ReadAloudTextTest {
     }
 
     @Test
+    fun japaneseSentencesEndAtTheIdeographicFullStopWithoutASpace() {
+        val text = "彼は走った。そして止まった。"
+        assertEquals(0 until 6, sentenceAt(text, 2))
+        assertEquals(6 until 14, sentenceAt(text, 8))
+        assertEquals(6, nextSentenceStart(text, 2))
+    }
+
+    @Test
+    fun aClosingBracketStaysWithTheJapaneseSentenceItEnds() {
+        val text = "彼は「行く。」と言った。"
+        assertEquals(0 until 7, sentenceAt(text, 0))
+        assertEquals(7 until 12, sentenceAt(text, 9))
+    }
+
+    @Test
+    fun longTextWithoutSpacesIsNeverCutInsideAnEmoji() {
+        val chunks = chunkForSpeech("😀".repeat(40), max = 7)
+        assertTrue(chunks.size > 1)
+        for (chunk in chunks) {
+            assertFalse(chunk.text.first().isLowSurrogate())
+            assertFalse(chunk.text.last().isHighSurrogate())
+        }
+    }
+
+    @Test
     fun theHelpersSurviveEmptyAndOutOfRangeInput() {
         assertEquals(0 until 0, sentenceAt("", 5))
         assertEquals(0, nextSentenceStart("", 3))

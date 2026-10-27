@@ -80,7 +80,8 @@ fun chunkForSpeech(text: String, max: Int = 360): List<SpeechChunk> {
         var s = segment.first
         val e = segment.last + 1
         while (e - s > max) {
-            val cut = text.lastIndexOf(' ', s + max).takeIf { it > s } ?: (s + max)
+            var cut = text.lastIndexOf(' ', s + max).takeIf { it > s } ?: (s + max)
+            if (cut > s + 1 && text[cut - 1].isHighSurrogate()) cut--
             if (from >= 0 && cut - from > max) flush()
             if (from < 0) from = s
             to = cut
@@ -96,19 +97,24 @@ fun chunkForSpeech(text: String, max: Int = 360): List<SpeechChunk> {
 }
 
 private const val TERMINALS = ".!?…"
-private const val CLOSERS = "\"'”’»)]"
+
+// the scripts that use these put no space between sentences, so nothing has to follow them
+private const val WIDE_TERMINALS = "。！？｡؟।‼"
+private const val CLOSERS = "\"'”’»)]」』）】〕》〉"
 private val ABBREVIATIONS = setOf(
     "mr", "mrs", "ms", "dr", "prof", "sr", "jr", "st", "mt", "vs", "cf", "e.g", "i.e", "lt", "col", "gen", "capt", "sgt", "rev",
 )
 
 // where a sentence ending at text[i] stops (exclusive, closing quotes included), or -1 when none ends there
 private fun sentenceStop(text: String, i: Int): Int {
-    if (text[i] == '\n') return i + 1
-    if (text[i] !in TERMINALS) return -1
+    val c = text[i]
+    if (c == '\n') return i + 1
+    val wide = c in WIDE_TERMINALS
+    if (!wide && c !in TERMINALS) return -1
     var end = i + 1
     while (end < text.length && text[end] in CLOSERS) end++
-    if (end < text.length && !text[end].isWhitespace()) return -1
-    return if (text[i] == '.' && endsAbbreviation(text, i)) -1 else end
+    if (!wide && end < text.length && !text[end].isWhitespace()) return -1
+    return if (c == '.' && endsAbbreviation(text, i)) -1 else end
 }
 
 // "Mr. Smith", "e.g. this", "J. Smith": the dot does not end the sentence
@@ -311,6 +317,7 @@ class ReadAloud(context: Context) {
     fun begin(forSection: Int, fullText: String, fromOffset: Int) {
         active = true
         paused = false
+        failed = false
         publish()
         NarrationHub.current = this
         NarrationService.start(appContext)
@@ -324,6 +331,7 @@ class ReadAloud(context: Context) {
     fun beginWithoutText() {
         active = true
         paused = false
+        failed = false
         publish()
         NarrationHub.current = this
         NarrationService.start(appContext)
@@ -535,6 +543,10 @@ class ReadAloud(context: Context) {
                         waiting?.invoke()
                         waiting = null
                     } else {
+                        // the next try starts a new engine, this one never came up
+                        tts?.shutdown()
+                        tts = null
+                        waiting = null
                         failed = true
                         speaking = false
                     }
@@ -583,10 +595,13 @@ class ReadAloud(context: Context) {
 
         @Deprecated("Deprecated in Java")
         override fun onError(utteranceId: String?) {
-            val (gen, _) = parse(utteranceId) ?: return
+            val (gen, index) = parse(utteranceId) ?: return
             main.post {
                 // cut off by a seek or skip, belongs to an older generation
-                if (gen == generation) speaking = false
+                if (gen != generation) return@post
+                speaking = false
+                // an error on the last piece would otherwise leave reading on for good with nothing said
+                if (index >= chunks.lastIndex) failed = true
             }
         }
 
