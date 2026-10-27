@@ -36,6 +36,13 @@ test it on my own phones and review every change, but a large share of the code 
   and books can bring their own TrueType and OpenType fonts. Text added with `::before` and `::after` and big first
   letters work, table cells can span rows, a table inside a table keeps its text, and letter-spaced text stays spaced
   when it is justified.
+- **Page tools for manga and comics.** Trim the white borders round each page so the art is bigger, turn grey scans
+  white and faded ink black with Auto contrast, and touch up contrast and brightness with sliders. They are remembered
+  per series, the first two can be on by default for new series in Settings, and webtoon strips get the sliders only.
+- **Better detection.** The reading direction and the webtoon scroll are now picked for each series from its tags,
+  language and page shapes, not only from the library: tall pages open as a webtoon even in a Manga library, a series
+  tagged Western, Manhwa or Manhua opens left to right, and a Japanese one right to left. Your own choice for a series
+  still wins, and the option can be turned off.
 - **Smoother turns between sections.** The page slides into the next section and keeps the speed of your swipe. Held
   like a book, the page leaf follows your finger over the end of a section.
 - **Read aloud.** The highlight now follows justified lines exactly, and a tap or long press lands on the word under
@@ -47,7 +54,7 @@ test it on my own phones and review every change, but a large share of the code 
 - **Home and Library.** Pull to refresh shows the Material 3 Expressive indicator and keeps it up for a moment. The
   Library asks the server for its libraries each time you open it, so the category buttons are right. The update check
   now runs when you open the app, at most once every ten minutes, instead of every twelve hours.
-- **Fixes.** A connection that dropped while a book's pictures were loading could crash the reader. A PDF could be closed
+- **Fixes.** The webtoon progress panel no longer covers the time and streak pills. A connection that dropped while a book's pictures were loading could crash the reader. A PDF could be closed
   while a page was still being drawn. A comic chapter with no pages now says so instead of failing.
 
 Notes for older versions are on the [Releases page](https://github.com/AnRomanianGuy/Klover-Kavita-Android/releases).
@@ -83,7 +90,9 @@ Notes for older versions are on the [Releases page](https://github.com/AnRomania
 
 **Readers**
 - Comics and manga: swipe or tap to turn pages, pinch and double-tap to zoom, left-to-right or right-to-left (remembered
-  per series), single or double page. Webtoon mode for tall strips, with optional auto-scroll.
+  per series), single or double page. Webtoon mode for tall strips, with optional auto-scroll. Direction and webtoon mode
+  are picked per series from its tags, language and page shapes. Trim white borders, auto contrast and a contrast and
+  brightness touch-up, remembered per series.
 - EPUB is laid out by the app itself, not a WebView: paged columns, text size, line spacing, margins, justification,
   hyphenation, three typefaces, and the App, Paper, Sepia, Dark and Black page colours. It follows much of the book's own
   CSS (alignment, indents, margins, colours, small caps, tables, SVG pictures, floated pictures and pictures inside a line
@@ -180,7 +189,7 @@ described in `keystore.properties` (not in the repo); without it the release bui
 `tools/` has a small fake Kavita server and the scripts that generate the demo library used in the GIFs.
 
 Built with Kotlin, Jetpack Compose with Material 3 Expressive (`material3 1.5.0-beta01`), Navigation 3, the Material 3
-adaptive library, Koin, Retrofit, OkHttp, kotlinx.serialization, Coil, DataStore and jsoup. About 510 unit tests cover the
+adaptive library, Koin, Retrofit, OkHttp, kotlinx.serialization, Coil, DataStore and jsoup. About 540 unit tests cover the
 reading-time maths, downloads, offline queues, parsers and the fold layouts, including a parser test on thousands of
 random books. Instrumented tests cover gestures, encryption and laying out hundreds of random books on a device.
 
@@ -191,7 +200,7 @@ No dates, and none of this is a promise.
 - Notifications when a Want to read series gets a new chapter
 - Reading lists and collections
 - Search inside a book, highlights and notes, bookmarks and footnote pop-ups in EPUB
-- Comic guided view (panel by panel) and manga tools such as trimming white borders
+- Comic guided view (panel by panel)
 - A dyslexia-friendly font and an accessibility pass
 - Automatic backup to a folder you pick
 - Home screen widgets
@@ -211,6 +220,9 @@ If one of these matters to you, say so in an issue. That is how I decide the ord
   letter on the first line, not sunk into the lines below. A table cell that spans rows leaves its place empty in the rows
   under it, a table row taller than one screen is not split, and pictures in the cells of a table with several cells are
   not shown. WOFF fonts are not read. Floated pictures wrap text only when narrower than about three fifths of the column.
+- **Trim and auto contrast work page by page**, so pages with different margins are cropped differently, and neither
+  applies to webtoon strips or PDFs. Detection of direction and webtoon style is a guess from tags, language and page
+  shapes; set it by hand in the reader when it is wrong.
 - **PDF zoom** shows the soft page for a split second before the sharp one swaps in.
 - **Most testing was on emulators.** Book flip, spine, tabletop and posture changes were built and checked on the Pixel Fold
   emulator. Speed was measured on a Pixel 8a. They have not seen much real foldable hardware yet.
