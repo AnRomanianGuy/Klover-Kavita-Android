@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -54,7 +54,7 @@ fun YearRecapEntry(recap: YearRecap, onClick: () -> Unit, modifier: Modifier = M
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Filled.AutoAwesome, contentDescription = null)
+            Icon(Icons.Filled.CalendarMonth, contentDescription = null)
             Column {
                 Text(stringResource(R.string.year_entry_title, recap.year), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.year_entry_body), style = MaterialTheme.typography.bodyMedium)

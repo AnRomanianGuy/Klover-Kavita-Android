@@ -160,7 +160,7 @@
     <string name="series_mark_unread">Mark series as unread</string>
 
     <!-- Sign in -->
-    <string name="login_tagline">Your Kavita library, beautifully read.</string>
+    <string name="login_tagline">Read from your own Kavita server.</string>
     <string name="login_method_password">Password</string>
     <string name="login_method_api_key">API key</string>
     <string name="login_server">Server address</string>
