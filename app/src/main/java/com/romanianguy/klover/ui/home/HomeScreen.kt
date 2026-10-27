@@ -34,6 +34,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.carousel.CarouselItemScope
 import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -41,11 +42,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -54,6 +57,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.romanianguy.klover.R
@@ -276,7 +280,7 @@ private fun <T> LazyListScope.section(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun OnDeckCarousel(
     items: List<SeriesDto>,
@@ -296,98 +300,107 @@ private fun OnDeckCarousel(
             .height(300.dp),
     ) { index ->
         val series = items[index]
-        // keyed by series, a card in a slot is new when its series changes; the old one is disposed, which tells the quick
-        // view its card is gone, so the cover fades out instead of flying onto the next series
-        androidx.compose.runtime.key(series.id) {
-        val peek = LocalPeekController.current
-        val key = remember { Any() }
-        val pressSource = remember { MutableInteractionSource() }
-        val pressedNow = pressSource.collectIsPressedAsState()
-        val liveBounds = remember { LiveBounds { pressedNow.value } }
-        val openTransition = LocalOpenTransition.current
-        val originKey = "home-ondeck-${series.id}"
-        val cardCorner = themeCornerDp()
-        val lifted = peek?.activeKey == key || openTransition?.hiddenKey == originKey
-        val coverAlpha = originCoverAlpha(lifted, openTransition)
-        val flight = LocalAppSettings.current.flightEnabled()
-        DisposableEffect(peek, key) { onDispose { peek?.cardGone(key) } }
-        DisposableEffect(openTransition, originKey, liveBounds) {
-            openTransition?.registerCard(originKey, liveBounds)
-            onDispose { openTransition?.unregisterCard(originKey, liveBounds) }
+        // keyed by series: a slot gets a new card when its series changes, and disposing the old one tells the quick view
+        // its card is gone, so the cover fades out instead of flying onto the next series
+        key(series.id) {
+            OnDeckCard(series, urls, onOpenSeries, onMarkSeries, wantToReadFor, seriesDownloadFor)
         }
-        Box(
-            modifier = Modifier
-                .height(300.dp)
-                .maskClip(MaterialTheme.shapes.extraLarge)
-                .onGloballyPositioned { liveBounds.record(it) }
-                .bouncyClickable(
-                    holdToExpand = peek != null && LocalAppSettings.current.holdToPeek,
-                    interactionSource = pressSource,
-                    onLongClick = peek?.takeIf { LocalAppSettings.current.holdToPeek }?.let { controller ->
-                        {
-                            controller.show(
-                                PeekRequest(
-                                    key = key,
-                                    origin = liveBounds.rect,
-                                    originNow = { liveBounds.current() },
-                                    cornerRadius = cardCorner,
-                                    coverUrl = urls.seriesCover(series.id),
-                                    title = series.displayName(),
-                                    subtitle = series.libraryName,
-                                    actions = readActions(
-                                        progress = series.progress(),
-                                        onMarkRead = { onMarkSeries(series.id, true) },
-                                        onMarkUnread = { onMarkSeries(series.id, false) },
-                                        wantToRead = wantToReadFor(series.id),
-                    downloadSeries = seriesDownloadFor(series.toDownloadInfo()),
-                                    ),
-                                    onOpen = { onOpenSeries(series.id) },
-                                    openFlight = if (openTransition != null && flight) {
-                                        { from, corner ->
-                                            if (openTransition.isBusy) {
-                                                onOpenSeries(series.id)
-                                            } else {
-                                                openTransition.open(
-                                                    OpenRequest(
-                                                        originKey,
-                                                        liveBounds.current(),
-                                                        urls.seriesCover(series.id),
-                                                        cardCorner,
-                                                        { onOpenSeries(series.id) },
-                                                        series.displayName(),
-                                                    )
-                                                        .also {
-                                                            it.startRect = from
-                                                            it.startCorner = corner
-                                                        },
-                                                )
-                                            }
-                                        }
-                                    } else {
-                                        null
-                                    },
-                                ),
-                            )
-                        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun CarouselItemScope.OnDeckCard(
+    series: SeriesDto,
+    urls: ServerUrls,
+    onOpenSeries: (Int) -> Unit,
+    onMarkSeries: (Int, Boolean) -> Unit,
+    wantToReadFor: (Int) -> WantToReadControl,
+    seriesDownloadFor: SeriesDownloads,
+) {
+    val peek = LocalPeekController.current
+    val key = remember { Any() }
+    val pressSource = remember { MutableInteractionSource() }
+    val pressedNow = pressSource.collectIsPressedAsState()
+    val liveBounds = remember { LiveBounds { pressedNow.value } }
+    val openTransition = LocalOpenTransition.current
+    val originKey = "home-ondeck-${series.id}"
+    val cardCorner = themeCornerDp()
+    val lifted = peek?.activeKey == key || openTransition?.hiddenKey == originKey
+    val coverAlpha = originCoverAlpha(lifted, openTransition)
+    val flight = LocalAppSettings.current.flightEnabled()
+    DisposableEffect(peek, key) { onDispose { peek?.cardGone(key) } }
+    DisposableEffect(openTransition, originKey, liveBounds) {
+        openTransition?.registerCard(originKey, liveBounds)
+        onDispose { openTransition?.unregisterCard(originKey, liveBounds) }
+    }
+    val openRequest = {
+        OpenRequest(
+            originKey,
+            liveBounds.current(),
+            urls.seriesCover(series.id),
+            cardCorner,
+            { onOpenSeries(series.id) },
+            series.displayName(),
+        )
+    }
+    val flightFromQuickView: ((Rect, Dp) -> Unit)? = if (openTransition != null && flight) {
+        { from, corner ->
+            if (openTransition.isBusy) {
+                onOpenSeries(series.id)
+            } else {
+                openTransition.open(
+                    openRequest().also {
+                        it.startRect = from
+                        it.startCorner = corner
                     },
-                ) {
-                    if (openTransition != null && flight) {
-                        openTransition.open(
-                            OpenRequest(
-                                originKey,
-                                liveBounds.current(),
-                                urls.seriesCover(series.id),
-                                cardCorner,
-                                { onOpenSeries(series.id) },
-                                series.displayName(),
+                )
+            }
+        }
+    } else {
+        null
+    }
+    val holdToPeek = peek != null && LocalAppSettings.current.holdToPeek
+
+    Box(
+        modifier = Modifier
+            .height(300.dp)
+            .maskClip(MaterialTheme.shapes.extraLarge)
+            .onGloballyPositioned { liveBounds.record(it) }
+            .bouncyClickable(
+                holdToExpand = holdToPeek,
+                interactionSource = pressSource,
+                onLongClick = if (holdToPeek) {
+                    {
+                        peek?.show(
+                            PeekRequest(
+                                key = key,
+                                origin = liveBounds.rect,
+                                originNow = { liveBounds.current() },
+                                cornerRadius = cardCorner,
+                                coverUrl = urls.seriesCover(series.id),
+                                title = series.displayName(),
+                                subtitle = series.libraryName,
+                                actions = readActions(
+                                    progress = series.progress(),
+                                    onMarkRead = { onMarkSeries(series.id, true) },
+                                    onMarkUnread = { onMarkSeries(series.id, false) },
+                                    wantToRead = wantToReadFor(series.id),
+                                    downloadSeries = seriesDownloadFor(series.toDownloadInfo()),
+                                ),
+                                onOpen = { onOpenSeries(series.id) },
+                                openFlight = flightFromQuickView,
                             ),
                         )
-                    } else {
-                        onOpenSeries(series.id)
                     }
+                } else {
+                    null
                 },
-        ) {
-            Box(Modifier.fillMaxSize().graphicsLayer { alpha = coverAlpha() }) {
+            ) {
+                if (openTransition != null && flight) openTransition.open(openRequest()) else onOpenSeries(series.id)
+            },
+    ) {
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = coverAlpha() }) {
             CoverImage(
                 url = urls.seriesCover(series.id),
                 contentDescription = series.displayName(),
@@ -395,9 +408,9 @@ private fun OnDeckCarousel(
                 aspectRatio = null,
                 modifier = Modifier.fillMaxSize(),
             )
-            }
-            // the title, progress and badge aren't part of the lifted cover: they fade on their own
-            BadgeLayer(lifted) {
+        }
+        // the title, progress and badge aren't part of the lifted cover: they fade on their own
+        BadgeLayer(lifted) {
             val drawInfo = carouselItemDrawInfo
             Column(
                 modifier = Modifier
@@ -434,8 +447,6 @@ private fun OnDeckCarousel(
             DownloadBadgeIcon(
                 if (LocalAppSettings.current.downloadBadges) seriesDownloadFor.badge(series.toDownloadInfo()) else DownloadBadge.None,
             )
-            }
-        }
         }
     }
 }
