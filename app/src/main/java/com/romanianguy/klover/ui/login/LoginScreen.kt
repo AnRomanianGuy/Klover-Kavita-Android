@@ -223,8 +223,7 @@ private fun LoginForm(
 ) {
     val focus = LocalFocusManager.current
     val context = LocalContext.current
-    var showPassword by remember { mutableStateOf(false) }
-    // Android gates home-network servers behind the "nearby devices" permission; say why before the system asks.
+    // Android gates home-network servers behind the nearby devices permission, so say why before the system asks
     val needsLocalNetwork = isLikelyLocalHost(state.server) && !hasLocalNetworkPermission(context)
 
     Column(
@@ -260,85 +259,9 @@ private fun LoginForm(
             onNext = { focus.moveFocus(FocusDirection.Down) },
         )
 
-        AnimatedContent(
-            targetState = state.method,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
-            label = "credentials",
-        ) { method ->
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                when (method) {
-                    SignInMethod.Password -> {
-                        FormField(
-                            value = state.username,
-                            onValueChange = viewModel::onUsernameChange,
-                            label = stringResource(R.string.login_username),
-                            icon = Icons.Filled.Person,
-                            imeAction = ImeAction.Next,
-                            enabled = !state.loading,
-                            isError = state.error == SignInError.BadCredentials,
-                            onNext = { focus.moveFocus(FocusDirection.Down) },
-                        )
-                        FormField(
-                            value = state.password,
-                            onValueChange = viewModel::onPasswordChange,
-                            label = stringResource(R.string.login_password),
-                            icon = Icons.Filled.Lock,
-                            keyboardType = KeyboardType.Password,
-                            imeAction = ImeAction.Done,
-                            enabled = !state.loading,
-                            isError = state.error == SignInError.BadCredentials,
-                            visualTransformation =
-                                if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                            trailing = {
-                                IconButton(onClick = { showPassword = !showPassword }) {
-                                    Icon(
-                                        imageVector = if (showPassword) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                                        contentDescription = stringResource(
-                                            if (showPassword) R.string.login_hide_password else R.string.login_show_password,
-                                        ),
-                                    )
-                                }
-                            },
-                            onDone = { focus.clearFocus(); onSubmit() },
-                        )
-                    }
+        CredentialFields(state, viewModel, onSubmit)
 
-                    SignInMethod.ApiKey -> FormField(
-                        value = state.apiKey,
-                        onValueChange = viewModel::onApiKeyChange,
-                        label = stringResource(R.string.login_api_key),
-                        supporting = stringResource(R.string.login_api_key_hint),
-                        icon = Icons.Filled.Key,
-                        keyboardType = KeyboardType.Password,
-                        imeAction = ImeAction.Done,
-                        enabled = !state.loading,
-                        isError = state.error == SignInError.BadCredentials,
-                        onDone = { focus.clearFocus(); onSubmit() },
-                    )
-                }
-            }
-        }
-
-        AnimatedVisibility(
-            visible = state.error != null,
-            enter = fadeIn() + expandVertically(),
-            exit = fadeOut() + shrinkVertically(),
-        ) {
-            // Keep showing the last message while the exit animation plays.
-            val message = remember(state.error) { state.error }
-            Surface(
-                color = MaterialTheme.colorScheme.errorContainer,
-                contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    text = message?.let { stringResource(it.messageRes()) }.orEmpty(),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(16.dp),
-                )
-            }
-        }
+        ErrorBanner(state.error)
 
         Button(
             onClick = onSubmit,
@@ -357,6 +280,94 @@ private fun LoginForm(
             }
         }
     }
+}
+
+@Composable
+private fun CredentialFields(state: LoginUiState, viewModel: LoginViewModel, onSubmit: () -> Unit) {
+    val focus = LocalFocusManager.current
+    var showPassword by remember { mutableStateOf(false) }
+AnimatedContent(
+    targetState = state.method,
+    transitionSpec = { fadeIn() togetherWith fadeOut() },
+    label = "credentials",
+) { method ->
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        when (method) {
+            SignInMethod.Password -> {
+                FormField(
+                    value = state.username,
+                    onValueChange = viewModel::onUsernameChange,
+                    label = stringResource(R.string.login_username),
+                    icon = Icons.Filled.Person,
+                    imeAction = ImeAction.Next,
+                    enabled = !state.loading,
+                    isError = state.error == SignInError.BadCredentials,
+                    onNext = { focus.moveFocus(FocusDirection.Down) },
+                )
+                FormField(
+                    value = state.password,
+                    onValueChange = viewModel::onPasswordChange,
+                    label = stringResource(R.string.login_password),
+                    icon = Icons.Filled.Lock,
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Done,
+                    enabled = !state.loading,
+                    isError = state.error == SignInError.BadCredentials,
+                    visualTransformation =
+                        if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailing = {
+                        IconButton(onClick = { showPassword = !showPassword }) {
+                            Icon(
+                                imageVector = if (showPassword) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                contentDescription = stringResource(
+                                    if (showPassword) R.string.login_hide_password else R.string.login_show_password,
+                                ),
+                            )
+                        }
+                    },
+                    onDone = { focus.clearFocus(); onSubmit() },
+                )
+            }
+
+            SignInMethod.ApiKey -> FormField(
+                value = state.apiKey,
+                onValueChange = viewModel::onApiKeyChange,
+                label = stringResource(R.string.login_api_key),
+                supporting = stringResource(R.string.login_api_key_hint),
+                icon = Icons.Filled.Key,
+                keyboardType = KeyboardType.Password,
+                imeAction = ImeAction.Done,
+                enabled = !state.loading,
+                isError = state.error == SignInError.BadCredentials,
+                onDone = { focus.clearFocus(); onSubmit() },
+            )
+        }
+    }
+}
+}
+
+@Composable
+private fun ErrorBanner(error: SignInError?) {
+AnimatedVisibility(
+    visible = error != null,
+    enter = fadeIn() + expandVertically(),
+    exit = fadeOut() + shrinkVertically(),
+) {
+    // keeps the last message on screen while the exit animation plays
+    val message = remember(error) { error }
+    Surface(
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Text(
+            text = message?.let { stringResource(it.messageRes()) }.orEmpty(),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.padding(16.dp),
+        )
+    }
+}
 }
 
 @Composable
