@@ -134,35 +134,7 @@ fun DownloadsScreen(
                 title = { Text(stringResource(R.string.downloads_title)) },
                 actions = {
                     ProfileButton()
-                    if (!ui.isEmpty) {
-                        var menu by remember { mutableStateOf(false) }
-                        Box {
-                            IconButton(onClick = { menu = true }) {
-                                Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.action_more))
-                            }
-                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                                if (ui.canPause) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.downloads_pause_all)) },
-                                        leadingIcon = { Icon(Icons.Outlined.Pause, contentDescription = null) },
-                                        onClick = { menu = false; viewModel.pauseAll() },
-                                    )
-                                }
-                                if (ui.canResume) {
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(R.string.downloads_resume_all)) },
-                                        leadingIcon = { Icon(Icons.Outlined.PlayArrow, contentDescription = null) },
-                                        onClick = { menu = false; viewModel.resumeAll() },
-                                    )
-                                }
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.downloads_delete_all)) },
-                                    leadingIcon = { Icon(Icons.Outlined.DeleteOutline, contentDescription = null) },
-                                    onClick = { menu = false; confirmDeleteAll = true },
-                                )
-                            }
-                        }
-                    }
+                    if (!ui.isEmpty) DownloadsMenu(ui, viewModel, onDeleteAll = { confirmDeleteAll = true })
                 },
                 scrollBehavior = scrollBehavior,
             )
@@ -173,96 +145,17 @@ fun DownloadsScreen(
             if (ui.isEmpty) {
                 EmptyDownloads(offline = ui.offline)
             } else {
-                val showActive = filter != DownloadFilter.Done && ui.active.isNotEmpty()
-                val showDone = filter != DownloadFilter.Active && ui.groups.isNotEmpty()
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 150.dp),
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 4.dp,
-                        bottom = 24.dp + LocalFloatingBarInset.current,
-                    ),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    if (ui.offline) {
-                        fullSpan("offline") { OfflineNote() }
-                    }
-                    fullSpan("hero") { HeroCard(ui, palette) }
-                    if (ui.active.isNotEmpty() && ui.groups.isNotEmpty()) {
-                        fullSpan("filters") {
-                            ChoiceButtonRow(
-                                options = DownloadFilter.entries,
-                                selected = filter,
-                                onSelect = { filter = it },
-                                key = { it },
-                                contentPadding = PaddingValues(vertical = 4.dp),
-                            ) { option ->
-                                Text(
-                                    when (option) {
-                                        DownloadFilter.All -> stringResource(R.string.downloads_filter_all)
-                                        DownloadFilter.Active -> stringResource(
-                                            R.string.downloads_filter_active,
-                                            ui.active.size,
-                                        )
-                                        DownloadFilter.Done -> stringResource(R.string.downloads_filter_done)
-                                    },
-                                )
-                            }
-                        }
-                    }
-                    if (showActive) {
-                        fullSpan("active-title") { SectionTitle(R.string.downloads_section_active) }
-                        fullSpan("active-row") {
-                            LazyRow(
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                items(ui.active, key = { it.chapterId }) { entry ->
-                                    ActiveCard(
-                                        entry = entry,
-                                        waitingForWifi = ui.waitingForWifi,
-                                        offline = ui.offline,
-                                        cover = viewModel.cover(entry.chapterId),
-                                        onPause = { viewModel.pause(entry.chapterId) },
-                                        onResume = { viewModel.resume(entry.chapterId) },
-                                        onCancel = { viewModel.remove(entry.chapterId) },
-                                        onOpenSeries = { onOpenSeries(entry.seriesId) },
-                                        modifier = Modifier.animateItem(),
-                                    )
-                                }
-                            }
-                        }
-                    } else if (filter == DownloadFilter.Active) {
-                        fullSpan("none-active") {
-                            Text(
-                                stringResource(R.string.downloads_nothing_active),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(vertical = 24.dp),
-                            )
-                        }
-                    }
-                    if (showDone) {
-                        fullSpan("done-title") { SectionTitle(R.string.downloads_section_done) }
-                        items(count = ui.groups.size, key = { ui.groups[it].seriesId }) { index ->
-                            val group = ui.groups[index]
-                            SeriesTile(
-                                group = group,
-                                color = palette[index % palette.size],
-                                cover = group.cover,
-                                index = index,
-                                onClick = { openSeriesId = group.seriesId },
-                                onContinue = { onRead(continueChapter(group)) },
-                                onOpenSeries = { onOpenSeries(group.seriesId) },
-                                onDelete = { seriesToDelete = group },
-                                modifier = Modifier.animateItem(),
-                            )
-                        }
-                    }
-                }
+                DownloadsGrid(
+                    ui = ui,
+                    filter = filter,
+                    onFilter = { filter = it },
+                    palette = palette,
+                    viewModel = viewModel,
+                    onRead = onRead,
+                    onOpenSeries = onOpenSeries,
+                    onOpenGroup = { openSeriesId = it.seriesId },
+                    onDeleteGroup = { seriesToDelete = it },
+                )
             }
         }
     }
@@ -283,31 +176,172 @@ fun DownloadsScreen(
     }
 
     if (confirmDeleteAll) {
-        AlertDialog(
-            onDismissRequest = { confirmDeleteAll = false },
-            title = { Text(stringResource(R.string.downloads_delete_all_title)) },
-            text = { Text(stringResource(R.string.downloads_delete_all_body)) },
-            confirmButton = {
-                TextButton(onClick = { confirmDeleteAll = false; viewModel.removeAll() }) {
-                    Text(stringResource(R.string.downloads_delete_confirm))
-                }
-            },
-            dismissButton = { TextButton(onClick = { confirmDeleteAll = false }) { Text(stringResource(R.string.action_cancel)) } },
+        ConfirmDeleteDialog(
+            title = stringResource(R.string.downloads_delete_all_title),
+            body = R.string.downloads_delete_all_body,
+            onDismiss = { confirmDeleteAll = false },
+            onConfirm = viewModel::removeAll,
         )
     }
     seriesToDelete?.let { group ->
-        AlertDialog(
-            onDismissRequest = { seriesToDelete = null },
-            title = { Text(stringResource(R.string.downloads_delete_series_title, group.name)) },
-            text = { Text(stringResource(R.string.downloads_delete_series_body)) },
-            confirmButton = {
-                TextButton(onClick = { seriesToDelete = null; openSeriesId = null; viewModel.removeSeries(group.seriesId) }) {
-                    Text(stringResource(R.string.downloads_delete_confirm))
-                }
+        ConfirmDeleteDialog(
+            title = stringResource(R.string.downloads_delete_series_title, group.name),
+            body = R.string.downloads_delete_series_body,
+            onDismiss = { seriesToDelete = null },
+            onConfirm = {
+                openSeriesId = null
+                viewModel.removeSeries(group.seriesId)
             },
-            dismissButton = { TextButton(onClick = { seriesToDelete = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
+}
+
+@Composable
+private fun DownloadsMenu(ui: DownloadsUi, viewModel: DownloadsViewModel, onDeleteAll: () -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { menu = true }) {
+            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.action_more))
+        }
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            if (ui.canPause) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.downloads_pause_all)) },
+                    leadingIcon = { Icon(Icons.Outlined.Pause, contentDescription = null) },
+                    onClick = { menu = false; viewModel.pauseAll() },
+                )
+            }
+            if (ui.canResume) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.downloads_resume_all)) },
+                    leadingIcon = { Icon(Icons.Outlined.PlayArrow, contentDescription = null) },
+                    onClick = { menu = false; viewModel.resumeAll() },
+                )
+            }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.downloads_delete_all)) },
+                leadingIcon = { Icon(Icons.Outlined.DeleteOutline, contentDescription = null) },
+                onClick = { menu = false; onDeleteAll() },
+            )
+        }
+    }
+}
+
+@Composable
+private fun DownloadsGrid(
+    ui: DownloadsUi,
+    filter: DownloadFilter,
+    onFilter: (DownloadFilter) -> Unit,
+    palette: List<Color>,
+    viewModel: DownloadsViewModel,
+    onRead: (chapterId: Int) -> Unit,
+    onOpenSeries: (seriesId: Int) -> Unit,
+    onOpenGroup: (SeriesGroup) -> Unit,
+    onDeleteGroup: (SeriesGroup) -> Unit,
+) {
+    val showActive = filter != DownloadFilter.Done && ui.active.isNotEmpty()
+    val showDone = filter != DownloadFilter.Active && ui.groups.isNotEmpty()
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = 150.dp),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = 4.dp,
+            bottom = 24.dp + LocalFloatingBarInset.current,
+        ),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        if (ui.offline) {
+            fullSpan("offline") { OfflineNote() }
+        }
+        fullSpan("hero") { HeroCard(ui, palette) }
+        if (ui.active.isNotEmpty() && ui.groups.isNotEmpty()) {
+            fullSpan("filters") {
+                ChoiceButtonRow(
+                    options = DownloadFilter.entries,
+                    selected = filter,
+                    onSelect = onFilter,
+                    key = { it },
+                    contentPadding = PaddingValues(vertical = 4.dp),
+                ) { option ->
+                    Text(
+                        when (option) {
+                            DownloadFilter.All -> stringResource(R.string.downloads_filter_all)
+                            DownloadFilter.Active -> stringResource(
+                                R.string.downloads_filter_active,
+                                ui.active.size,
+                            )
+                            DownloadFilter.Done -> stringResource(R.string.downloads_filter_done)
+                        },
+                    )
+                }
+            }
+        }
+        if (showActive) {
+            fullSpan("active-title") { SectionTitle(R.string.downloads_section_active) }
+            fullSpan("active-row") {
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    items(ui.active, key = { it.chapterId }) { entry ->
+                        ActiveCard(
+                            entry = entry,
+                            waitingForWifi = ui.waitingForWifi,
+                            offline = ui.offline,
+                            cover = viewModel.cover(entry.chapterId),
+                            onPause = { viewModel.pause(entry.chapterId) },
+                            onResume = { viewModel.resume(entry.chapterId) },
+                            onCancel = { viewModel.remove(entry.chapterId) },
+                            onOpenSeries = { onOpenSeries(entry.seriesId) },
+                            modifier = Modifier.animateItem(),
+                        )
+                    }
+                }
+            }
+        } else if (filter == DownloadFilter.Active) {
+            fullSpan("none-active") {
+                Text(
+                    stringResource(R.string.downloads_nothing_active),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 24.dp),
+                )
+            }
+        }
+        if (showDone) {
+            fullSpan("done-title") { SectionTitle(R.string.downloads_section_done) }
+            items(count = ui.groups.size, key = { ui.groups[it].seriesId }) { index ->
+                val group = ui.groups[index]
+                SeriesTile(
+                    group = group,
+                    color = palette[index % palette.size],
+                    cover = group.cover,
+                    index = index,
+                    onClick = { onOpenGroup(group) },
+                    onContinue = { onRead(continueChapter(group)) },
+                    onOpenSeries = { onOpenSeries(group.seriesId) },
+                    onDelete = { onDeleteGroup(group) },
+                    modifier = Modifier.animateItem(),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ConfirmDeleteDialog(title: String, body: Int, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = { Text(stringResource(body)) },
+        confirmButton = {
+            TextButton(onClick = { onDismiss(); onConfirm() }) { Text(stringResource(R.string.downloads_delete_confirm)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }
 
 private fun LazyGridScope.fullSpan(key: String, content: @Composable () -> Unit) {
