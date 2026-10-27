@@ -28,6 +28,16 @@ Klover was built with an AI coding assistant, [Claude Code](https://claude.com/c
 test it on my own phones and review every change, but a large share of the code was written by the assistant. See
 [AI assistance](#ai-assistance).
 
+## What's new in 1.1.1
+
+- Read aloud keeps going with the screen off. It moves on from section to section by itself and shows as a media control
+  on the lock screen and in the notification shade, with the book's cover, previous and next sentence, and headset
+  buttons. Closing the reader ends it.
+- Klover now works with Obtainium and is prepared for F-Droid. The F-Droid build has no update check and no MangaDex
+  lookup.
+
+Notes for older versions are on the [Releases page](https://github.com/AnRomanianGuy/Klover-Kavita-Android/releases).
+
 ## Screenshots
 
 <table>
