@@ -28,13 +28,27 @@ Klover was built with an AI coding assistant, [Claude Code](https://claude.com/c
 test it on my own phones and review every change, but a large share of the code was written by the assistant. See
 [AI assistance](#ai-assistance).
 
-## What's new in 1.1.1
+## What's new in 1.2
 
-- Read aloud keeps going with the screen off. It moves on from section to section by itself and shows as a media control
-  on the lock screen and in the notification shade, with the book's cover, previous and next sentence, and headset
-  buttons. Closing the reader ends it.
-- Klover now works with Obtainium and is prepared for F-Droid. The F-Droid build has no update check and no MangaDex
-  lookup.
+- **Year in reading.** A recap card on the Stats screen that you can share as a picture. After you first see it, a pill
+  on the Home card points to it for a day.
+- **A better EPUB reader.** Pictures can sit inside a line of text, floated pictures have the text flowing round them,
+  and books can bring their own TrueType and OpenType fonts. Text added with `::before` and `::after` and big first
+  letters work, table cells can span rows, a table inside a table keeps its text, and letter-spaced text stays spaced
+  when it is justified.
+- **Smoother turns between sections.** The page slides into the next section and keeps the speed of your swipe. Held
+  like a book, the page leaf follows your finger over the end of a section.
+- **Read aloud.** The highlight now follows justified lines exactly, and a tap or long press lands on the word under
+  your finger. A sentence no longer ends at Mr., Dr. or an initial, closing quotes stay with their sentence, and
+  Japanese and Chinese text is split at 。！？. The marks stay readable on vivid wallpaper colours.
+- **Seasonal events.** Christmas running into New Year, and St. Patrick's Day, join Halloween. Halloween and St. Patrick's
+  Day run from a week before to a week after. Christmas starts two weeks before and carries on through New Year until a
+  week after New Year's Day. One switch still turns them all off.
+- **Home and Library.** Pull to refresh shows the Material 3 Expressive indicator and keeps it up for a moment. The
+  Library asks the server for its libraries each time you open it, so the category buttons are right. The update check
+  now runs when you open the app, at most once every ten minutes, instead of every twelve hours.
+- **Fixes.** A connection that dropped while a book's pictures were loading could crash the reader. A PDF could be closed
+  while a page was still being drawn. A comic chapter with no pages now says so instead of failing.
 
 Notes for older versions are on the [Releases page](https://github.com/AnRomanianGuy/Klover-Kavita-Android/releases).
 
@@ -72,8 +86,8 @@ Notes for older versions are on the [Releases page](https://github.com/AnRomania
   per series), single or double page. Webtoon mode for tall strips, with optional auto-scroll.
 - EPUB is laid out by the app itself, not a WebView: paged columns, text size, line spacing, margins, justification,
   hyphenation, three typefaces, and the App, Paper, Sepia, Dark and Black page colours. It follows much of the book's own
-  CSS (alignment, indents, margins, colours, small caps, tables, SVG pictures, embedded TrueType and OpenType fonts), with a
-  switch to turn that off.
+  CSS (alignment, indents, margins, colours, small caps, tables, SVG pictures, floated pictures and pictures inside a line
+  of text, embedded TrueType and OpenType fonts), with a switch to turn that off.
 - Read aloud for EPUB with the system voice. It highlights the sentence and the word, follows along on the page, and keeps
   going with the screen off, with media controls on the lock screen and headset buttons. Speed and sleep timer included.
 - PDF through Android's renderer, re-rendered at screen resolution when you zoom.
@@ -97,6 +111,7 @@ Notes for older versions are on the [Releases page](https://github.com/AnRomania
 - A reading streak, a weekly goal, a stats screen, and a clover garden where each finished chapter grows a clover (three
   leaves common, five rare). Skimming a chapter does not count. All of it can be turned off, and incognito reading
   records nothing.
+- A year in reading recap card you can share as a picture.
 
 **Accounts and settings**
 - Sign in with a password or an API key. Up to twelve accounts on one device, each with its own name, picture, stats,
@@ -135,7 +150,7 @@ Klover is English only for now.
 
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2FAnRomanianGuy%2FKlover-Kavita-Android"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="64"></a>
 
-Download `Klover-1.1.1.apk` from the [Releases page](https://github.com/AnRomanianGuy/Klover-Kavita-Android/releases),
+Download `Klover-1.2.apk` from the [Releases page](https://github.com/AnRomanianGuy/Klover-Kavita-Android/releases),
 open it, and allow installs from your browser or file manager when Android asks. Then enter your Kavita address and sign
 in. Release notes for every version are on the same page.
 
@@ -165,9 +180,9 @@ described in `keystore.properties` (not in the repo); without it the release bui
 `tools/` has a small fake Kavita server and the scripts that generate the demo library used in the GIFs.
 
 Built with Kotlin, Jetpack Compose with Material 3 Expressive (`material3 1.5.0-beta01`), Navigation 3, the Material 3
-adaptive library, Koin, Retrofit, OkHttp, kotlinx.serialization, Coil, DataStore and jsoup. About 430 unit tests cover the
-reading-time maths, downloads, offline queues, parsers and the fold layouts. Instrumented tests cover gestures and
-encryption.
+adaptive library, Koin, Retrofit, OkHttp, kotlinx.serialization, Coil, DataStore and jsoup. About 510 unit tests cover the
+reading-time maths, downloads, offline queues, parsers and the fold layouts, including a parser test on thousands of
+random books. Instrumented tests cover gestures, encryption and laying out hundreds of random books on a device.
 
 ## Roadmap
 
@@ -194,7 +209,8 @@ If one of these matters to you, say so in an issue. That is how I decide the ord
 
 - **EPUB layout is not a browser.** It follows a good part of the book's CSS but not all of it. A drop cap is a large first
   letter on the first line, not sunk into the lines below. A table cell that spans rows leaves its place empty in the rows
-  under it. WOFF fonts are not read. Floated pictures wrap text only when narrower than about three fifths of the column.
+  under it, a table row taller than one screen is not split, and pictures in the cells of a table with several cells are
+  not shown. WOFF fonts are not read. Floated pictures wrap text only when narrower than about three fifths of the column.
 - **PDF zoom** shows the soft page for a split second before the sharp one swaps in.
 - **Most testing was on emulators.** Book flip, spine, tabletop and posture changes were built and checked on the Pixel Fold
   emulator. Speed was measured on a Pixel 8a. They have not seen much real foldable hardware yet.
