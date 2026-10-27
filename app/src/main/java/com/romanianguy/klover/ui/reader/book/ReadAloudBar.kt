@@ -170,66 +170,76 @@ internal fun ReadAloudBar(
                     },
                 )
                 PhysicsReveal(visible = !expanded, delayMillis = if (expanded) 0 else 110) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Spacer(Modifier.width(8.dp))
-                        FilledTonalIconButton(onClick = onPreviousSentence) {
-                            Icon(
-                                Icons.Filled.SkipPrevious,
-                                contentDescription = stringResource(R.string.read_aloud_previous),
-                            )
-                        }
-                        FilledIconButton(onClick = onToggle, modifier = Modifier.size(56.dp)) {
-                            AnimatedContent(
-                                targetState = paused,
-                                transitionSpec = { (scaleIn() + fadeIn()) togetherWith (scaleOut() + fadeOut()) },
-                                label = "play-pause",
-                            ) { isPaused ->
-                                Icon(
-                                    if (isPaused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
-                                    contentDescription = stringResource(
-                                        if (isPaused) R.string.read_aloud_resume else R.string.read_aloud_pause,
-                                    ),
-                                    modifier = Modifier.size(30.dp),
-                                )
-                            }
-                        }
-                        FilledTonalIconButton(onClick = onNextSentence) {
-                            Icon(Icons.Filled.SkipNext, contentDescription = stringResource(R.string.read_aloud_next))
-                        }
-                        Spacer(Modifier.width(8.dp))
-                    }
+                    TransportButtons(paused, onPreviousSentence, onToggle, onNextSentence)
                 }
                 PhysicsReveal(visible = !expanded, delayMillis = if (expanded) 0 else 150) {
-                    Box {
-                        var menu by remember { mutableStateOf(false) }
-                        val on = sleepMinutes != 0
-                        IconButton(onClick = { menu = true }) {
-                            Icon(
-                                if (on) Icons.Filled.Bedtime else Icons.Outlined.Bedtime,
-                                contentDescription = stringResource(R.string.read_aloud_sleep),
-                                tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                            listOf(
-                                0 to R.string.sleep_off,
-                                15 to R.string.sleep_15,
-                                30 to R.string.sleep_30,
-                                60 to R.string.sleep_60,
-                                -1 to R.string.sleep_section,
-                            ).forEach { (value, label) ->
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(label)) },
-                                    trailingIcon = { if (sleepMinutes == value) Text("•") },
-                                    onClick = { menu = false; onSleep(value) },
-                                )
-                            }
-                        }
-                    }
+                    SleepMenu(sleepMinutes, onSleep)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TransportButtons(paused: Boolean, onPrevious: () -> Unit, onToggle: () -> Unit, onNext: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Spacer(Modifier.width(8.dp))
+        FilledTonalIconButton(onClick = onPrevious) {
+            Icon(
+                Icons.Filled.SkipPrevious,
+                contentDescription = stringResource(R.string.read_aloud_previous),
+            )
+        }
+        FilledIconButton(onClick = onToggle, modifier = Modifier.size(56.dp)) {
+            AnimatedContent(
+                targetState = paused,
+                transitionSpec = { (scaleIn() + fadeIn()) togetherWith (scaleOut() + fadeOut()) },
+                label = "play-pause",
+            ) { isPaused ->
+                Icon(
+                    if (isPaused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
+                    contentDescription = stringResource(
+                        if (isPaused) R.string.read_aloud_resume else R.string.read_aloud_pause,
+                    ),
+                    modifier = Modifier.size(30.dp),
+                )
+            }
+        }
+        FilledTonalIconButton(onClick = onNext) {
+            Icon(Icons.Filled.SkipNext, contentDescription = stringResource(R.string.read_aloud_next))
+        }
+        Spacer(Modifier.width(8.dp))
+    }
+}
+
+@Composable
+private fun SleepMenu(sleepMinutes: Int, onSleep: (Int) -> Unit) {
+    Box {
+        var menu by remember { mutableStateOf(false) }
+        val on = sleepMinutes != 0
+        IconButton(onClick = { menu = true }) {
+            Icon(
+                if (on) Icons.Filled.Bedtime else Icons.Outlined.Bedtime,
+                contentDescription = stringResource(R.string.read_aloud_sleep),
+                tint = if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            listOf(
+                0 to R.string.sleep_off,
+                15 to R.string.sleep_15,
+                30 to R.string.sleep_30,
+                60 to R.string.sleep_60,
+                -1 to R.string.sleep_section,
+            ).forEach { (value, label) ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(label)) },
+                    trailingIcon = { if (sleepMinutes == value) Text("•") },
+                    onClick = { menu = false; onSleep(value) },
+                )
             }
         }
     }
