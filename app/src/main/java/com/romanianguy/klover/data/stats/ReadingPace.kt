@@ -1,5 +1,6 @@
 package com.romanianguy.klover.data.stats
 
+import com.romanianguy.klover.data.model.FileDimensionDto
 import com.romanianguy.klover.data.session.AccountStorage
 import com.romanianguy.klover.data.session.AccountStore
 import kotlinx.coroutines.CoroutineScope
@@ -12,6 +13,7 @@ import kotlinx.serialization.builtins.serializer
 import java.time.LocalDate
 import kotlin.math.abs
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.roundToLong
 
 enum class PaceKind(
@@ -21,19 +23,21 @@ enum class PaceKind(
     val maxSecondsPerUnit: Float,
     val minUnits: Float,
     val finishUnits: Float,
+    // how much reading the starting guess is worth at first, in the unit of the kind: about three pages
+    val priorUnits: Float,
 ) {
-    Manga("manga", 8f, 1.5f, 120f, 1f, 0.75f),
+    Manga("manga", 8f, 1.5f, 120f, 1f, 0.75f, 3f),
 
-    Pages("pages", 15f, 2f, 180f, 1f, 0.75f),
+    Pages("pages", 15f, 2f, 180f, 1f, 0.75f, 3f),
 
-    Strips("strips", 9f, 1f, 150f, 1f, 0.75f),
+    Strips("strips", 9f, 1f, 150f, 1f, 0.75f, 3f),
 
-    Pdf("pdf", 45f, 5f, 400f, 1f, 0.75f),
+    Pdf("pdf", 45f, 5f, 400f, 1f, 0.75f, 3f),
 
     // 0.05 s a character is about 250 words a minute
-    Text("text", 0.05f, 0.015f, 0.3f, 60f, 2500f),
+    Text("text", 0.05f, 0.015f, 0.3f, 60f, 2500f, 4500f),
 
-    Novel("novel", 0.042f, 0.012f, 0.25f, 60f, 2500f),
+    Novel("novel", 0.042f, 0.012f, 0.25f, 60f, 2500f, 4500f),
 }
 
 @Serializable
@@ -49,7 +53,8 @@ data class PaceSample(
 
 private const val LONG_DECAY = 0.95f
 private const val FAST_DECAY = 0.7f
-private const val TRUSTED_COUNT = 2
+// the starting guess is worth half as much after this many readings
+private const val PRIOR_HALF_LIFE = 6f
 private const val MAX_COUNT = 1_000
 
 private const val DEVIATION_LOW = 0.15f
@@ -131,11 +136,13 @@ fun paceKey(kind: PaceKind, seriesId: Int): String = "${kind.key}#$seriesId"
 
 private const val MAX_SERIES_ENTRIES = 60
 
+// the starting guess counts as a few pages of evidence that fade as the reader's own readings pile up: two noisy pages
+// do not push it out at once, and with a history it is gone, so the long-run pace is the reader's own
 fun secondsPerUnit(kind: PaceKind, sample: PaceSample?): Float {
     if (sample == null || sample.units <= 0f || sample.count <= 0) return kind.defaultSecondsPerUnit
-    val measured = effectivePace(sample)
-    val weight = min(1f, sample.count / TRUSTED_COUNT.toFloat())
-    return kind.defaultSecondsPerUnit * (1 - weight) + measured * weight
+    val prior = kind.priorUnits * 0.5f.pow(sample.count / PRIOR_HALF_LIFE)
+    val weight = sample.units / (sample.units + prior)
+    return kind.defaultSecondsPerUnit * (1 - weight) + effectivePace(sample) * weight
 }
 
 fun chapterPace(
@@ -150,6 +157,26 @@ fun chapterPace(
     val perPage = seconds / pages
     if (usualSecondsPerUnit != null && (perPage > 2.5f * usualSecondsPerUnit || perPage < 0.4f * usualSecondsPerUnit)) return null
     return seconds to pages
+}
+
+// A webtoon piece counts by its length, not as one: a pace learned on short pieces would otherwise be wrong on long ones
+// from the first page. One unit is a piece of the usual length, so pieces of that length count as one and what was
+// learned before stays right
+const val USUAL_STRIP_ASPECT = 2.25f
+
+private const val LEAST_ASPECT = 0.3f
+private const val MOST_ASPECT = 20f
+
+// height over width of each piece by page number, for the pieces the server gave a size for
+fun stripAspects(dimensions: List<FileDimensionDto>?): Map<Int, Float> =
+    dimensions.orEmpty().filter { it.width > 0 && it.height > 0 }
+        .associate { it.pageNumber to (it.height.toFloat() / it.width).coerceIn(LEAST_ASPECT, MOST_ASPECT) }
+
+// the length of pieces [from, until) in units; a piece without a known size counts as one
+fun stripUnits(aspects: Map<Int, Float>, from: Int, until: Int): Float {
+    var units = 0f
+    for (piece in from until until) units += (aspects[piece] ?: USUAL_STRIP_ASPECT) / USUAL_STRIP_ASPECT
+    return units
 }
 
 fun secondsLeft(unitsLeft: Float, secondsPerUnit: Float): Long = (unitsLeft.coerceAtLeast(0f) * secondsPerUnit).roundToLong()

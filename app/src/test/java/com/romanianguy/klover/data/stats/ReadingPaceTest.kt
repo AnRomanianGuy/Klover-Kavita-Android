@@ -22,8 +22,40 @@ class ReadingPaceTest {
         sample = addPace(PaceKind.Pages, sample, 30f, 1f)
         val one = secondsPerUnit(PaceKind.Pages, sample)
         assertTrue("one reading moves the estimate part of the way", one > 15f && one < 30f)
-        repeat(6) { sample = addPace(PaceKind.Pages, sample, 30f, 1f) }
-        assertEquals(30f, secondsPerUnit(PaceKind.Pages, sample), 0.01f)
+        repeat(40) { sample = addPace(PaceKind.Pages, sample, 30f, 1f) }
+        assertEquals(30f, secondsPerUnit(PaceKind.Pages, sample), 0.1f)
+    }
+
+    @Test
+    fun twoNoisyPagesDoNotThrowTheStartingGuessAwayAtOnce() {
+        var sample: PaceSample? = null
+        repeat(2) { sample = addPace(PaceKind.Pages, sample, 30f, 1f) }
+        val two = secondsPerUnit(PaceKind.Pages, sample)
+        assertTrue("two pages at 30 s still leave part of the guess of 15 ($two)", two > 20f && two < 27f)
+    }
+
+    @Test
+    fun theStartingGuessKeepsFadingAsReadingsPileUp() {
+        var sample: PaceSample? = null
+        var last = PaceKind.Pages.defaultSecondsPerUnit
+        for (readings in 1..20) {
+            sample = addPace(PaceKind.Pages, sample, 30f, 1f)
+            val pace = secondsPerUnit(PaceKind.Pages, sample)
+            assertTrue("reading $readings: $pace should not step back toward the guess ($last)", pace >= last - 0.01f)
+            last = pace
+        }
+        assertTrue("twenty readings leave almost none of the guess ($last)", last > 29f)
+    }
+
+    @Test
+    fun aTextReaderStartsFromTheirFirstPagesToo() {
+        // 400 characters is not a page: a few thousand are, so it takes a few screens, not a few characters
+        var sample: PaceSample? = null
+        sample = addPace(PaceKind.Text, sample, 400f * 0.1f, 400f)
+        val tiny = secondsPerUnit(PaceKind.Text, sample)
+        assertTrue("one short reading of text barely moves it ($tiny)", tiny < 0.06f)
+        repeat(30) { sample = addPace(PaceKind.Text, sample, 2000f * 0.1f, 2000f) }
+        assertEquals(0.1f, secondsPerUnit(PaceKind.Text, sample), 0.005f)
     }
 
     @Test

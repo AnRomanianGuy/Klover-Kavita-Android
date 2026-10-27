@@ -43,6 +43,9 @@ test it on my own phones and review every change, but a large share of the code 
   language and page shapes, not only from the library: tall pages open as a webtoon even in a Manga library, a series
   tagged Western, Manhwa or Manhua opens left to right, and a Japanese one right to left. Your own choice for a series
   still wins, and the option can be turned off.
+- **Time left starts better.** In the first pages the starting guess now fades out gradually instead of being dropped
+  after two pages, and webtoons are counted by how long each piece is, so a pace learned on short pieces carries over
+  to long ones. Once the app knows you, the estimate is the same as before.
 - **Smoother turns between sections.** The page slides into the next section and keeps the speed of your swipe. Held
   like a book, the page leaf follows your finger over the end of a section.
 - **Read aloud.** The highlight now follows justified lines exactly, and a tap or long press lands on the word under

@@ -53,6 +53,8 @@ import com.romanianguy.klover.data.stats.estimatePace
 import com.romanianguy.klover.data.stats.observedWordFactor
 import com.romanianguy.klover.data.stats.paceKey
 import com.romanianguy.klover.data.stats.streakStatus
+import com.romanianguy.klover.data.stats.stripAspects
+import com.romanianguy.klover.data.stats.stripUnits
 import com.romanianguy.klover.ui.common.Loadable
 import com.romanianguy.klover.ui.common.loadable
 import kotlinx.coroutines.CoroutineScope
@@ -424,6 +426,10 @@ class ReaderViewModel(
 
     private val series = MutableStateFlow<Pair<Int, Int>?>(null)
 
+    // how long each piece of a webtoon is, so its pace is kept by length and not per piece
+    @Volatile
+    private var strips: Map<Int, Float> = emptyMap()
+
     // what the series looks like, known before the first page is shown so the reader opens the right way round
     private val guess = MutableStateFlow<ContentGuess?>(null)
 
@@ -510,6 +516,7 @@ class ReaderViewModel(
                     val local = downloads.completed(chapterId)
                     val info = downloads.info(chapterId) ?: repo.chapterInfo(chapterId)
                     series.value = info.seriesId to info.libraryType
+                    strips = stripAspects(info.pageDimensions)
                     val format = ContentFormat.from(info.seriesFormat)
                     val metadata = async {
                         if (format.isPaged) withTimeoutOrNull(METADATA_WAIT_MS) { repo.seriesMetadata(info.seriesId) } else null
@@ -571,11 +578,11 @@ class ReaderViewModel(
         val now = SystemClock.elapsedRealtime()
         if (ready.format != ContentFormat.Epub && lastNoted >= 0 && pages - lastNoted in 1..4) {
             stats.addPages(pages - lastNoted)
-            if (lastStepAt > 0) notePace(
-                paceKindFor(ready.format),
-                (now - lastStepAt) / 1000f,
-                (pages - lastNoted).toFloat(),
-            )
+            if (lastStepAt > 0) {
+                val kind = paceKindFor(ready.format)
+                val units = if (kind == PaceKind.Strips) stripUnits(strips, lastNoted, pages) else (pages - lastNoted).toFloat()
+                notePace(kind, (now - lastStepAt) / 1000f, units)
+            }
         }
         lastStepAt = now
         lastNoted = pages
@@ -620,6 +627,7 @@ class ReaderViewModel(
             return words * CHARS_PER_WORD * perUnit
         }
         val alreadyRead = if (spentAtOpen == 0) openedAtPage else 0
+        if (kind == PaceKind.Strips) return stripUnits(strips, alreadyRead, ready.info.pages) * perUnit
         return (ready.info.pages - alreadyRead).coerceAtLeast(0) * perUnit
     }
 

@@ -103,6 +103,8 @@ import com.romanianguy.klover.R
 import com.romanianguy.klover.data.chapters.innerChapterAt
 import com.romanianguy.klover.data.prefs.PrefKeys
 import com.romanianguy.klover.data.stats.PaceKind
+import com.romanianguy.klover.data.stats.stripAspects
+import com.romanianguy.klover.data.stats.stripUnits
 import com.romanianguy.klover.ui.common.PageSheet
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
@@ -201,6 +203,9 @@ internal fun WebtoonReaderContent(
     val innerLast = lastVisible?.let { innerChapterAt(chapters, it) }
     val chapterEnd = innerLast?.endExclusive ?: count
     val chapterStart = innerLast?.start ?: 0
+    // what is left to scroll, by length: pieces differ in height, and the pace is kept per unit of length
+    val aspects = remember(ready) { stripAspects(ready.info.pageDimensions) }
+    val unitsLeft = lastVisible?.let { stripUnits(aspects, it + 1, chapterEnd) + 0.5f * stripUnits(aspects, it, it + 1) }
     val label = innerFirst?.let { "${it.title} \u00B7 ${firstVisible + 1} / $count" } ?: "${firstVisible + 1} / $count"
     fun scrollScreen(direction: Int) {
         val height = listState.layoutInfo.viewportSize.height
@@ -287,7 +292,7 @@ internal fun WebtoonReaderContent(
         ReaderForecast(
             viewModel,
             PaceKind.Strips,
-            lastVisible?.let { chapterEnd - 1 - it + 0.5f },
+            unitsLeft,
             lastVisible?.let { (it + 1f - chapterStart) / (chapterEnd - chapterStart).coerceAtLeast(1) } ?: 0f,
         )
         AnimatedVisibility(
@@ -299,7 +304,7 @@ internal fun WebtoonReaderContent(
             ReaderInsightsLine(
                 viewModel = viewModel,
                 kind = PaceKind.Strips,
-                unitsLeft = lastVisible?.let { chapterEnd - 1 - it + 0.5f },
+                unitsLeft = unitsLeft,
                 scope = LeftScope.Chapter,
                 progress = lastVisible?.let { (it + 1f - chapterStart) / (chapterEnd - chapterStart).coerceAtLeast(1) } ?: 0f,
                 modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 12.dp),
