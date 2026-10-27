@@ -124,7 +124,7 @@ class PdfPageSource private constructor(
     override fun isWide(page: Int): Boolean = pageSizes.getOrNull(page)?.let { it.width > it.height } ?: false
 
     override fun aspectRatio(page: Int): Float? =
-        pageSizes.getOrNull(page)?.takeIf { it.height > 0 }?.let { it.width.toFloat() / it.height }
+        pageSizes.getOrNull(page)?.takeIf { it.width > 0 && it.height > 0 }?.let { it.width.toFloat() / it.height }
 
     private val lock = Mutex()
 

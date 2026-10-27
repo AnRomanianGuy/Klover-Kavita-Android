@@ -115,7 +115,7 @@ class ImagePageSource(
                     state = loaded
                     if (ratio == null && loaded is AsyncImagePainter.State.Success) {
                         val size = loaded.painter.intrinsicSize
-                        if (size.isSpecified && size.height > 0f) ratio = size.width / size.height
+                        if (size.isSpecified && size.width > 0f && size.height > 0f) ratio = size.width / size.height
                     }
                 },
                 modifier = Modifier.fillMaxSize(),
