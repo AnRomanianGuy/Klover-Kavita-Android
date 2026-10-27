@@ -186,49 +186,9 @@ fun StatsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, onOpenHistory
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (!summary.hasData) {
-                    Column(
-                        Modifier.fillMaxWidth().padding(vertical = 64.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Icon(
-                            Icons.Filled.LocalFireDepartment,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Text(stringResource(R.string.stats_empty_title), style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            stringResource(R.string.stats_empty_body),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                        )
-                    }
+                    EmptyStats()
                 } else {
-                    Surface(
-                        Modifier.reveal(0),
-                        shape = MaterialTheme.shapes.extraLarge,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    ) {
-                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text(stringResource(R.string.stats_this_week), style = MaterialTheme.typography.labelLarge)
-                            Text(
-                                formatDuration(summary.weekSeconds),
-                                style = MaterialTheme.typography.displaySmallEmphasized,
-                            )
-                            Text(
-                                pluralStringResource(R.plurals.stats_pages, summary.weekPages, summary.weekPages),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                            WeekChart(
-                                summary.last7,
-                                barHeight = 120.dp,
-                                showLabels = true,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                    }
+                    WeekCard(summary, Modifier.reveal(0))
                     Row(Modifier.reveal(1), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         StatTile(R.string.stats_today, formatDuration(summary.todaySeconds), Modifier.weight(1f))
                         StatTile(R.string.stats_last_30, formatDuration(summary.monthSeconds), Modifier.weight(1f))
@@ -247,30 +207,7 @@ fun StatsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, onOpenHistory
                             highlight = false,
                         )
                     }
-                    Surface(
-                        Modifier.reveal(3),
-                        shape = MaterialTheme.shapes.extraLarge,
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                    ) {
-                        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(
-                                stringResource(R.string.stats_all_time),
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                            Line(R.string.stats_time, formatDuration(summary.totalSeconds))
-                            Line(
-                                R.string.stats_pages_label,
-                                pluralStringResource(R.plurals.stats_pages, summary.totalPages, summary.totalPages),
-                            )
-                            Line(R.string.stats_chapters_label, summary.totalChapters.toString())
-                            Line(
-                                R.string.stats_active_days,
-                                pluralStringResource(R.plurals.stats_days, summary.activeDays, summary.activeDays),
-                            )
-                            Line(R.string.stats_average, formatDuration(summary.averageSecondsPerActiveDay))
-                        }
-                    }
+                    AllTimeCard(summary, Modifier.reveal(3))
                     if (yearRecap.hasData) YearRecapEntry(yearRecap, onClick = { showYear = true }, Modifier.reveal(4))
                     AccuracyCard(Modifier.reveal(5))
                     OutlinedButton(onClick = { confirmReset = true }) { Text(stringResource(R.string.stats_reset)) }
@@ -291,6 +228,85 @@ fun StatsScreen(onBack: () -> Unit, modifier: Modifier = Modifier, onOpenHistory
             },
             dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
+    }
+}
+
+@Composable
+private fun EmptyStats() {
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = 64.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(
+            Icons.Filled.LocalFireDepartment,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(stringResource(R.string.stats_empty_title), style = MaterialTheme.typography.titleMedium)
+        Text(
+            stringResource(R.string.stats_empty_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun WeekCard(summary: StatsSummary, modifier: Modifier = Modifier) {
+    Surface(
+        modifier,
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.stats_this_week), style = MaterialTheme.typography.labelLarge)
+            Text(
+                formatDuration(summary.weekSeconds),
+                style = MaterialTheme.typography.displaySmallEmphasized,
+            )
+            Text(
+                pluralStringResource(R.plurals.stats_pages, summary.weekPages, summary.weekPages),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            WeekChart(
+                summary.last7,
+                barHeight = 120.dp,
+                showLabels = true,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AllTimeCard(summary: StatsSummary, modifier: Modifier = Modifier) {
+    Surface(
+        modifier,
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                stringResource(R.string.stats_all_time),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Line(R.string.stats_time, formatDuration(summary.totalSeconds))
+            Line(
+                R.string.stats_pages_label,
+                pluralStringResource(R.plurals.stats_pages, summary.totalPages, summary.totalPages),
+            )
+            Line(R.string.stats_chapters_label, summary.totalChapters.toString())
+            Line(
+                R.string.stats_active_days,
+                pluralStringResource(R.plurals.stats_days, summary.activeDays, summary.activeDays),
+            )
+            Line(R.string.stats_average, formatDuration(summary.averageSecondsPerActiveDay))
+        }
     }
 }
 
