@@ -648,12 +648,18 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
     private fun table(el: Element, parent: Ctx) {
         flush()
         el.children().firstOrNull { it.normalName() == "caption" }?.let { element(it, parent) }
+        val ownRows = el.select("tr").filter { it.closest("table") === el }
+        val cellElements = ownRows.flatMap { tr -> tr.children().filter { it.normalName() == "td" || it.normalName() == "th" } }
+        // a table of one cell only lays things out, so what is inside flows like a div's: text, pictures, other tables
+        if (cellElements.size == 1) {
+            element(cellElements.single(), parent)
+            return
+        }
         val rows = ArrayList<List<TableCell>>()
         // a cell spanning rows leaves an empty cell in the rows below so the columns stay lined up:
         // column -> (rows left, colspan)
         val reaching = HashMap<Int, Pair<Int, Int>>()
-        for (tr in el.select("tr")) {
-            if (tr.closest("table") !== el) continue
+        for (tr in ownRows) {
             val cells = ArrayList<TableCell>()
             var column = 0
 
@@ -687,20 +693,32 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
         val outer = parent.copy(indent = 0, indentBook = 0, leftEm = 0f, rightEm = 0f, firstEm = null, hang = 0f)
         val ctx = ctxOf(c, tag, outer, isBlock = true, decl = decl)
         val align = ctx.align ?: if (tag == "th") Align.Center else null
-        val inner = SectionParser(styles).fragment(c, ctx.copy(align = align)).filterIsInstance<TextBlock>()
+        val inner = textOnly(SectionParser(styles).fragment(c, ctx.copy(align = align)))
         val span = c.attr("colspan").toIntOrNull()?.coerceIn(1, 12) ?: 1
-        if (inner.isEmpty()) return TableCell(null, span, tag == "th")
+        return TableCell(join(inner, '\n'), span, tag == "th")
+    }
+
+    // a cell holds text only, so a table inside one becomes a line per row
+    private fun textOnly(blocks: List<BookBlock>): List<TextBlock> = blocks.flatMap { b ->
+        when (b) {
+            is TextBlock -> listOf(b)
+            is TableBlock -> b.rows.mapNotNull { row -> join(row.mapNotNull { it.block }, ' ') }
+            else -> emptyList()
+        }
+    }
+
+    private fun join(parts: List<TextBlock>, separator: Char): TextBlock? {
+        if (parts.isEmpty()) return null
         val text = StringBuilder()
         val spans = ArrayList<Span>()
-        for ((i, b) in inner.withIndex()) {
-            if (i > 0) text.append('\n')
+        for ((i, b) in parts.withIndex()) {
+            if (i > 0) text.append(separator)
             val shift = text.length
             text.append(b.text)
             b.spans.mapTo(spans) { Span(it.start + shift, it.end + shift, it.fmt) }
         }
-        val first = inner.first()
-        val block = TextBlock(text.toString(), spans, Kind.Para, first.scale, 0, first.align, 0f, 0, BookBox())
-        return TableCell(block, span, tag == "th")
+        val first = parts.first()
+        return TextBlock(text.toString(), spans, Kind.Para, first.scale, 0, first.align, 0f, 0, BookBox())
     }
 
     private fun append(raw: String, ctx: Ctx) {

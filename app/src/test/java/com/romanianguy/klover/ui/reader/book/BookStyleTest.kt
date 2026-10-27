@@ -282,11 +282,12 @@ class BookStyleTest {
     }
 
     @Test
-    fun aTableInsideATableCellIsFlattenedIntoTheCell() {
-        val m = parse("<table><tr><td>outer<table><tr><td>inner</td></tr></table></td></tr></table>")
+    fun aTableInsideACellOfSeveralIsFlattenedIntoTheCell() {
+        val m = parse("<table><tr><td>outer<table><tr><td>inner</td></tr></table></td><td>side</td></tr></table>")
         val outer = m.blocks.filterIsInstance<TableBlock>().single()
         assertEquals(1, outer.rows.size)
-        assertEquals(1, outer.rows[0].size)
+        assertEquals(2, outer.rows[0].size)
+        assertEquals("outer\ninner", outer.rows[0][0].block?.text)
     }
 
     @Test
