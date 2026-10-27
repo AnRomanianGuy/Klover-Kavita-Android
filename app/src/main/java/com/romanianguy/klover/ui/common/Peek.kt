@@ -69,8 +69,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import com.romanianguy.klover.R
@@ -245,81 +247,8 @@ private fun PeekOverlay(request: PeekRequest, progress: () -> Float, closing: Bo
     // the pill is there from the start (disabled) so the layout doesn't jump when the answer arrives
     var onShelf by remember(request) { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(request) { onShelf = wantToRead?.load?.invoke() }
-    val download = actions.download
     val dataSaver = LocalAppSettings.current.dataSaver
-    val options = buildList {
-        if (request.showOpen) {
-            add(PeekOption(Icons.AutoMirrored.Outlined.MenuBook, request.openLabel, primary = true, opens = true) { request.onOpen() })
-        }
-        val coverUrl = request.coverUrl
-        if (dataSaver && coverUrl != null && coverUrl.startsWith("http", ignoreCase = true)) {
-            val loaded = CoverReveal.isRevealed(coverUrl)
-            add(
-                PeekOption(
-                    icon = Icons.Outlined.Image,
-                    label = if (loaded) R.string.action_cover_loaded else R.string.action_load_cover,
-                    enabled = !loaded,
-                    keepsOpen = true,
-                ) { CoverReveal.reveal(coverUrl) },
-            )
-        }
-        request.options.forEach { add(PeekOption(it.icon, it.label, it.primary, it.enabled, onClick = it.onClick)) }
-        if (download != null) {
-            val badge = download.badge
-            add(
-                PeekOption(
-                    icon = when (badge) {
-                        DownloadBadge.Done -> Icons.Outlined.DeleteOutline
-                        is DownloadBadge.Active -> Icons.Outlined.Close
-                        else -> Icons.Outlined.Download
-                    },
-                    label = when (badge) {
-                        DownloadBadge.Done -> R.string.action_download_remove
-                        is DownloadBadge.Active -> R.string.action_download_stop
-                        DownloadBadge.Partial -> R.string.action_download_remaining
-                        DownloadBadge.None -> R.string.action_download
-                    },
-                ) { download.onToggle() },
-            )
-        }
-        actions.downloadSeries?.let { series ->
-            val badge = series.badge
-            add(
-                PeekOption(
-                    icon = when (badge) {
-                        DownloadBadge.Done -> Icons.Outlined.DeleteOutline
-                        is DownloadBadge.Active -> Icons.Outlined.Close
-                        else -> Icons.Outlined.DownloadForOffline
-                    },
-                    label = when (badge) {
-                        DownloadBadge.Done -> R.string.action_download_series_remove
-                        is DownloadBadge.Active -> R.string.action_download_series_stop
-                        DownloadBadge.Partial -> R.string.action_download_series_rest
-                        DownloadBadge.None -> R.string.action_download_series
-                    },
-                ) { series.onToggle() },
-            )
-        }
-        if (!actions.isRead) add(PeekOption(Icons.Outlined.DoneAll, R.string.action_mark_read) { actions.onMarkRead() })
-        if (!actions.isUnread) add(PeekOption(Icons.Outlined.RemoveDone, R.string.action_mark_unread) { actions.onMarkUnread() })
-        if (wantToRead != null) {
-            add(
-                PeekOption(
-                    icon = when (onShelf) {
-                        true -> Icons.Outlined.BookmarkRemove
-                        false -> Icons.Outlined.BookmarkAdd
-                        null -> Icons.Outlined.BookmarkBorder
-                    },
-                    label = when (onShelf) {
-                        true -> R.string.action_want_remove
-                        false -> R.string.action_want_add
-                        null -> R.string.nav_want_to_read
-                    },
-                    enabled = onShelf != null,
-                ) { onShelf?.let { wantToRead.set(!it) } },
-            )
-        }
-    }
+    val options = peekOptions(request, actions, onShelf, dataSaver)
     val density = LocalDensity.current
     val dismissSource = remember { MutableInteractionSource() }
     val window = LocalWindowInfo.current.containerSize
@@ -332,59 +261,9 @@ private fun PeekOverlay(request: PeekRequest, progress: () -> Float, closing: Bo
             .semantics { contentDescription = request.title },
     ) {
         val hinge = rememberBookHinge()
-        val rootH = window.height.toFloat()
         val stageLeft = (hinge?.right ?: 0f).coerceIn(0f, window.width * 0.9f)
-        val rootW = window.width.toFloat() - stageLeft
-        val inset = with(density) { 24.dp.toPx() }
-        val availH = (rootH - 2 * inset).coerceAtLeast(1f)
-        val titleH = with(density) { 56.dp.toPx() }
-        val count = options.size
-        val normalOptionH = with(density) { OPTION_HEIGHT.toPx() }
-        val normalGap = with(density) { 12.dp.toPx() }
-        val comfortableW = min(rootW * 0.6f, with(density) { 280.dp.toPx() })
-
-        val sideBySide = rootW > rootH * 1.25f
-        val gap = if (sideBySide) with(density) { 8.dp.toPx() } else normalGap
-        val optionH = if (sideBySide) {
-            val fits = titleH + count * normalOptionH + count * gap <= availH
-            if (fits) {
-                normalOptionH
-            } else {
-                ((availH - titleH - count * gap) / count.coerceAtLeast(1)).coerceAtLeast(with(density) { 36.dp.toPx() })
-            }
-        } else {
-            normalOptionH
-        }
-        val columnH = titleH + count * optionH + count * gap
-
-        val coverW: Float
-        val coverH: Float
-        val coverLeft: Float
-        val coverTop: Float
-        val optionsLeft: Float
-        val optionsTop: Float
-        val optionsW: Float
-        if (sideBySide) {
-            coverH = min(availH, comfortableW * 1.6f / COVER_ASPECT)
-            coverW = min(coverH * COVER_ASPECT, rootW * 0.4f)
-            optionsW = min(rootW * 0.34f, with(density) { 320.dp.toPx() })
-            val spacing = with(density) { 28.dp.toPx() }
-            val groupLeft = stageLeft + (rootW - (coverW + spacing + optionsW)) / 2f
-            coverLeft = groupLeft
-            coverTop = (rootH - coverH) / 2f
-            optionsLeft = groupLeft + coverW + spacing
-            optionsTop = ((rootH - columnH) / 2f).coerceAtLeast(inset)
-        } else {
-            val belowCover = gap + columnH
-            coverH = min(comfortableW / COVER_ASPECT, availH - belowCover).coerceAtLeast(with(density) { 96.dp.toPx() })
-            coverW = coverH * COVER_ASPECT
-            optionsW = min(rootW * 0.82f, with(density) { 340.dp.toPx() })
-            coverLeft = stageLeft + (rootW - coverW) / 2f
-            coverTop = ((rootH - (coverH + belowCover)) / 2f).coerceAtLeast(inset)
-            optionsLeft = stageLeft + (rootW - optionsW) / 2f
-            optionsTop = coverTop + coverH + gap
-        }
-        val target = Rect(coverLeft, coverTop, coverLeft + coverW, coverTop + coverH)
+        val geometry = peekGeometry(window, stageLeft, options.size, density)
+        val target = geometry.cover
 
         // opening starts from the swollen size the card had while held, closing from its true size
         val startScale = animateFloatAsState(
@@ -458,64 +337,230 @@ private fun PeekOverlay(request: PeekRequest, progress: () -> Float, closing: Bo
             optionsReady = true
         }
 
-        if (optionsReady) Column(
-            modifier = Modifier
-                .offset { IntOffset(optionsLeft.roundToInt(), optionsTop.roundToInt()) }
-                .width(with(density) { optionsW.toDp() }),
-            verticalArrangement = Arrangement.spacedBy(with(density) { gap.toDp() }),
+        if (optionsReady) PeekOptions(request, options, geometry, closing, controller, openNow)
+    }
+}
+
+private class PeekGeometry(
+    val cover: Rect,
+    val optionsLeft: Float,
+    val optionsTop: Float,
+    val optionsWidth: Float,
+    val optionHeight: Float,
+    val gap: Float,
+    val titleHeight: Float,
+)
+
+// the cover and the option column side by side on a wide window, one above the other on a tall one
+private fun peekGeometry(window: IntSize, stageLeft: Float, count: Int, density: Density): PeekGeometry = with(density) {
+    val rootH = window.height.toFloat()
+    val rootW = window.width.toFloat() - stageLeft
+    val inset = 24.dp.toPx()
+    val availH = (rootH - 2 * inset).coerceAtLeast(1f)
+    val titleH = 56.dp.toPx()
+    val normalOptionH = OPTION_HEIGHT.toPx()
+    val comfortableW = min(rootW * 0.6f, 280.dp.toPx())
+
+    val sideBySide = rootW > rootH * 1.25f
+    val gap = if (sideBySide) 8.dp.toPx() else 12.dp.toPx()
+    val optionH = if (sideBySide && titleH + count * normalOptionH + count * gap > availH) {
+        ((availH - titleH - count * gap) / count.coerceAtLeast(1)).coerceAtLeast(36.dp.toPx())
+    } else {
+        normalOptionH
+    }
+    val columnH = titleH + count * optionH + count * gap
+
+    val coverW: Float
+    val coverH: Float
+    val coverLeft: Float
+    val coverTop: Float
+    val optionsLeft: Float
+    val optionsTop: Float
+    val optionsW: Float
+    if (sideBySide) {
+        coverH = min(availH, comfortableW * 1.6f / COVER_ASPECT)
+        coverW = min(coverH * COVER_ASPECT, rootW * 0.4f)
+        optionsW = min(rootW * 0.34f, 320.dp.toPx())
+        val spacing = 28.dp.toPx()
+        val groupLeft = stageLeft + (rootW - (coverW + spacing + optionsW)) / 2f
+        coverLeft = groupLeft
+        coverTop = (rootH - coverH) / 2f
+        optionsLeft = groupLeft + coverW + spacing
+        optionsTop = ((rootH - columnH) / 2f).coerceAtLeast(inset)
+    } else {
+        val belowCover = gap + columnH
+        coverH = min(comfortableW / COVER_ASPECT, availH - belowCover).coerceAtLeast(96.dp.toPx())
+        coverW = coverH * COVER_ASPECT
+        optionsW = min(rootW * 0.82f, 340.dp.toPx())
+        coverLeft = stageLeft + (rootW - coverW) / 2f
+        coverTop = ((rootH - (coverH + belowCover)) / 2f).coerceAtLeast(inset)
+        optionsLeft = stageLeft + (rootW - optionsW) / 2f
+        optionsTop = coverTop + coverH + gap
+    }
+    PeekGeometry(
+        cover = Rect(coverLeft, coverTop, coverLeft + coverW, coverTop + coverH),
+        optionsLeft = optionsLeft,
+        optionsTop = optionsTop,
+        optionsWidth = optionsW,
+        optionHeight = optionH,
+        gap = gap,
+        titleHeight = titleH,
+    )
+}
+
+private fun peekOptions(request: PeekRequest, actions: ReadActions, onShelf: Boolean?, dataSaver: Boolean): List<PeekOption> = buildList {
+    if (request.showOpen) {
+        add(PeekOption(Icons.AutoMirrored.Outlined.MenuBook, request.openLabel, primary = true, opens = true) { request.onOpen() })
+    }
+    val coverUrl = request.coverUrl
+    if (dataSaver && coverUrl != null && coverUrl.startsWith("http", ignoreCase = true)) {
+        val loaded = CoverReveal.isRevealed(coverUrl)
+        add(
+            PeekOption(
+                icon = Icons.Outlined.Image,
+                label = if (loaded) R.string.action_cover_loaded else R.string.action_load_cover,
+                enabled = !loaded,
+                keepsOpen = true,
+            ) { CoverReveal.reveal(coverUrl) },
+        )
+    }
+    request.options.forEach { add(PeekOption(it.icon, it.label, it.primary, it.enabled, onClick = it.onClick)) }
+    actions.download?.let { download ->
+        add(
+            downloadOption(
+                download.badge,
+                idleIcon = Icons.Outlined.Download,
+                done = R.string.action_download_remove,
+                stop = R.string.action_download_stop,
+                partial = R.string.action_download_remaining,
+                none = R.string.action_download,
+                onToggle = download.onToggle,
+            ),
+        )
+    }
+    actions.downloadSeries?.let { series ->
+        add(
+            downloadOption(
+                series.badge,
+                idleIcon = Icons.Outlined.DownloadForOffline,
+                done = R.string.action_download_series_remove,
+                stop = R.string.action_download_series_stop,
+                partial = R.string.action_download_series_rest,
+                none = R.string.action_download_series,
+                onToggle = series.onToggle,
+            ),
+        )
+    }
+    if (!actions.isRead) add(PeekOption(Icons.Outlined.DoneAll, R.string.action_mark_read) { actions.onMarkRead() })
+    if (!actions.isUnread) add(PeekOption(Icons.Outlined.RemoveDone, R.string.action_mark_unread) { actions.onMarkUnread() })
+    actions.wantToRead?.let { wantToRead ->
+        add(
+            PeekOption(
+                icon = when (onShelf) {
+                    true -> Icons.Outlined.BookmarkRemove
+                    false -> Icons.Outlined.BookmarkAdd
+                    null -> Icons.Outlined.BookmarkBorder
+                },
+                label = when (onShelf) {
+                    true -> R.string.action_want_remove
+                    false -> R.string.action_want_add
+                    null -> R.string.nav_want_to_read
+                },
+                enabled = onShelf != null,
+            ) { onShelf?.let { wantToRead.set(!it) } },
+        )
+    }
+}
+
+private fun downloadOption(
+    badge: DownloadBadge,
+    idleIcon: ImageVector,
+    done: Int,
+    stop: Int,
+    partial: Int,
+    none: Int,
+    onToggle: () -> Unit,
+) = PeekOption(
+    icon = when (badge) {
+        DownloadBadge.Done -> Icons.Outlined.DeleteOutline
+        is DownloadBadge.Active -> Icons.Outlined.Close
+        else -> idleIcon
+    },
+    label = when (badge) {
+        DownloadBadge.Done -> done
+        is DownloadBadge.Active -> stop
+        DownloadBadge.Partial -> partial
+        DownloadBadge.None -> none
+    },
+) { onToggle() }
+
+@Composable
+private fun PeekOptions(
+    request: PeekRequest,
+    options: List<PeekOption>,
+    geometry: PeekGeometry,
+    closing: Boolean,
+    controller: PeekController,
+    openNow: () -> Unit,
+) {
+    val density = LocalDensity.current
+    Column(
+        modifier = Modifier
+            .offset { IntOffset(geometry.optionsLeft.roundToInt(), geometry.optionsTop.roundToInt()) }
+            .width(with(density) { geometry.optionsWidth.toDp() }),
+        verticalArrangement = Arrangement.spacedBy(with(density) { geometry.gap.toDp() }),
+    ) {
+        val titleIn = optionAppearance(index = 0, closing = closing)
+        Column(
+            Modifier
+                .height(with(density) { geometry.titleHeight.toDp() })
+                .graphicsLayer {
+                    val a = titleIn.value
+                    alpha = a
+                    translationY = (1f - a) * 10.dp.toPx()
+                },
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            val titleIn = optionAppearance(index = 0, closing = closing)
-            Column(
-                Modifier
-                    .height(with(density) { titleH.toDp() })
-                    .graphicsLayer {
-                        val a = titleIn.value
-                        alpha = a
-                        translationY = (1f - a) * 10.dp.toPx()
-                    },
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+            Text(
+                text = request.title,
+                style = MaterialTheme.typography.titleMedium,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            request.subtitle?.takeIf { it.isNotBlank() }?.let {
                 Text(
-                    text = request.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Color.White,
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.75f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                request.subtitle?.takeIf { it.isNotBlank() }?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.75f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
             }
-            options.forEachIndexed { index, option ->
-                val enter = optionAppearance(index = index + 1, closing = closing)
-                OptionPill(
-                    option = option,
-                    height = with(density) { optionH.toDp() },
-                    modifier = Modifier.graphicsLayer {
-                        val a = enter.value
-                        alpha = a
-                        translationY = (1f - a) * 16.dp.toPx()
-                    },
-                    onClick = {
-                        if (option.opens) {
-                            openNow()
-                        } else {
-                            if (!option.keepsOpen) controller.dismiss()
-                            option.onClick()
-                        }
-                    },
-                )
-            }
+        }
+        options.forEachIndexed { index, option ->
+            val enter = optionAppearance(index = index + 1, closing = closing)
+            OptionPill(
+                option = option,
+                height = with(density) { geometry.optionHeight.toDp() },
+                modifier = Modifier.graphicsLayer {
+                    val a = enter.value
+                    alpha = a
+                    translationY = (1f - a) * 16.dp.toPx()
+                },
+                onClick = {
+                    if (option.opens) {
+                        openNow()
+                    } else {
+                        if (!option.keepsOpen) controller.dismiss()
+                        option.onClick()
+                    }
+                },
+            )
         }
     }
 }
