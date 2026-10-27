@@ -25,25 +25,52 @@ data class SeriesReaderPrefs(
     val pageMode: PageMode? = null,
     val style: ReadingStyle? = null,
     val zoom: DoubleTapZoom? = null,
+    val trim: Boolean? = null,
+    val autoContrast: Boolean? = null,
+    // percent, 0 is the page as it is
+    val contrast: Int? = null,
+    val brightness: Int? = null,
 ) {
-    val isEmpty: Boolean get() = direction == null && pageMode == null && style == null && zoom == null
+    val isEmpty: Boolean
+        get() = direction == null && pageMode == null && style == null && zoom == null &&
+            trim == null && autoContrast == null && contrast == null && brightness == null
 
-    fun encode(): String = listOf(direction, pageMode, style, zoom).joinToString(",") { it?.name ?: "-" }
+    // the touch-up is only the image settings, so they can be reset without touching the rest
+    fun withoutImage() = copy(trim = null, autoContrast = null, contrast = null, brightness = null)
+
+    fun encode(): String = (
+        listOf(direction, pageMode, style, zoom).map { it?.name ?: "-" } +
+            listOf(trim, autoContrast).map { if (it == null) "-" else if (it) "1" else "0" } +
+            listOf(contrast, brightness).map { it?.toString() ?: "-" }
+        ).joinToString(",")
 
     companion object {
+        // older saves have the first four parts only, the rest then read as not set
         fun decode(raw: String?): SeriesReaderPrefs {
             val parts = raw?.split(",").orEmpty()
             fun <E : Enum<E>> pick(index: Int, values: Array<E>): E? =
                 parts.getOrNull(index)?.let { name -> values.firstOrNull { it.name == name } }
+            fun flag(index: Int): Boolean? = when (parts.getOrNull(index)) {
+                "1" -> true
+                "0" -> false
+                else -> null
+            }
             return SeriesReaderPrefs(
                 direction = pick(0, ReadingDirection.entries.toTypedArray()),
                 pageMode = pick(1, PageMode.entries.toTypedArray()),
                 style = pick(2, ReadingStyle.entries.toTypedArray()),
                 zoom = pick(3, DoubleTapZoom.entries.toTypedArray()),
+                trim = flag(4),
+                autoContrast = flag(5),
+                contrast = parts.getOrNull(6)?.toIntOrNull()?.coerceIn(-CONTRAST_RANGE, CONTRAST_RANGE),
+                brightness = parts.getOrNull(7)?.toIntOrNull()?.coerceIn(-BRIGHTNESS_RANGE, BRIGHTNESS_RANGE),
             )
         }
     }
 }
+
+const val CONTRAST_RANGE = 50
+const val BRIGHTNESS_RANGE = 30
 
 fun defaultDirectionFor(libraryType: Int?): ReadingDirection? = when (libraryType?.let(LibraryKind::from)) {
     LibraryKind.Manga -> ReadingDirection.RightToLeft
@@ -51,19 +78,26 @@ fun defaultDirectionFor(libraryType: Int?): ReadingDirection? = when (libraryTyp
     else -> null
 }
 
-// a choice for the series wins, then the library's default (manga right to left, comics left to right) when
-// by-library is on, then the general setting
+// a choice for the series wins, then what the series looks like (its tags, language and page shapes) and the library's
+// default (manga right to left, comics left to right) when detection is on, then the general setting. Detection can turn
+// a series into a webtoon but never turns a general webtoon choice back into pages
 fun effectiveReaderSettings(
     global: AppSettings,
     series: SeriesReaderPrefs,
     libraryType: Int?,
+    guess: ContentGuess? = null,
 ): AppSettings = global.copy(
     readingDirection = series.direction
-        ?: (if (global.autoDirection) defaultDirectionFor(libraryType) else null)
+        ?: (if (global.autoDirection) guess?.direction ?: defaultDirectionFor(libraryType) else null)
         ?: global.readingDirection,
     pageMode = series.pageMode ?: global.pageMode,
-    readingStyle = series.style ?: global.readingStyle,
+    readingStyle = series.style
+        ?: (if (global.autoDirection && guess?.style == ReadingStyle.Webtoon) ReadingStyle.Webtoon else global.readingStyle),
     doubleTapZoom = series.zoom ?: global.doubleTapZoom,
+    imageTrim = series.trim ?: global.imageTrim,
+    imageAutoContrast = series.autoContrast ?: global.imageAutoContrast,
+    imageContrast = series.contrast ?: 0,
+    imageBrightness = series.brightness ?: 0,
 )
 
 internal fun seriesKey(account: String, seriesId: Int) = stringPreferencesKey("series_${account}_$seriesId")

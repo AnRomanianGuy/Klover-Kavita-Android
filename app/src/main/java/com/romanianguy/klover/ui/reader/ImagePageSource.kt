@@ -27,6 +27,7 @@ import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import coil3.request.ImageRequest
+import coil3.request.transformations
 import coil3.size.Dimension
 import coil3.size.Size
 import com.romanianguy.klover.data.model.ChapterInfoDto
@@ -62,15 +63,17 @@ class ImagePageSource(
     @Composable
     override fun Page(page: Int, alignment: Alignment, modifier: Modifier) {
         val context = LocalContext.current
+        val look = LocalImageTreatment.current
         val data = source(page)
         var state by remember(data) { mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty) }
 
         Box(modifier, contentAlignment = Alignment.Center) {
             AsyncImage(
-                model = data?.let { request(context, it) },
+                model = data?.let { request(context, it, look) },
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
                 alignment = alignment,
+                colorFilter = look.filter(),
                 onState = { state = it },
                 modifier = Modifier.fillMaxSize(),
             )
@@ -96,6 +99,7 @@ class ImagePageSource(
     @Composable
     override fun StripPage(page: Int, modifier: Modifier) {
         val context = LocalContext.current
+        val look = LocalImageTreatment.current
         val data = source(page)
         var ratio by remember(data) { mutableStateOf(aspectRatio(page)) }
         var state by remember(data) { mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty) }
@@ -111,6 +115,8 @@ class ImagePageSource(
                 },
                 contentDescription = null,
                 contentScale = ContentScale.FillWidth,
+                // a strip is not cropped or stretched, a second copy of a tall one would double its memory
+                colorFilter = look.filter(),
                 onState = { loaded ->
                     state = loaded
                     if (ratio == null && loaded is AsyncImagePainter.State.Success) {
@@ -138,9 +144,10 @@ class ImagePageSource(
         url(page)?.let { SingletonImageLoader.get(context).enqueue(request(context, it)) }
     }
 
-    private fun request(context: Context, data: Any) =
+    private fun request(context: Context, data: Any, look: ImageTreatment = ImageTreatment()) =
         ImageRequest.Builder(context)
             .data(data)
             .size(Size(PAGE_DECODE_EDGE, PAGE_DECODE_EDGE))
+            .apply { look.transformation?.let { transformations(it) } }
             .build()
 }

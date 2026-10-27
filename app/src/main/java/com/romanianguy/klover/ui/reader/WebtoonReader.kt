@@ -345,6 +345,7 @@ internal fun WebtoonReaderContent(
                 onZoom = { viewModel.setPrefEnum(PrefKeys.DOUBLE_TAP_ZOOM, it) },
                 remembered = !viewModel.seriesPrefs.collectAsStateWithLifecycle().value.isEmpty,
                 onForget = viewModel::forgetSeriesPrefs,
+                image = imageControls(viewModel, prefs, source),
             )
         }
     }
@@ -436,10 +437,10 @@ private const val IDLE_RAIL_ALPHA = 0.4f
 
 private val RAIL_TOP = 72.dp
 private val RAIL_BOTTOM = 24.dp
-private val PANEL_WIDTH = 76.dp
 
 // the panel stays above the time and streak pills that sit along the bottom edge while the controls are shown
 private val PANEL_BOTTOM = 64.dp
+private val PANEL_WIDTH = 76.dp
 private val PANEL_MARGIN = 8.dp
 private val PANEL_PAD = 12.dp
 private val PANEL_LABEL = 28.dp

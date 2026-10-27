@@ -178,6 +178,7 @@ data class SeriesMetadataDto(
     val writers: List<PersonItem> = emptyList(),
     val releaseYear: Int = 0,
     val publicationStatus: Int = 0,
+    val language: String = "",
 )
 
 @Serializable

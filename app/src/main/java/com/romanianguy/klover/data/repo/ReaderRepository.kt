@@ -3,8 +3,10 @@ package com.romanianguy.klover.data.repo
 import com.romanianguy.klover.data.model.BookChapterItem
 import com.romanianguy.klover.data.model.ChapterInfoDto
 import com.romanianguy.klover.data.model.ProgressDto
+import com.romanianguy.klover.data.model.SeriesMetadataDto
 import com.romanianguy.klover.data.network.KavitaApi
 import com.romanianguy.klover.data.network.KavitaJson
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.serializer
@@ -19,6 +21,15 @@ class ReaderRepository(private val api: KavitaApi) {
 
     // words in the book, as the server counted them; 0 when it did not or cannot be asked (offline)
     suspend fun chapterWordCount(chapterId: Int): Long = runCatching { api.chapter(chapterId).wordCount }.getOrDefault(0L)
+
+    // the genres, tags and language Kavita has for the series; null when it cannot be asked
+    suspend fun seriesMetadata(seriesId: Int): SeriesMetadataDto? = try {
+        api.seriesMetadata(seriesId)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
 
     suspend fun progress(chapterId: Int): ProgressDto? = runCatching { api.progress(chapterId) }.getOrNull()
 

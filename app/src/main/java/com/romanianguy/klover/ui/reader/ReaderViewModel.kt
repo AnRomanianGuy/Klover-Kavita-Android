@@ -30,6 +30,8 @@ import com.romanianguy.klover.data.prefs.ReadingStyle
 import com.romanianguy.klover.data.prefs.SeriesReaderPrefs
 import com.romanianguy.klover.data.prefs.SeriesReaderStore
 import com.romanianguy.klover.data.prefs.SettingsStore
+import com.romanianguy.klover.data.prefs.ContentGuess
+import com.romanianguy.klover.data.prefs.detectContent
 import com.romanianguy.klover.data.prefs.effectiveReaderSettings
 import com.romanianguy.klover.data.repo.ReaderRepository
 import com.romanianguy.klover.data.repo.TocEntry
@@ -422,13 +424,16 @@ class ReaderViewModel(
 
     private val series = MutableStateFlow<Pair<Int, Int>?>(null)
 
+    // what the series looks like, known before the first page is shown so the reader opens the right way round
+    private val guess = MutableStateFlow<ContentGuess?>(null)
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val seriesPrefs: StateFlow<SeriesReaderPrefs> = series
         .flatMapLatest { key -> if (key == null) flowOf(SeriesReaderPrefs()) else seriesStore.prefs(key.first) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, SeriesReaderPrefs())
 
-    val prefs: StateFlow<AppSettings> = combine(settings.settings, seriesPrefs, series) { general, remembered, key ->
-        effectiveReaderSettings(general, remembered, key?.second)
+    val prefs: StateFlow<AppSettings> = combine(settings.settings, seriesPrefs, series, guess) { general, remembered, key, guessed ->
+        effectiveReaderSettings(general, remembered, key?.second, guessed)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
 
     private val _streakReached = MutableSharedFlow<Int>(extraBufferCapacity = 4)
@@ -505,6 +510,10 @@ class ReaderViewModel(
                     val local = downloads.completed(chapterId)
                     val info = downloads.info(chapterId) ?: repo.chapterInfo(chapterId)
                     series.value = info.seriesId to info.libraryType
+                    val format = ContentFormat.from(info.seriesFormat)
+                    val metadata = async {
+                        if (format.isPaged) withTimeoutOrNull(METADATA_WAIT_MS) { repo.seriesMetadata(info.seriesId) } else null
+                    }
 
                     suspend fun <T> reachable(block: suspend () -> T?): T? =
                         if (local == null) block() else withTimeoutOrNull(SERVER_GRACE_MS) { block() }
@@ -528,10 +537,20 @@ class ReaderViewModel(
                     lastNoted = savedPagesRead
                     openedAtPage = if (savedPagesRead >= info.pages) 0 else savedPagesRead
                     spentAtOpen = accuracy.spent(chapterId)
+                    if (format.isPaged) {
+                        val about = metadata.await()
+                        guess.value = detectContent(
+                            info.libraryType,
+                            info.pageDimensions,
+                            about?.genres?.map { it.title }.orEmpty(),
+                            about?.tags?.map { it.title }.orEmpty(),
+                            about?.language,
+                        )
+                    }
                     ReaderData(
                         chapterId = chapterId,
                         info = info,
-                        format = ContentFormat.from(info.seriesFormat),
+                        format = format,
                         startPage = start,
                         nextChapterId = next.await(),
                         previousChapterId = prev.await(),
@@ -639,8 +658,17 @@ class ReaderViewModel(
 
     fun setPageMode(mode: PageMode) = remember { it.copy(pageMode = mode) }
 
+    fun setImageLook(look: ImageTreatment) = remember {
+        it.copy(trim = look.trim, autoContrast = look.auto, contrast = look.contrast, brightness = look.brightness)
+    }
+
+    fun resetImageLook() = remember { it.withoutImage() }
+
     private companion object {
         // how long a downloaded chapter waits for the server before opening without it
         const val SERVER_GRACE_MS = 3_000L
+
+        // how long the series' tags are waited for before the first page; without them the library decides
+        const val METADATA_WAIT_MS = 1_500L
     }
 }

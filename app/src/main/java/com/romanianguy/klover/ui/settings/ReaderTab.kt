@@ -81,6 +81,18 @@ private fun PagesGroup(settings: AppSettings, vm: SettingsViewModel) {
             checked = settings.autoDirection,
             onChange = { vm.set(PrefKeys.AUTO_DIRECTION, it) },
         )
+        SwitchSetting(
+            title = R.string.settings_image_trim,
+            hint = R.string.reader_image_trim_hint,
+            checked = settings.imageTrim,
+            onChange = { vm.set(PrefKeys.IMAGE_TRIM, it) },
+        )
+        SwitchSetting(
+            title = R.string.settings_image_auto,
+            hint = R.string.reader_image_auto_hint,
+            checked = settings.imageAutoContrast,
+            onChange = { vm.set(PrefKeys.IMAGE_AUTO_CONTRAST, it) },
+        )
         ChoiceSetting(R.string.reader_direction) {
             ConnectedChoiceGroup(
                 ReadingDirection.entries,

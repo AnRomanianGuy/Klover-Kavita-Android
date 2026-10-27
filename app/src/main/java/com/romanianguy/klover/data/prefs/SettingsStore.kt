@@ -121,6 +121,13 @@ data class AppSettings(
     val readingDirection: ReadingDirection = ReadingDirection.LeftToRight,
     val readingStyle: ReadingStyle = ReadingStyle.Pages,
     val autoDirection: Boolean = true,
+
+    // how a comic page is drawn: the empty margin cropped, faded scans stretched, then a manual touch-up in percent.
+    // Trim and auto contrast are the default for a new series; contrast and brightness are kept per series
+    val imageTrim: Boolean = false,
+    val imageAutoContrast: Boolean = false,
+    val imageContrast: Int = 0,
+    val imageBrightness: Int = 0,
     val pageMode: PageMode = PageMode.Auto,
     val readerBackground: ReaderBackground = ReaderBackground.Black,
     val coverAlone: Boolean = true,
@@ -215,6 +222,8 @@ object PrefKeys {
     val DIRECTION = stringPreferencesKey("reading_direction")
     val READING_STYLE = stringPreferencesKey("reading_style")
     val AUTO_DIRECTION = booleanPreferencesKey("auto_direction")
+    val IMAGE_TRIM = booleanPreferencesKey("image_trim")
+    val IMAGE_AUTO_CONTRAST = booleanPreferencesKey("image_auto_contrast")
     val PAGE_MODE = stringPreferencesKey("page_mode")
     val READER_BACKGROUND = stringPreferencesKey("reader_background")
     val COVER_ALONE = booleanPreferencesKey("cover_alone")
@@ -290,6 +299,8 @@ internal fun Preferences.toAppSettings(): AppSettings {
         readingDirection = enumOf(PrefKeys.DIRECTION, defaults.readingDirection),
         readingStyle = enumOf(PrefKeys.READING_STYLE, defaults.readingStyle),
         autoDirection = this[PrefKeys.AUTO_DIRECTION] ?: defaults.autoDirection,
+        imageTrim = this[PrefKeys.IMAGE_TRIM] ?: defaults.imageTrim,
+        imageAutoContrast = this[PrefKeys.IMAGE_AUTO_CONTRAST] ?: defaults.imageAutoContrast,
         pageMode = enumOf(PrefKeys.PAGE_MODE, defaults.pageMode),
         readerBackground = enumOf(PrefKeys.READER_BACKGROUND, defaults.readerBackground),
         coverAlone = this[PrefKeys.COVER_ALONE] ?: defaults.coverAlone,

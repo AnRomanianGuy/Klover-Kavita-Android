@@ -249,10 +249,15 @@ internal fun PagedReaderContent(
     onOpenChapter: (Int) -> Unit,
 ) {
     val prefs by viewModel.prefs.collectAsStateWithLifecycle()
-    if (prefs.readingStyle == ReadingStyle.Webtoon) {
-        WebtoonReaderContent(ready, viewModel, source, onBack, onOpenChapter)
-    } else {
-        PagesReaderContent(ready, viewModel, source, onBack, onOpenChapter)
+    val look = remember(prefs.imageTrim, prefs.imageAutoContrast, prefs.imageContrast, prefs.imageBrightness) {
+        ImageTreatment(prefs.imageTrim, prefs.imageAutoContrast, prefs.imageContrast, prefs.imageBrightness)
+    }
+    CompositionLocalProvider(LocalImageTreatment provides look) {
+        if (prefs.readingStyle == ReadingStyle.Webtoon) {
+            WebtoonReaderContent(ready, viewModel, source, onBack, onOpenChapter)
+        } else {
+            PagesReaderContent(ready, viewModel, source, onBack, onOpenChapter)
+        }
     }
 }
 
@@ -514,6 +519,7 @@ private fun PagesReaderContent(
                 onZoom = { viewModel.setPrefEnum(PrefKeys.DOUBLE_TAP_ZOOM, it) },
                 remembered = !viewModel.seriesPrefs.collectAsStateWithLifecycle().value.isEmpty,
                 onForget = viewModel::forgetSeriesPrefs,
+                image = imageControls(viewModel, prefs, source),
             )
         }
     }
@@ -702,6 +708,7 @@ internal fun ReaderSettingsSheet(
     onZoom: (DoubleTapZoom) -> Unit,
     remembered: Boolean,
     onForget: () -> Unit,
+    image: ImageControls?,
 ) {
     Column(
         Modifier
@@ -733,6 +740,7 @@ internal fun ReaderSettingsSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             DoubleTapZoomChoice(zoom, onZoom)
+            image?.let { ImageSection(it, paged = false) }
             return@Column
         }
 
@@ -770,6 +778,7 @@ internal fun ReaderSettingsSheet(
             Switch(checked = coverAlone, onCheckedChange = onCoverAlone)
         }
         DoubleTapZoomChoice(zoom, onZoom)
+        image?.let { ImageSection(it, paged = true) }
     }
 }
 

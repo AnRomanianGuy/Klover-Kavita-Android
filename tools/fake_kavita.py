@@ -54,6 +54,18 @@ SERIES.append({"id": STYLE_TEST, "name": "Style Test (EPUB)", "originalName": "S
                "sortName": "Style Test", "pages": 8, "pagesRead": 0, "format": 3, "libraryId": 3, "libraryName": "Books", "userRating": 0})
 SERIES_BY_ID[STYLE_TEST] = SERIES[-1]
 
+# series for the reader's page tools and for telling manga, comics and strips apart: a grey scan with wide margins, tall
+# pages in a Manga library, a Manga-library series tagged Western, and a Japanese raw in the Comics library
+SCAN_TEST, TALL_TEST, WESTERN_TEST, RAW_TEST = 35, 36, 37, 38
+for sid, name, lib in ((SCAN_TEST, "Scan Test (Manga)", 1), (TALL_TEST, "Tall Pages (Manga)", 1),
+                       (WESTERN_TEST, "Western Tagged (Manga)", 1), (RAW_TEST, "Japanese Raw (Comics)", 2)):
+    SERIES.append({"id": sid, "name": name, "originalName": name, "localizedName": name, "sortName": name,
+                   "pages": 10, "pagesRead": 0, "format": 1, "libraryId": lib,
+                   "libraryName": "Manga" if lib == 1 else "Comics", "userRating": 0})
+    SERIES_BY_ID[sid] = SERIES[-1]
+TAG_OVERRIDES = {WESTERN_TEST: {5}}
+LANGUAGES = {RAW_TEST: "ja"}
+
 STYLE_TITLES = ["Selectors and spacing", "Pictures and SVG", "Tables", "Lists and breaks", "Poems and ruby", "Odds and ends", "Generated text and spans",
                 "Floats, fonts, pictures in lines"]
 # a TrueType file served to the book as its own font (--font PATH); none is kept in the repository
@@ -202,7 +214,7 @@ def style_test_html(cid, page, host):
 
 # Metadata the filters and the global search work on, derived from the series id so it is stable.
 GENRES = [(1, "Slice of Life"), (2, "Drama"), (3, "Fantasy"), (4, "Mystery"), (5, "Sci-Fi"), (6, "Comedy")]
-TAGS = [(1, "Cozy"), (2, "Farming"), (3, "Found Family"), (4, "Winter")]
+TAGS = [(1, "Cozy"), (2, "Farming"), (3, "Found Family"), (4, "Winter"), (5, "Western")]
 PEOPLE = [(1, "A. Fieldhouse", 3), (2, "M. Clover", 3), (3, "R. Vale", 8)]  # id, name, role
 PERSON_FIELDS = {3: 17, 8: 12}  # role -> filter field (writer, cover artist)
 
@@ -212,7 +224,7 @@ def genres_of(s):
 
 
 def tags_of(s):
-    return {1 + s % 4}
+    return TAG_OVERRIDES.get(s) or {1 + s % 4}
 
 
 def people_of(s):
@@ -390,10 +402,30 @@ def strip_png(page, pages=12, w=800, h=2400):
     return out.getvalue()
 
 
+def scan_png(page, w=800, h=1200):
+    """A grey scan: faded ink, grey paper, and a wide empty margin round the art."""
+    img = Image.new("RGB", (w, h), (206, 206, 200))
+    d = ImageDraw.Draw(img)
+    x0, y0, x1, y1 = 160, 220, w - 160, h - 220
+    d.rectangle([x0, y0, x1, y1], outline=(70, 70, 70), width=5)
+    d.text((x0 + 30, y0 + 30), f"scan page {page + 1}", fill=(80, 80, 80), font=font(44))
+    big = font(280)
+    txt = str(page + 1)
+    bbox = d.textbbox((0, 0), txt, font=big)
+    d.text(((w - (bbox[2] - bbox[0])) / 2, (h - (bbox[3] - bbox[1])) / 2), txt, fill=(95, 95, 95), font=big)
+    out = io.BytesIO()
+    img.save(out, "PNG")
+    return out.getvalue()
+
+
 def page_png(cid, page):
     s, v, c = decode_chapter(cid)
     if s == WEBTOON:
         return strip_png(page)
+    if s == SCAN_TEST:
+        return scan_png(page)
+    if s == TALL_TEST:
+        return strip_png(page, PAGES, 800, 4000)
     wide = is_wide(s, v, c, page)
     w, h = (1600, 1200) if wide else (800, 1200)
     shade = 245 if page % 2 == 0 else 236
@@ -705,6 +737,7 @@ class Handler(BaseHTTPRequestHandler):
                 "tags": [{"id": i, "title": t} for i, t in TAGS if i in tags_of(sid)],
                 "writers": [{"id": i, "name": n} for i, n, r in PEOPLE if i in people_of(sid) and r == 3],
                 "releaseYear": 2019 + sid % 6, "publicationStatus": status_of(sid), "seriesId": sid,
+                "language": LANGUAGES.get(sid, ""),
             })
         if p == "/api/Series/series-detail":
             return self.send(200, detail_dto(g("seriesId")))
@@ -722,7 +755,7 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/Reader/chapter-info":
             cid = g("chapterId")
             s, v, c = decode_chapter(cid)
-            dims = [{"width": 1600 if is_wide(s, v, c, i) else 800, "height": 2400 if s == WEBTOON else 1200, "pageNumber": i,
+            dims = [{"width": 1600 if is_wide(s, v, c, i) else 800, "height": 2400 if s == WEBTOON else 4000 if s == TALL_TEST else 1200, "pageNumber": i,
                      "fileName": f"{i}.png", "isWide": is_wide(s, v, c, i)} for i in range(pages_for(s))]
             return self.send(200, {
                 "chapterNumber": str(v * CHAPS + c), "volumeNumber": str(v), "volumeId": s * 100 + v,
