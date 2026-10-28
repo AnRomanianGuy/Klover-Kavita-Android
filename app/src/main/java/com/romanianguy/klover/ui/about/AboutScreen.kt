@@ -8,7 +8,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -67,6 +70,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
+
+private const val KAVITA_URL = "https://www.kavitareader.com"
+private const val REPO_URL = "https://github.com/AnRomanianGuy/Klover-Kavita-Android"
 
 @Composable
 fun AboutTab(viewModel: AboutViewModel = koinViewModel()) {
@@ -157,7 +163,7 @@ private fun AboutHeader() {
         Spacer(Modifier.height(16.dp))
         Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmallEmphasized)
         Text(
-            stringResource(R.string.about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
+            stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
         )
@@ -171,9 +177,9 @@ private fun AboutHeader() {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AboutButtons(info: String) {
-    val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     var copied by remember { mutableStateOf(false) }
@@ -183,18 +189,9 @@ private fun AboutButtons(info: String) {
             copied = false
         }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = {
-            runCatching {
-                context.startActivity(
-                    Intent(Intent.ACTION_VIEW, "https://www.kavitareader.com".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
-            }
-        }) {
-            Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null)
-            Spacer(Modifier.size(8.dp))
-            Text(stringResource(R.string.about_open_kavita))
-        }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LinkButton(R.string.about_open_kavita, KAVITA_URL, filled = true)
+        LinkButton(R.string.about_open_repo, REPO_URL, filled = false)
         OutlinedButton(onClick = {
             scope.launch {
                 clipboard.setClipEntry(ClipData.newPlainText("Klover", info).toClipEntry())
@@ -206,6 +203,21 @@ private fun AboutButtons(info: String) {
             Text(stringResource(if (copied) R.string.about_copied else R.string.about_copy_info))
         }
     }
+}
+
+@Composable
+private fun LinkButton(label: Int, url: String, filled: Boolean) {
+    val context = LocalContext.current
+    val open = {
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        Unit
+    }
+    val content: @Composable RowScope.() -> Unit = {
+        Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null)
+        Spacer(Modifier.size(8.dp))
+        Text(stringResource(label))
+    }
+    if (filled) Button(onClick = open, content = content) else OutlinedButton(onClick = open, content = content)
 }
 
 // the server url is the only part of the session that goes in, never the token or the API key

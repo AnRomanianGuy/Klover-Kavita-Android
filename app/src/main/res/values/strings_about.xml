@@ -2,7 +2,7 @@
 <resources>
     <string name="about_title">About</string>
     <string name="about_tagline">A Kavita client for Android.</string>
-    <string name="about_version">Version %1$s (%2$d)</string>
+    <string name="about_version">Version %1$s</string>
     <string name="about_section_server">Your server</string>
     <string name="about_server_address">Address</string>
     <string name="about_server_user">Signed in as</string>
@@ -44,6 +44,7 @@
     <string name="update_close">Close</string>
     <string name="update_no_notes">There are no release notes.</string>
     <string name="about_open_kavita">Kavita website</string>
+    <string name="about_open_repo">Source code</string>
     <string name="about_copy_info">Copy diagnostic info</string>
     <string name="about_copied">Copied to the clipboard</string>
     <string name="about_footer">Klover is an unofficial client and is not affiliated with Kavita. Made for people who like their books on a foldable.</string>
