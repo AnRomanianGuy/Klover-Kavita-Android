@@ -3,7 +3,7 @@
     <!-- Tabletop -->
     <string name="settings_foldables">Foldables</string>
     <string name="settings_tabletop">Tabletop mode</string>
-    <string name="settings_tabletop_hint">Held half-open like a laptop, the page fills the top half and the controls sit on the bottom half. Held half-open like a book, you get two pages.</string>
+    <string name="settings_tabletop_hint">Half-open like a laptop: the page on top, the controls below.</string>
     <string name="tabletop_previous">Previous</string>
     <string name="tabletop_next">Next</string>
 
@@ -31,7 +31,7 @@
 
     <!-- Incognito -->
     <string name="settings_incognito">Incognito reading</string>
-    <string name="settings_incognito_hint">Nothing you read is recorded: no reading progress is sent to your server or kept on this device, and nothing is counted in your reading stats. The time-left estimate learns nothing from it, and books you download are not measured for it either.</string>
+    <string name="settings_incognito_hint">Reading leaves no trace: no progress sent or kept, and nothing counts for stats or time left.</string>
     <string name="incognito_label">Incognito</string>
     <string name="incognito_banner">Incognito reading is on. What you read is not recorded.</string>
 

@@ -22,7 +22,7 @@
     <string name="book_indent">Indent first lines</string>
     <string name="book_hyphenate">Hyphenate words</string>
     <string name="book_styles">Use the book\'s own styling</string>
-    <string name="book_styles_hint">Follow the book\'s margins, indents, colours, tables and page breaks. Off shows plain text.</string>
+    <string name="book_styles_hint">Follow the book\'s margins, indents, colours and tables. Off: plain text.</string>
 
     <!-- Look -->
     <string name="settings_look">Look</string>
@@ -66,9 +66,9 @@
     <string name="sort_updated">Updated</string>
     <string name="sort_year">Year</string>
     <string name="settings_download_badges">Download markers on covers</string>
-    <string name="settings_download_badges_hint">A small badge on series and volumes that are downloaded or downloading</string>
+    <string name="settings_download_badges_hint">A badge on downloaded series and volumes</string>
     <string name="settings_cover_flight">Cover flight</string>
-    <string name="settings_cover_flight_hint">The cover you tap flies to the series page; off opens series at once</string>
+    <string name="settings_cover_flight_hint">The cover you tap flies to the series page</string>
     <string name="settings_peek_blur">Blur behind the quick view</string>
     <string name="settings_peek_blur_hint">Off is lighter on older phones</string>
     <string name="reader_tap_size">Size of the tap strips</string>
@@ -77,11 +77,11 @@
     <string name="tap_size_wide">Wide</string>
     <string name="settings_download_parallel">Downloads at the same time</string>
     <string name="settings_auto_delete">Delete after reading</string>
-    <string name="settings_auto_delete_hint">Remove a downloaded chapter once you have read it to the end</string>
+    <string name="settings_auto_delete_hint">Remove a chapter once you have read it to the end</string>
     <string name="settings_update_check">Tell me about new versions</string>
-    <string name="settings_update_check_hint">Asks the Klover releases page on GitHub each time you open the app. Nothing about you is sent, and nothing is installed by itself.</string>
+    <string name="settings_update_check_hint">Checks GitHub for a newer Klover when you open the app. Nothing about you is sent.</string>
     <string name="settings_seasonal">Seasonal events</string>
-    <string name="settings_seasonal_hint">Decorations and a special profile border around holidays: Halloween, St. Patrick\'s Day, Christmas and the New Year, starting a week before (two for Christmas) and ending a week after. Your colours are never changed.</string>
+    <string name="settings_seasonal_hint">Decorations and a special profile border around holidays. Your colours never change.</string>
     <string name="profile_seasonal">%1$s border</string>
     <string name="profile_seasonal_regular">Regular</string>
     <string name="profile_seasonal_halloween">Halloween</string>
@@ -94,11 +94,11 @@
     <string name="settings_storage_clear">Clear cache</string>
     <string name="settings_backup">Backup</string>
     <string name="settings_backup_export">Export my data</string>
-    <string name="settings_backup_export_hint">Streak, clovers, badges, reading stats, time-left learning, bookmarks, settings and how your profile looks (name, colour, shape, picture), saved to one file. Your sign-in and downloads are not included.</string>
+    <string name="settings_backup_export_hint">Your streak, clovers, stats, bookmarks and settings in one file.</string>
     <string name="settings_backup_import">Import my data</string>
-    <string name="settings_backup_import_hint">Restore an export. It is put into the account you are signed in as.</string>
+    <string name="settings_backup_import_hint">Restore an export into this account.</string>
     <string name="settings_backup_import_title">Import a backup?</string>
-    <string name="settings_backup_import_body">This replaces the streak, clovers, stats, time-left learning, bookmarks, settings and profile look of this account with the ones in the file. It cannot be undone.</string>
+    <string name="settings_backup_import_body">This replaces this account\'s streak, clovers, stats, bookmarks, settings and profile look with the file\'s. It cannot be undone.</string>
     <string name="settings_backup_import_choose">Choose file</string>
     <string name="backup_exported">Your data was saved to the file.</string>
     <string name="backup_imported">Your data was restored.</string>
@@ -120,7 +120,7 @@
     <string name="accent_teal">Teal</string>
     <string name="accent_graphite">Graphite</string>
     <string name="settings_amoled">True black</string>
-    <string name="settings_amoled_hint">Pure black surfaces in the dark theme - saves battery on OLED screens</string>
+    <string name="settings_amoled_hint">Pure black in the dark theme, saves battery on OLED</string>
     <string name="settings_library_section">Library</string>
     <string name="settings_cover_size">Cover size</string>
     <string name="cover_small">Small</string>
@@ -146,7 +146,7 @@
     <string name="reader_bg_paper">Paper</string>
     <string name="reader_bg_theme">Theme</string>
     <string name="reader_cover_alone">Cover on its own</string>
-    <string name="reader_cover_alone_hint">With two pages on screen, show the first page alone like a printed book</string>
+    <string name="reader_cover_alone_hint">Show the first page alone, like a printed book</string>
     <string name="reader_page_turn">Page turn</string>
     <string name="reader_turn_slide">Slide</string>
     <string name="reader_turn_fade">Fade</string>
@@ -185,6 +185,6 @@
     <!-- Reset -->
     <string name="settings_reset">Reset all options</string>
     <string name="settings_reset_title">Reset options?</string>
-    <string name="settings_reset_body">Appearance and reader options go back to their defaults. You stay signed in, and Incognito stays as it is.</string>
+    <string name="settings_reset_body">Appearance and reader options return to their defaults. Sign-in and Incognito stay as they are.</string>
     <string name="settings_reset_confirm">Reset</string>
 </resources>

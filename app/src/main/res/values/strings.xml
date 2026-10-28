@@ -14,13 +14,13 @@
     <string name="action_save">Save</string>
     <string name="settings_data_group">Data</string>
     <string name="settings_data_saver">Data saver</string>
-    <string name="settings_data_saver_hint">Covers are not loaded from the server: a made-up cover with the title stands in for each. Hold a cover and choose "Load this cover" to load one anyway.</string>
+    <string name="settings_data_saver_hint">Shows made-up covers instead of loading them. Hold a cover to load it anyway.</string>
     <string name="action_load_cover">Load this cover</string>
     <string name="action_cover_loaded">Cover loaded</string>
     <string name="settings_text_covers">Made-up covers for text pages</string>
-    <string name="settings_text_covers_hint">A book or PDF with no cover of its own gets its first page as one. With this on, such a page is replaced by a made-up cover with the title.</string>
+    <string name="settings_text_covers_hint">Use a made-up cover with the title instead of a page from the book or PDF.</string>
     <string name="settings_garden">Garden, badges and weekly goal</string>
-    <string name="settings_garden_hint">A clover grows for every chapter you finish, with badges and a goal for the week. Off: none of it is shown.</string>
+    <string name="settings_garden_hint">A clover for each finished chapter, with badges and a weekly goal.</string>
     <string name="settings_weekly_goal">Weekly goal</string>
     <string name="settings_goal_off">Off</string>
     <string name="settings_goal_minutes">%d min</string>
@@ -219,7 +219,7 @@
     <string name="volume_chapter_percent">%d%% read</string>
     <string name="volume_waiting_to_sync">Saved on this device - sent when the server is back</string>
     <string name="settings_queue_marks">Keep marks while the server is away</string>
-    <string name="settings_queue_marks_hint">Chapters you mark read or unread when the server cannot be reached stay marked here and are sent as soon as it answers. Off: a mark the server does not take is simply undone.</string>
+    <string name="settings_queue_marks_hint">Keeps read marks made while the server is unreachable and sends them later.</string>
     <string name="volume_left">%1$s left</string>
     <string name="volume_swipe_hint">Swipe right to mark read, left to download. Hold for more.</string>
     <string name="volume_mark_failed">The server did not take that, so nothing changed. Try again in a moment.</string>
@@ -276,10 +276,10 @@
     <string name="reader_remembered_hint">What you pick here is remembered for this series.</string>
     <string name="reader_forget_series">Use defaults</string>
     <string name="reader_auto_direction">Detect direction and style</string>
-    <string name="reader_auto_direction_hint">Picks right to left, left to right or a vertical webtoon scroll for each series from its tags, language, page shapes and library, unless you chose otherwise inside the reader for that series. Off: the direction and style below are used for every series.</string>
+    <string name="reader_auto_direction_hint">Picks direction and style per series from its tags and pages. Off: use the choices below.</string>
     <string name="reader_image_title">Page image</string>
     <string name="reader_image_trim">Trim white borders</string>
-    <string name="reader_image_trim_hint">Crops the empty margin round each page so the art is bigger.</string>
+    <string name="reader_image_trim_hint">Crops each page\'s empty margin so the art is bigger.</string>
     <string name="reader_image_auto">Auto contrast</string>
     <string name="reader_image_auto_hint">Turns grey paper white and faded ink black, page by page.</string>
     <string name="reader_image_contrast">Contrast</string>
@@ -359,7 +359,7 @@
     <string name="tag_join">%1$s · %2$s</string>
     <string name="reader_chapters">Chapters</string>
     <string name="settings_chapter_lookup">Look up chapters online</string>
-    <string name="settings_chapter_lookup_hint">For a volume that is one file with no chapter names, MangaDex\'s public catalogue (no account needed) is asked which chapters it holds, so they can be listed. Only the series title and volume number are sent, never your server or sign-in. In incognito only what was found before is used.</string>
+    <string name="settings_chapter_lookup_hint">Finds chapter names on MangaDex. Only the series title and volume number are sent.</string>
     <string name="volume_chapters_estimated">Estimated from MangaDex \u00B7 chapter starts are approximate</string>
     <string name="action_close">Close</string>
     <string name="profile_title">Profile</string>
@@ -383,7 +383,7 @@
     <string name="profile_remove_body">Its saved sign-in and picture are removed from this device. Its reading history stays, and signing in again brings it back.</string>
     <string name="profile_remove_confirm">Remove</string>
     <string name="profile_sign_in_again">Sign in again</string>
-    <string name="profile_settings_hint">Ring: %s. Tap to change the name or picture.</string>
+    <string name="profile_settings_hint">Tap to change the name, ring, shape or picture.</string>
     <string name="profile_switch">Switch profile</string>
     <string name="tone_clover">Clover</string>
     <string name="tone_sunset">Sunset</string>

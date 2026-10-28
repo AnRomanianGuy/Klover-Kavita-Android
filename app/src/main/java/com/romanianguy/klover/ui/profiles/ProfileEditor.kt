@@ -333,12 +333,9 @@ fun ProfileSettingsSection() {
         leadingContent = { ProfileAvatar(profile, size = 56.dp) },
         overlineContent = { Text(stringResource(R.string.profile_title)) },
         content = { Text(profile.displayName) },
-        supportingContent = { Text(stringResource(R.string.profile_settings_hint, toneName(profile.tone))) },
+        supportingContent = { Text(stringResource(R.string.profile_settings_hint)) },
         trailingContent = { Icon(Icons.Outlined.Edit, contentDescription = stringResource(R.string.profile_edit)) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     )
-    ProfileToneRow(profile, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-    ProfileShapeRow(profile, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-    ProfileSeasonalRow(profile, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
     if (editing) ProfileEditorSheet(profile) { editing = false }
 }

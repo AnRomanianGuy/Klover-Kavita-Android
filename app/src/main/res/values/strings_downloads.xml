@@ -87,11 +87,11 @@
     <!-- Settings -->
     <string name="settings_downloads">Downloads</string>
     <string name="settings_smart_downloads">Smart downloads</string>
-    <string name="settings_smart_downloads_hint">While you read, the next chapters of that series download by themselves, on Wi-Fi only. Not used in incognito, or when the device is nearly full.</string>
+    <string name="settings_smart_downloads_hint">Downloads the next chapters while you read, on Wi-Fi only.</string>
     <string name="settings_smart_ahead">Chapters ahead</string>
     <string name="settings_smart_cleanup">Clean up what you have read</string>
-    <string name="settings_smart_cleanup_hint">Remove the chapters smart downloads fetched once you have read them. The latest one you read stays; chapters you downloaded yourself are never removed.</string>
+    <string name="settings_smart_cleanup_hint">Remove chapters that smart downloads fetched once you have read them.</string>
     <string name="downloads_smart_tag">Smart</string>
     <string name="settings_download_wifi">Wi-Fi only</string>
-    <string name="settings_download_wifi_hint">Wait for Wi-Fi before downloading, so mobile data is not used</string>
+    <string name="settings_download_wifi_hint">Wait for Wi-Fi so mobile data is not used</string>
 </resources>
