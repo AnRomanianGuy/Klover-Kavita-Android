@@ -57,12 +57,18 @@ test it on my own phones and review every change, but a large share of the code 
 - **Home and Library.** Pull to refresh shows the Material 3 Expressive indicator and keeps it up for a moment. The
   Library asks the server for its libraries each time you open it, so the category buttons are right. The update check
   now runs when you open the app, at most once every ten minutes, instead of every twelve hours.
-- **Report a problem.** Settings, About has a button that makes a diagnostic report on the phone: versions, the Kavita
-  version and how fast it answered, the phone, your settings, and the last crash and failed requests. You read it,
-  remove anything private, copy it and paste it into an issue. Nothing is sent by the app. Release builds now keep readable names in crash
-  traces.
-- **Fixes.** The webtoon progress panel no longer covers the time and streak pills. A connection that dropped while a book's pictures were loading could crash the reader. A PDF could be closed
-  while a page was still being drawn. A comic chapter with no pages now says so instead of failing.
+- **Report a problem.** Settings, About has a button that makes a diagnostic report on the phone: versions, how the app
+  was installed (F-Droid, Obtainium, Google Play or a file) and which key signed it, the Kavita version and how fast it
+  answered, the phone, your settings, and the last crash and failed requests. It opens in a sheet with a warning to
+  check it for private data, and a switch for the server address, which is off. You read it, copy it and paste it into
+  an issue. Nothing is sent by the app. Release builds now keep readable names in crash traces.
+- **About.** A Source code button next to the Kavita website one. The version no longer shows the build number.
+- **A tidier Settings.** The hints are cut to a line or two, and the Account tab shows one profile row that opens the
+  editor, instead of repeating the colour, shape and holiday-border pickers.
+- **Fixes.** The profile editor now scrolls, so Choose a photo is reachable on a short window. The webtoon progress panel
+  no longer covers the time and streak pills. A connection that dropped while a book's pictures were loading could
+  crash the reader. A PDF could be closed while a page was still being drawn. A comic chapter with no pages now says so
+  instead of failing.
 
 Notes for older versions are on the [Releases page](https://github.com/AnRomanianGuy/Klover-Kavita-Android/releases).
 
@@ -138,6 +144,8 @@ Notes for older versions are on the [Releases page](https://github.com/AnRomania
   typeface, motion, tap zones, start tab and more.
 - Optional seasonal decorations (Halloween, St. Patrick's Day, Christmas and New Year). They never change your colours,
   leave the reader alone, and have one off switch.
+- A bug report you build on the phone and paste into an issue yourself. It shows you the whole text first and sends
+  nothing.
 
 Klover is English only for now.
 
@@ -201,7 +209,7 @@ described in `keystore.properties` (not in the repo); without it the release bui
 `tools/` has a small fake Kavita server and the scripts that generate the demo library used in the GIFs.
 
 Built with Kotlin, Jetpack Compose with Material 3 Expressive (`material3 1.5.0-beta01`), Navigation 3, the Material 3
-adaptive library, Koin, Retrofit, OkHttp, kotlinx.serialization, Coil, DataStore and jsoup. About 540 unit tests cover the
+adaptive library, Koin, Retrofit, OkHttp, kotlinx.serialization, Coil, DataStore and jsoup. About 570 unit tests cover the
 reading-time maths, downloads, offline queues, parsers and the fold layouts, including a parser test on thousands of
 random books. Instrumented tests cover gestures, encryption and laying out hundreds of random books on a device.
 
@@ -227,6 +235,9 @@ If one of these matters to you, say so in an issue. That is how I decide the ord
 
 ## Known issues
 
+- **The bug report names how the app was installed from what Android recorded.** Some updaters or phones may show up as
+  a downloaded file or as unknown. The report can also still hold something private that Klover cannot know about, so
+  read it before you post it.
 - **EPUB layout is not a browser.** It follows a good part of the book's CSS but not all of it. A drop cap is a large first
   letter on the first line, not sunk into the lines below. A table cell that spans rows leaves its place empty in the rows
   under it, a table row taller than one screen is not split, and pictures in the cells of a table with several cells are
