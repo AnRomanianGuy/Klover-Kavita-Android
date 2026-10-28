@@ -32,6 +32,13 @@ class DiagnosticsTest {
     }
 
     @Test
+    fun aQuotedPieceOfTheServersReplyIsDropped() {
+        val clean = scrub("Unexpected JSON token at offset 12: Expected ','\nJSON input: {\"name\":\"My Private Series\"}")
+        assertFalse(clean.contains("Private"))
+        assertTrue(clean.startsWith("Unexpected JSON token at offset 12"))
+    }
+
+    @Test
     fun aLongMessageIsCutAndKeptOnOneLine() {
         val clean = scrub("a\nb\n" + "c".repeat(500), limit = 50)
         assertFalse(clean.contains('\n'))

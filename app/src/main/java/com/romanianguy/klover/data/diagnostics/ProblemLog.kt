@@ -54,9 +54,10 @@ class ProblemLog(private val dir: File, private val clock: () -> Long = System::
 private val URL = Regex("""https?://\S+""")
 private val ADDRESS = Regex("""\b\d{1,3}(\.\d{1,3}){3}(:\d+)?\b""")
 
-// no address survives: a crash message can quote the url that failed
+// no address survives: a crash message can quote the url that failed. The JSON parser quotes a piece of the reply after
+// "JSON input", which can hold a title or a summary, so everything from there on is dropped
 fun scrub(text: String, limit: Int = Int.MAX_VALUE): String {
-    val clean = text.replace(URL, "<url>").replace(ADDRESS, "<address>").replace('\n', ' ').trim()
+    val clean = text.substringBefore("JSON input").replace(URL, "<url>").replace(ADDRESS, "<address>").replace('\n', ' ').trim()
     return if (clean.length > limit) clean.take(limit) + "..." else clean
 }
 
