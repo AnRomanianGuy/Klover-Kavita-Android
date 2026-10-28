@@ -50,12 +50,12 @@
     <string name="about_diagnostics_button">Make a report</string>
     <string name="about_report_title">Diagnostic report</string>
     <string name="about_report_notice">Check this before you share it. An issue on GitHub is public, and Klover cannot know what is private to you. Delete any line you do not want others to see. What you share is your responsibility.</string>
+    <string name="about_report_subtitle">Made on this phone. Klover never sends it.</string>
     <string name="about_report_working">Gathering the report...</string>
     <string name="about_report_server">Include the server address</string>
     <string name="about_report_server_hint">Off by default. Turn it on only if the bug needs it.</string>
     <string name="about_report_copy">Copy</string>
     <string name="about_report_copied">Copied</string>
     <string name="about_report_issue">Copy and open an issue</string>
-    <string name="about_report_close">Close</string>
     <string name="about_footer">Klover is an unofficial client and is not affiliated with Kavita. Made for people who like their books on a foldable.</string>
 </resources>
