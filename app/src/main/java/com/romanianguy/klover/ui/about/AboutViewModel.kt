@@ -2,6 +2,7 @@ package com.romanianguy.klover.ui.about
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.romanianguy.klover.data.diagnostics.DiagnosticsCollector
 import com.romanianguy.klover.data.downloads.DownloadManager
 import com.romanianguy.klover.data.network.KavitaApi
 import com.romanianguy.klover.data.session.Session
@@ -9,6 +10,7 @@ import com.romanianguy.klover.data.session.SessionManager
 import com.romanianguy.klover.data.update.CheckResult
 import com.romanianguy.klover.data.update.UpdateChecker
 import com.romanianguy.klover.data.update.UpdateInfo
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +26,9 @@ data class AboutUi(
     val checkResult: CheckResult? = null,
 )
 
+// the report on screen: `text` is null while it is being gathered
+data class ReportUi(val text: String? = null, val includeServer: Boolean = false)
+
 private const val MIN_CHECK_MS = 900L
 
 class AboutViewModel(
@@ -31,10 +36,29 @@ class AboutViewModel(
     private val api: KavitaApi,
     private val downloads: DownloadManager,
     private val updates: UpdateChecker,
+    private val diagnostics: DiagnosticsCollector,
 ) : ViewModel() {
     private val _state = MutableStateFlow(AboutUi(session = sessions.current))
     val state: StateFlow<AboutUi> = _state
     val announcement: StateFlow<UpdateInfo?> = updates.announcement
+
+    private val _report = MutableStateFlow<ReportUi?>(null)
+    val report: StateFlow<ReportUi?> = _report
+    private var gathering: Job? = null
+
+    fun openReport(includeServer: Boolean = false) {
+        gathering?.cancel()
+        _report.value = ReportUi(text = null, includeServer = includeServer)
+        gathering = viewModelScope.launch {
+            val text = diagnostics.collect(includeServer)
+            _report.value = ReportUi(text, includeServer)
+        }
+    }
+
+    fun closeReport() {
+        gathering?.cancel()
+        _report.value = null
+    }
 
     fun checkForUpdate() {
         if (_state.value.checking) return

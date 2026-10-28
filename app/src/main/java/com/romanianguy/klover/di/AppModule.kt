@@ -3,6 +3,8 @@ package com.romanianguy.klover.di
 import com.romanianguy.klover.BuildConfig
 import com.romanianguy.klover.data.backup.BackupManager
 import com.romanianguy.klover.data.chapters.InnerReadMarks
+import com.romanianguy.klover.data.diagnostics.DiagnosticsCollector
+import com.romanianguy.klover.data.diagnostics.ProblemLog
 import com.romanianguy.klover.data.downloads.DownloadFiles
 import com.romanianguy.klover.data.downloads.DownloadManager
 import com.romanianguy.klover.data.downloads.DownloadStore
@@ -84,7 +86,9 @@ val appModule = module {
     }
     single { SeriesReaderStore(androidContext(), get<AccountStorage>(), get()) }
 
-    single<OkHttpClient> { buildKavitaClient(get()) }
+    single { ProblemLog(File(androidContext().filesDir, "diagnostics")) }
+    single<OkHttpClient> { buildKavitaClient(get(), get()) }
+    single { DiagnosticsCollector(androidContext(), get(), get(), get(), get(), get(), get()) }
     single<KavitaApi> {
         Retrofit.Builder()
             .baseUrl(PLACEHOLDER_BASE_URL)
@@ -184,6 +188,6 @@ val appModule = module {
         ReaderViewModel(params.get<ReaderArgs>(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get())
     }
     viewModel { DownloadsViewModel(get(), get()) }
-    viewModel { AboutViewModel(get(), get(), get(), get()) }
+    viewModel { AboutViewModel(get(), get(), get(), get(), get()) }
     viewModel { SettingsViewModel(get(), get(), get(), androidApplication(), get(), get()) }
 }

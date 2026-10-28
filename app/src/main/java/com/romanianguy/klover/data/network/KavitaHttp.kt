@@ -1,5 +1,7 @@
 package com.romanianguy.klover.data.network
 
+import com.romanianguy.klover.data.diagnostics.FailureNoter
+import com.romanianguy.klover.data.diagnostics.ProblemLog
 import com.romanianguy.klover.data.model.TokenRequest
 import com.romanianguy.klover.data.model.UserDto
 import com.romanianguy.klover.data.session.Session
@@ -162,11 +164,12 @@ fun buildPlainClient(): OkHttpClient = OkHttpClient.Builder()
     .readTimeout(30, TimeUnit.SECONDS)
     .build()
 
-fun buildKavitaClient(sessions: SessionManager): OkHttpClient {
+fun buildKavitaClient(sessions: SessionManager, problems: ProblemLog): OkHttpClient {
     val plain = buildPlainClient()
     return plain.newBuilder()
         .readTimeout(60, TimeUnit.SECONDS) // the server extracts archives on first page request
         .addInterceptor(ServerInterceptor(sessions))
+        .addInterceptor(FailureNoter(problems))
         .authenticator(TokenAuthenticator(sessions, plain))
         .build()
 }

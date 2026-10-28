@@ -45,7 +45,16 @@
     <string name="update_no_notes">There are no release notes.</string>
     <string name="about_open_kavita">Kavita website</string>
     <string name="about_open_repo">Source code</string>
-    <string name="about_copy_info">Copy diagnostic info</string>
-    <string name="about_copied">Copied to the clipboard</string>
+    <string name="about_section_diagnostics">Report a problem</string>
+    <string name="about_diagnostics_body">Gathers what helps to find a bug: versions, your phone, your settings and the last crash or failed request. It is made on this phone when you tap the button and Klover never sends it. You read it, then copy it into an issue.</string>
+    <string name="about_diagnostics_button">Make a report</string>
+    <string name="about_report_title">Diagnostic report</string>
+    <string name="about_report_working">Gathering the report...</string>
+    <string name="about_report_server">Include the server address</string>
+    <string name="about_report_server_hint">Off by default. Turn it on only if the bug needs it.</string>
+    <string name="about_report_copy">Copy</string>
+    <string name="about_report_copied">Copied</string>
+    <string name="about_report_issue">Copy and open an issue</string>
+    <string name="about_report_close">Close</string>
     <string name="about_footer">Klover is an unofficial client and is not affiliated with Kavita. Made for people who like their books on a foldable.</string>
 </resources>

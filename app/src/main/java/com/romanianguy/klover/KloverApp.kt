@@ -9,6 +9,7 @@ import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import coil3.svg.SvgDecoder
+import com.romanianguy.klover.data.diagnostics.ProblemLog
 import com.romanianguy.klover.data.downloads.DownloadManager
 import com.romanianguy.klover.data.garden.BadgeWatcher
 import com.romanianguy.klover.data.history.ContinueShortcut
@@ -42,12 +43,24 @@ class KloverApp : Application(), SingletonImageLoader.Factory {
             androidContext(this@KloverApp)
             modules(appModule)
         }
+        keepCrashes()
         // only the container is built here, on the thread the first window waits for; the stores, watchers and download manager
         // take a good part of a second, so they're created off the main thread
         Thread({
             Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
             startServices()
         }, "klover-startup").start()
+    }
+
+    // the crash goes into a local file for the diagnostic report, then on to the system as before
+    private fun keepCrashes() {
+        val log = get<ProblemLog>()
+        val build = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            log.recordCrash(thread, error, build)
+            previous?.uncaughtException(thread, error)
+        }
     }
 
     private fun startServices() {

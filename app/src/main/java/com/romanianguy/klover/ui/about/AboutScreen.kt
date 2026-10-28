@@ -1,6 +1,5 @@
 package com.romanianguy.klover.ui.about
 
-import android.content.ClipData
 import android.content.Intent
 import android.os.Build
 import android.text.format.Formatter
@@ -21,8 +20,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -34,19 +31,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.toClipEntry
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -66,13 +59,11 @@ import com.romanianguy.klover.data.stats.profile
 import com.romanianguy.klover.data.update.CheckResult
 import com.romanianguy.klover.ui.common.LocalAppSettings
 import com.romanianguy.klover.ui.update.UpdateDialog
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 private const val KAVITA_URL = "https://www.kavitareader.com"
-private const val REPO_URL = "https://github.com/AnRomanianGuy/Klover-Kavita-Android"
+internal const val REPO_URL = "https://github.com/AnRomanianGuy/Klover-Kavita-Android"
 
 @Composable
 fun AboutTab(viewModel: AboutViewModel = koinViewModel()) {
@@ -131,7 +122,8 @@ fun AboutTab(viewModel: AboutViewModel = koinViewModel()) {
             ).forEach { InfoRow(it, stringResource(R.string.about_licence), stacked = true) }
         }
 
-        AboutButtons(supportInfo(screen, serverVersion, ui.session?.serverUrl))
+        DiagnosticsCard()
+        AboutButtons()
         Text(
             stringResource(R.string.about_footer),
             style = MaterialTheme.typography.bodySmall,
@@ -179,29 +171,10 @@ private fun AboutHeader() {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AboutButtons(info: String) {
-    val clipboard = LocalClipboard.current
-    val scope = rememberCoroutineScope()
-    var copied by remember { mutableStateOf(false) }
-    LaunchedEffect(copied) {
-        if (copied) {
-            delay(2000)
-            copied = false
-        }
-    }
+private fun AboutButtons() {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         LinkButton(R.string.about_open_kavita, KAVITA_URL, filled = true)
         LinkButton(R.string.about_open_repo, REPO_URL, filled = false)
-        OutlinedButton(onClick = {
-            scope.launch {
-                clipboard.setClipEntry(ClipData.newPlainText("Klover", info).toClipEntry())
-                copied = true
-            }
-        }) {
-            Icon(if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy, contentDescription = null)
-            Spacer(Modifier.size(8.dp))
-            Text(stringResource(if (copied) R.string.about_copied else R.string.about_copy_info))
-        }
     }
 }
 
@@ -218,15 +191,6 @@ private fun LinkButton(label: Int, url: String, filled: Boolean) {
         Text(stringResource(label))
     }
     if (filled) Button(onClick = open, content = content) else OutlinedButton(onClick = open, content = content)
-}
-
-// the server url is the only part of the session that goes in, never the token or the API key
-private fun supportInfo(screen: String, serverVersion: String, serverUrl: String?) = buildString {
-    appendLine("Klover ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
-    appendLine("Android ${Build.VERSION.RELEASE} / API ${Build.VERSION.SDK_INT}")
-    appendLine("${Build.MANUFACTURER} ${Build.MODEL}, $screen")
-    appendLine("Kavita $serverVersion")
-    if (serverUrl != null) appendLine("Server $serverUrl")
 }
 
 @Composable
@@ -319,7 +283,7 @@ private fun PaceKind.label(): Int = when (this) {
 }
 
 @Composable
-private fun InfoCard(title: Int, content: @Composable () -> Unit) {
+internal fun InfoCard(title: Int, content: @Composable () -> Unit) {
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainer,

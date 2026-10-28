@@ -3,3 +3,8 @@
 #
 # For more details, see
 #   https://d.android.com/r/tools/r8/keep-rules
+
+# readable class names and line numbers in a crash report, which the reader can paste into an issue (the app is open source,
+# so there is nothing to hide)
+-dontobfuscate
+-keepattributes SourceFile,LineNumberTable

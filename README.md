@@ -57,6 +57,10 @@ test it on my own phones and review every change, but a large share of the code 
 - **Home and Library.** Pull to refresh shows the Material 3 Expressive indicator and keeps it up for a moment. The
   Library asks the server for its libraries each time you open it, so the category buttons are right. The update check
   now runs when you open the app, at most once every ten minutes, instead of every twelve hours.
+- **Report a problem.** Settings, About has a button that makes a diagnostic report on the phone: versions, the Kavita
+  version and how fast it answered, the phone, your settings, and the last crash and failed requests. You read it,
+  copy it and paste it into an issue. Nothing is sent by the app. Release builds now keep readable names in crash
+  traces.
 - **Fixes.** The webtoon progress panel no longer covers the time and streak pills. A connection that dropped while a book's pictures were loading could crash the reader. A PDF could be closed
   while a page was still being drawn. A comic chapter with no pages now says so instead of failing.
 
@@ -148,6 +152,10 @@ Klover is English only for now.
     installed for you. The F-Droid build has neither.
 - Incognito reading sends no progress, keeps nothing on the device, and teaches the time-left estimate nothing.
 - Data saver loads no covers from the server and shows generated ones instead.
+- The bug report in Settings, About is made on the phone only when you tap the button, and you read it before you copy
+  it. It holds versions, phone and settings, and the last crash and failed requests with no address, query or id in
+  them. It leaves out the server address unless you switch that on, and your username, password, API key, names and
+  reading history. Klover never sends it.
 
 ## Requirements
 
@@ -209,7 +217,6 @@ No dates, and none of this is a promise.
 - Home screen widgets
 - Automatic builds and checks on GitHub
 - F-Droid and IzzyOnDroid
-- A "copy diagnostics" button for bug reports
 - More languages
 - Reader and download settings per account
 - Retry for progress that could not be sent when the connection dropped as a chapter closed
@@ -257,8 +264,8 @@ If you are curious about the tool, or just want to know what you are installing,
 
 ## Contributing
 
-Klover is a solo project, so replies can be slow. Bug reports that include your Kavita version, your phone and what you
-were doing help the most. [Open an issue](https://github.com/AnRomanianGuy/Klover-Kavita-Android/issues) for bugs and
+Klover is a solo project, so replies can be slow. For a bug, open Settings, About and tap "Make a report", then paste the
+report into the issue and say what you were doing. [Open an issue](https://github.com/AnRomanianGuy/Klover-Kavita-Android/issues) for bugs and
 ideas. Pull requests are welcome, and for anything bigger than a small fix please open an issue first.
 
 ## License
