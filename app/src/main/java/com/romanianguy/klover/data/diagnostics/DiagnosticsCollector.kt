@@ -3,6 +3,7 @@ package com.romanianguy.klover.data.diagnostics
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.Context
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -23,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.security.MessageDigest
 import java.text.DateFormat
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -55,9 +57,7 @@ class DiagnosticsCollector(
     }
 
     private fun appSection(now: Long): ReportSection {
-        val installer = runCatching {
-            context.packageManager.getInstallSourceInfo(context.packageName).installingPackageName
-        }.getOrNull()
+        val source = runCatching { context.packageManager.getInstallSourceInfo(context.packageName) }.getOrNull()
         val offset = ZonedDateTime.now(ZoneId.systemDefault()).offset
         val update = if (BuildConfig.UPDATE_CHECK) "built in (not the F-Droid build)" else "not built in (F-Droid build)"
         return ReportSection(
@@ -66,11 +66,20 @@ class DiagnosticsCollector(
                 "Version: ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
                 "Package: ${context.packageName}, ${BuildConfig.BUILD_TYPE} build",
                 "Update check: $update",
-                "Installed by: ${installer ?: "not recorded (a file install or an unknown source)"}",
+                "Installed from: ${describeInstaller(source?.installingPackageName, source?.initiatingPackageName)}",
+                "Signed with: ${describeSigner(signingFingerprint())}",
                 "Report made: ${DateFormat.getDateTimeInstance().format(Date(now))} ($offset)",
             ),
         )
     }
+
+    // the SHA-256 of the key that signed this install, as hex
+    private fun signingFingerprint(): String? = runCatching {
+        val info = context.packageManager
+            .getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong()))
+        val signer = info.signingInfo?.apkContentsSigners?.singleOrNull() ?: return null
+        MessageDigest.getInstance("SHA-256").digest(signer.toByteArray()).joinToString("") { "%02x".format(it) }
+    }.getOrNull()
 
     private suspend fun serverSection(includeServer: Boolean): ReportSection {
         val session = sessions.current ?: return ReportSection("Server", listOf("Signed in: no"))

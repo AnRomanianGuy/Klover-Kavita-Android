@@ -153,7 +153,7 @@ Klover is English only for now.
 - Incognito reading sends no progress, keeps nothing on the device, and teaches the time-left estimate nothing.
 - Data saver loads no covers from the server and shows generated ones instead.
 - The bug report in Settings, About is made on the phone only when you tap the button, and you read it before you copy
-  it. It holds versions, phone and settings, and the last crash and failed requests with no address, query or id in
+  it. It holds versions, how the app was installed, phone and settings, and the last crash and failed requests with no address, query or id in
   them. It leaves out the server address unless you switch that on, and your username, password, API key, names and
   reading history. Klover never sends it. It can still hold something private that Klover could not know about, so read
   it before you post it in a public issue. What you share is your responsibility.

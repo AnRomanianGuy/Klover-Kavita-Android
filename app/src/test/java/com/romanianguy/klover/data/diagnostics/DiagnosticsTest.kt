@@ -163,4 +163,29 @@ class DiagnosticsTest {
         assertEquals("3 h ago", ago(3 * 3_600_000L))
         assertEquals("2 days ago", ago(48 * 3_600_000L))
     }
+
+    @Test
+    fun theInstallerIsNamedInPlainWords() {
+        assertEquals("F-Droid", describeInstaller("org.fdroid.fdroid", null))
+        assertEquals("Obtainium", describeInstaller("dev.imranr.obtainium", null))
+        assertEquals("Obtainium", describeInstaller("dev.imranr.obtainium.fdroid", null))
+        assertEquals("Google Play", describeInstaller("com.android.vending", null))
+        assertEquals("adb (a developer install)", describeInstaller("com.android.shell", null))
+        assertTrue(describeInstaller("com.google.android.packageinstaller", "com.android.chrome").contains("unknown sources"))
+        assertEquals("Obtainium, through the system installer", describeInstaller("com.google.android.packageinstaller", "dev.imranr.obtainium"))
+        assertTrue(describeInstaller(null, null).startsWith("unknown"))
+    }
+
+    @Test
+    fun anotherAppsNameIsNotRevealed() {
+        assertEquals("another app", describeInstaller("com.example.my.private.store", null))
+        assertFalse(describeInstaller("com.google.android.packageinstaller", "com.example.secret").contains("secret"))
+    }
+
+    @Test
+    fun theSigningKeyIsToldApart() {
+        assertEquals("Klover's release key", describeSigner(RELEASE_KEY.uppercase()))
+        assertTrue(describeSigner("ab12cd34ef56aa").startsWith("a different key (ab12cd34ef56"))
+        assertEquals("unknown", describeSigner(null))
+    }
 }
