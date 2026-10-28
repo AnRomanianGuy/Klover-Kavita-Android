@@ -26,8 +26,9 @@ data class AboutUi(
     val checkResult: CheckResult? = null,
 )
 
-// the report on screen: `text` is null while it is being gathered
-data class ReportUi(val text: String? = null, val includeServer: Boolean = false)
+// the report on screen: `text` is null while the first one is being gathered; `refreshing` is true while a new one replaces
+// the text that is still shown
+data class ReportUi(val text: String? = null, val includeServer: Boolean = false, val refreshing: Boolean = false)
 
 private const val MIN_CHECK_MS = 900L
 
@@ -48,7 +49,8 @@ class AboutViewModel(
 
     fun openReport(includeServer: Boolean = false) {
         gathering?.cancel()
-        _report.value = ReportUi(text = null, includeServer = includeServer)
+        val kept = _report.value?.text
+        _report.value = ReportUi(text = kept, includeServer = includeServer, refreshing = kept != null)
         gathering = viewModelScope.launch {
             val text = diagnostics.collect(includeServer)
             _report.value = ReportUi(text, includeServer)
