@@ -11,6 +11,7 @@ private const val LEFT_OUT_WITHOUT_SERVER = "Left out on purpose: the server add
 fun renderReport(sections: List<ReportSection>, includesServer: Boolean): String = buildString {
     appendLine("Klover diagnostic report")
     appendLine("Made on this phone when you asked for it. Klover does not send it anywhere.")
+    appendLine("Check it for anything private before you share it. It is your responsibility what you post.")
     for (section in sections) {
         if (section.lines.isEmpty()) continue
         appendLine()

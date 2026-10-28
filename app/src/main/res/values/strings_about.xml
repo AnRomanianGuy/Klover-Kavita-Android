@@ -46,9 +46,10 @@
     <string name="about_open_kavita">Kavita website</string>
     <string name="about_open_repo">Source code</string>
     <string name="about_section_diagnostics">Report a problem</string>
-    <string name="about_diagnostics_body">Gathers what helps to find a bug: versions, your phone, your settings and the last crash or failed request. It is made on this phone when you tap the button and Klover never sends it. You read it, then copy it into an issue.</string>
+    <string name="about_diagnostics_body">Gathers what helps to find a bug: versions, your phone, your settings and the last crash or failed request. It is made on this phone when you tap the button and Klover never sends it. You read it, remove anything private, then copy it into an issue.</string>
     <string name="about_diagnostics_button">Make a report</string>
     <string name="about_report_title">Diagnostic report</string>
+    <string name="about_report_notice">Check this before you share it. An issue on GitHub is public, and Klover cannot know what is private to you. Delete any line you do not want others to see. What you share is your responsibility.</string>
     <string name="about_report_working">Gathering the report...</string>
     <string name="about_report_server">Include the server address</string>
     <string name="about_report_server_hint">Off by default. Turn it on only if the bug needs it.</string>

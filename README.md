@@ -59,7 +59,7 @@ test it on my own phones and review every change, but a large share of the code 
   now runs when you open the app, at most once every ten minutes, instead of every twelve hours.
 - **Report a problem.** Settings, About has a button that makes a diagnostic report on the phone: versions, the Kavita
   version and how fast it answered, the phone, your settings, and the last crash and failed requests. You read it,
-  copy it and paste it into an issue. Nothing is sent by the app. Release builds now keep readable names in crash
+  remove anything private, copy it and paste it into an issue. Nothing is sent by the app. Release builds now keep readable names in crash
   traces.
 - **Fixes.** The webtoon progress panel no longer covers the time and streak pills. A connection that dropped while a book's pictures were loading could crash the reader. A PDF could be closed
   while a page was still being drawn. A comic chapter with no pages now says so instead of failing.
@@ -155,7 +155,8 @@ Klover is English only for now.
 - The bug report in Settings, About is made on the phone only when you tap the button, and you read it before you copy
   it. It holds versions, phone and settings, and the last crash and failed requests with no address, query or id in
   them. It leaves out the server address unless you switch that on, and your username, password, API key, names and
-  reading history. Klover never sends it.
+  reading history. Klover never sends it. It can still hold something private that Klover could not know about, so read
+  it before you post it in a public issue. What you share is your responsibility.
 
 ## Requirements
 
