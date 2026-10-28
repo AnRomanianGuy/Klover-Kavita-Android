@@ -16,8 +16,8 @@ android {
         applicationId = "com.romanianguy.klover"
         minSdk = 35
         targetSdk = 37
-        versionCode = 3
-        versionName = "1.1.1"
+        versionCode = 4
+        versionName = "1.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

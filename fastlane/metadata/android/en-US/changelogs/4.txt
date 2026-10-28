@@ -1,0 +1,1 @@
+A reader for EPUB books built into the app, page tools for comics (trim white borders, auto contrast), direction and webtoon detection, a better time left from the first page, a year recap, and a report you can copy into an issue.

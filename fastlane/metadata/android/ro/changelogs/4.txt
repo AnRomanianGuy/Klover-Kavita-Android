@@ -1,0 +1,1 @@
+Cititor EPUB integrat în aplicație, unelte pentru pagini de benzi desenate (tăiere margini albe, contrast automat), detectarea direcției și a stilului webtoon, un timp rămas mai bun de la prima pagină, rezumatul anului și un raport pe care îl poți copia într-un issue.
