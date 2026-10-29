@@ -188,7 +188,7 @@ Klover is English only for now.
 
 - **Android 15 or newer (API 35).** Klover does not install on older versions of Android. You can see yours in Settings,
   About phone.
-- **Phone too old?** Please [open an issue](https://github.com/AnRomanianGuy/Klover-Kavita-Android/issues/new?title=Support+for+Android+older+than+15)
+- **Phone too old?** Please [open an issue](https://github.com/AnRomanianGuy/Klover-Kavita-Android/issues/new?template=older_android.md)
   and write your phone model and Android version. I count these, and if enough people need it I will look at a version
   for older Android.
 - A Kavita server your phone can reach. If your Kavita version behaves oddly, open an issue with the version number.
