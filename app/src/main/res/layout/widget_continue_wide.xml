@@ -4,10 +4,10 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_background"
-    android:backgroundTint="@color/widget_surface"
+    android:backgroundTint="@color/widget_secondary_container"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="14dp">
+    android:padding="16dp">
 
     <FrameLayout
         android:layout_width="64dp"
@@ -22,7 +22,7 @@
             android:layout_gravity="center"
             android:contentDescription="@null"
             android:src="@drawable/ic_widget_book"
-            android:tint="@color/widget_on_secondary_container" />
+            android:tint="@color/widget_on_primary_container" />
 
         <ImageView
             android:id="@+id/widget_cover"
@@ -59,7 +59,7 @@
             android:fontFamily="sans-serif-medium"
             android:maxLines="2"
             android:text="@string/app_name"
-            android:textColor="@color/widget_on_surface"
+            android:textColor="@color/widget_on_secondary_container"
             android:textSize="17sp" />
 
         <TextView
@@ -68,7 +68,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/widget_on_surface_variant"
+            android:textColor="@color/widget_on_secondary_container"
             android:textSize="13sp" />
 
         <LinearLayout

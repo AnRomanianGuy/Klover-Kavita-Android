@@ -4,59 +4,77 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_background"
-    android:backgroundTint="@color/widget_primary"
+    android:backgroundTint="@color/widget_secondary_container"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingHorizontal="18dp"
-    android:paddingVertical="12dp">
+    android:paddingHorizontal="20dp"
+    android:paddingVertical="14dp">
 
     <LinearLayout
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <ImageView
-            android:id="@+id/widget_flame"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_widget_flame"
-            android:tint="@color/widget_on_primary" />
+        android:layout_weight="1"
+        android:orientation="vertical">
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:orientation="vertical">
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <FrameLayout
+                android:layout_width="30dp"
+                android:layout_height="30dp">
+
+                <ImageView
+                    android:id="@+id/widget_cookie"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@null"
+                    android:src="@drawable/widget_cookie"
+                    android:tint="@color/widget_primary" />
+
+                <ImageView
+                    android:id="@+id/widget_flame"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_widget_flame"
+                    android:tint="@color/widget_on_primary" />
+            </FrameLayout>
 
             <TextView
-                android:id="@+id/widget_number"
-                android:layout_width="wrap_content"
+                android:id="@+id/widget_title"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
                 android:fontFamily="sans-serif-medium"
-                android:includeFontPadding="false"
-                android:text="7"
-                android:textColor="@color/widget_on_primary"
-                android:textSize="40sp" />
-
-            <TextView
-                android:id="@+id/widget_caption"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:maxLines="1"
-                android:text="@string/widget_streak_days"
-                android:textColor="@color/widget_on_primary"
-                android:textSize="13sp" />
+                android:maxLines="2"
+                android:text="7 day streak"
+                android:textColor="@color/widget_on_secondary_container"
+                android:textSize="17sp" />
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/widget_caption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:text="This week"
+            android:textColor="@color/widget_on_secondary_container"
+            android:textSize="14sp" />
     </LinearLayout>
 
     <LinearLayout
         android:id="@+id/widget_week"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
+        android:layout_width="wrap_content"
+        android:layout_height="40dp"
         android:layout_marginStart="14dp"
-        android:layout_weight="1"
-        android:gravity="center_vertical|end"
+        android:gravity="bottom"
         android:orientation="horizontal" />
 </LinearLayout>

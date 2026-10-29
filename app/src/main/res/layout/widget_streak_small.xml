@@ -4,28 +4,43 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_background"
-    android:backgroundTint="@color/widget_primary"
+    android:backgroundTint="@color/widget_secondary_container"
     android:gravity="center"
     android:orientation="vertical"
     android:padding="12dp">
 
-    <ImageView
-        android:id="@+id/widget_flame"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:contentDescription="@null"
-        android:src="@drawable/ic_widget_flame"
-        android:tint="@color/widget_on_primary" />
+    <FrameLayout
+        android:layout_width="48dp"
+        android:layout_height="48dp">
+
+        <ImageView
+            android:id="@+id/widget_cookie"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@null"
+            android:src="@drawable/widget_cookie"
+            android:tint="@color/widget_primary" />
+
+        <ImageView
+            android:id="@+id/widget_flame"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:layout_gravity="center"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_widget_flame"
+            android:tint="@color/widget_on_primary" />
+    </FrameLayout>
 
     <TextView
         android:id="@+id/widget_number"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
         android:fontFamily="sans-serif-medium"
         android:includeFontPadding="false"
         android:text="7"
-        android:textColor="@color/widget_on_primary"
-        android:textSize="40sp" />
+        android:textColor="@color/widget_on_secondary_container"
+        android:textSize="34sp" />
 
     <TextView
         android:id="@+id/widget_caption"
@@ -36,6 +51,6 @@
         android:gravity="center"
         android:maxLines="2"
         android:text="@string/widget_streak_days"
-        android:textColor="@color/widget_on_primary"
+        android:textColor="@color/widget_on_secondary_container"
         android:textSize="13sp" />
 </LinearLayout>

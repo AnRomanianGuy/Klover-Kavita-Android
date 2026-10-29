@@ -10,6 +10,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.util.SizeF
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.graphics.ColorUtils
@@ -32,7 +33,10 @@ import com.romanianguy.klover.data.session.SessionState
 import com.romanianguy.klover.data.stats.ACTIVE_DAY_SECONDS
 import com.romanianguy.klover.data.stats.DayStat
 import com.romanianguy.klover.data.stats.ReadingStats
+import com.romanianguy.klover.data.stats.durationParts
 import com.romanianguy.klover.data.stats.summarize
+import java.io.File
+import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -44,10 +48,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.io.File
-import java.time.LocalDate
-import java.time.format.TextStyle
-import java.util.Locale
 
 private data class Snapshot(
     val session: SessionState,
@@ -206,6 +206,7 @@ class WidgetUpdater(
 
     // ---- streak ----
 
+    // the look of the stats card in the app: a flame and the count, the week's time, and a bar for each day
     private fun streakViews(snapshot: Snapshot): RemoteViews {
         val signedIn = snapshot.session is SessionState.SignedIn
         val today = LocalDate.now()
@@ -213,12 +214,25 @@ class WidgetUpdater(
         val streak = if (signedIn) summary.currentStreak else 0
         val counted = signedIn && summary.todaySeconds >= ACTIVE_DAY_SECONDS
 
-        val (container, content) = when {
-            counted -> R.color.widget_primary to R.color.widget_on_primary
-            streak > 0 -> R.color.widget_tertiary_container to R.color.widget_on_tertiary_container
-            else -> R.color.widget_secondary_container to R.color.widget_on_secondary_container
-        }.let { (back, front) -> context.getColor(back) to context.getColor(front) }
+        val ink = context.getColor(R.color.widget_on_secondary_container)
+        val accent = context.getColor(R.color.widget_primary)
+        // the badge says where the streak stands: full when today counts, tertiary while it is still to keep, faded with none
+        val (badge, flame) = when {
+            counted -> accent to context.getColor(R.color.widget_on_primary)
+            streak > 0 -> context.getColor(R.color.widget_tertiary) to context.getColor(R.color.widget_on_tertiary)
+            else -> ColorUtils.setAlphaComponent(ink, BADGE_FADED_ALPHA) to ColorUtils.setAlphaComponent(ink, FLAME_FADED_ALPHA)
+        }
+        val title = when {
+            !signedIn -> context.getString(R.string.widget_streak_sign_in)
+            streak > 0 -> context.resources.getQuantityString(R.plurals.stats_streak, streak, streak)
+            else -> context.getString(R.string.stats_no_streak)
+        }
         val caption = when {
+            !signedIn -> ""
+            streak > 0 && !counted -> context.getString(R.string.widget_streak_keep)
+            else -> context.getString(R.string.stats_this_week) + " · " + durationText(summary.weekSeconds)
+        }
+        val short = when {
             !signedIn -> context.getString(R.string.widget_streak_sign_in)
             counted -> context.getString(R.string.widget_streak_days)
             streak > 0 -> context.getString(R.string.widget_streak_keep)
@@ -230,35 +244,50 @@ class WidgetUpdater(
             else -> context.getString(R.string.widget_streak_description_none)
         }
 
-        fun fill(views: RemoteViews) {
-            views.setColorStateList(android.R.id.background, "setBackgroundTintList", ColorStateList.valueOf(container))
-            views.setInt(R.id.widget_flame, "setColorFilter", content)
-            views.setTextViewText(R.id.widget_number, streak.toString())
-            views.setTextColor(R.id.widget_number, content)
-            views.setTextViewText(R.id.widget_caption, caption)
-            views.setTextColor(R.id.widget_caption, content)
+        fun badge(views: RemoteViews) {
+            views.setInt(R.id.widget_cookie, "setColorFilter", badge)
+            views.setInt(R.id.widget_flame, "setColorFilter", flame)
             views.setOnClickPendingIntent(android.R.id.background, launchIntent(REQUEST_STREAK))
             views.setContentDescription(android.R.id.background, description)
         }
 
-        val small = RemoteViews(context.packageName, R.layout.widget_streak_small).also(::fill)
+        val small = RemoteViews(context.packageName, R.layout.widget_streak_small).also { views ->
+            badge(views)
+            views.setTextViewText(R.id.widget_number, streak.toString())
+            views.setViewVisibility(R.id.widget_number, if (signedIn) View.VISIBLE else View.GONE)
+            views.setTextViewText(R.id.widget_caption, short)
+        }
         val wide = RemoteViews(context.packageName, R.layout.widget_streak_wide).also { views ->
-            fill(views)
+            badge(views)
+            views.setTextViewText(R.id.widget_title, title)
+            views.setTextViewText(R.id.widget_caption, caption)
+            views.setViewVisibility(R.id.widget_caption, if (caption.isBlank()) View.GONE else View.VISIBLE)
             views.removeAllViews(R.id.widget_week)
-            for (day in summary.last7) {
-                val cell = RemoteViews(context.packageName, R.layout.widget_streak_day)
-                val read = day.seconds >= ACTIVE_DAY_SECONDS
-                cell.setColorStateList(
-                    R.id.widget_dot,
+            val most = summary.last7.maxOf { it.seconds }.coerceAtLeast(1L)
+            summary.last7.forEachIndexed { index, day ->
+                val bar = RemoteViews(context.packageName, R.layout.widget_streak_bar)
+                val height = (BAR_AREA_DP * day.seconds / most).coerceAtLeast(BAR_STUB_DP.toFloat())
+                // a day without reading keeps a stub, so the row reads as a row
+                val alpha = if (day.seconds == 0L) 0.2f else if (index == summary.last7.lastIndex) 1f else 0.6f
+                bar.setViewLayoutHeight(R.id.widget_bar, height, TypedValue.COMPLEX_UNIT_DIP)
+                bar.setColorStateList(
+                    R.id.widget_bar,
                     "setBackgroundTintList",
-                    ColorStateList.valueOf(if (read) content else ColorUtils.setAlphaComponent(content, DIM_ALPHA)),
+                    ColorStateList.valueOf(ColorUtils.setAlphaComponent(accent, (alpha * 255).toInt())),
                 )
-                cell.setTextViewText(R.id.widget_day, day.date.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()))
-                cell.setTextColor(R.id.widget_day, if (day.date == today) content else ColorUtils.setAlphaComponent(content, TEXT_ALPHA))
-                views.addView(R.id.widget_week, cell)
+                views.addView(R.id.widget_week, bar)
             }
         }
         return RemoteViews(mapOf(SizeF(0f, 0f) to small, SizeF(WIDE_DP, 0f) to wide))
+    }
+
+    private fun durationText(seconds: Long): String {
+        val (hours, minutes) = durationParts(seconds)
+        return when {
+            hours > 0 -> context.getString(R.string.duration_hours_minutes, hours, minutes)
+            minutes > 0 -> context.getString(R.string.duration_minutes, minutes)
+            else -> context.getString(R.string.duration_less)
+        }
     }
 
     private companion object {
@@ -268,7 +297,9 @@ class WidgetUpdater(
         const val COVER_WIDTH = 220
         const val COVER_HEIGHT = 320
         const val COVER_MAX_AGE_MS = 7L * 24 * 60 * 60 * 1000
-        const val DIM_ALPHA = 70
-        const val TEXT_ALPHA = 190
+        const val BAR_AREA_DP = 40f
+        const val BAR_STUB_DP = 6
+        const val BADGE_FADED_ALPHA = 38
+        const val FLAME_FADED_ALPHA = 160
     }
 }
