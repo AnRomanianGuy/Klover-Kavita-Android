@@ -1,6 +1,8 @@
 package com.romanianguy.klover.ui.reader
 
-data class Spread(val pages: List<Int>) {
+// endsChapter: a lone page that closes a chapter because the next one has to start on a fresh spread, so it sits on the
+// left like the last page of a book and the leaf lands on it
+data class Spread(val pages: List<Int>, val endsChapter: Boolean = false) {
     val first: Int get() = pages.first()
     val last: Int get() = pages.last()
     val isDouble: Boolean get() = pages.size == 2
@@ -27,7 +29,7 @@ fun buildSpreads(
     while (page < pageCount) {
         val next = page + 1
         if (isWide(page) || next >= pageCount || isWide(next) || next in breaks) {
-            spreads += Spread(listOf(page))
+            spreads += Spread(listOf(page), endsChapter = next in breaks && page !in breaks && !isWide(page) && !isWide(next))
             page = next
         } else {
             spreads += Spread(listOf(page, next))

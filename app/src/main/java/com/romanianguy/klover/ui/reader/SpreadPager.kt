@@ -186,7 +186,7 @@ private fun halvesOf(spreads: List<Spread>, index: Int, source: PageSource, rtl:
     if (source.isWide(spread.first)) return null
     val front = if (rtl) first(spread) to null else null to first(spread)
     val back = if (rtl) null to first(spread) else first(spread) to null
-    return if (index == spreads.lastIndex && index != 0) back else front
+    return if (spread.endsChapter || (index == spreads.lastIndex && index != 0)) back else front
 }
 
 @SuppressLint("ModifierParameter") // one effect for each half

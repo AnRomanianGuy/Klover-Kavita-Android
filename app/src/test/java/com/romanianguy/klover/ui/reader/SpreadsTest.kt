@@ -76,4 +76,25 @@ class SpreadsTest {
             spreads.asPages(),
         )
     }
+
+    @Test
+    fun aPageThatClosesAChapterIsMarkedSoItSitsOnTheLeft() {
+        val spreads = buildSpreads(12, dual = true, breaks = setOf(0, 4, 8))
+        // the page before each chapter start is alone; the cover, which also starts a chapter, is not
+        assertEquals(listOf(false, false, true, false, false, false, false), spreads.map { it.endsChapter })
+    }
+
+    @Test
+    fun aLonePageThatStartsItsOwnChapterIsNotMarked() {
+        // a one page chapter in the middle is its own opening page, and the last page keeps the book's own rule
+        val spreads = buildSpreads(8, dual = true, breaks = setOf(0, 3, 4))
+        assertEquals(listOf(listOf(0), listOf(1, 2), listOf(3), listOf(4, 5), listOf(6, 7)), spreads.asPages())
+        assertEquals(listOf(false, false, false, false, false), spreads.map { it.endsChapter })
+    }
+
+    @Test
+    fun aPageBeforeAWidePageIsNotMarked() {
+        val spreads = buildSpreads(5, dual = true) { it == 3 }
+        assertTrue(spreads.none { it.endsChapter })
+    }
 }
