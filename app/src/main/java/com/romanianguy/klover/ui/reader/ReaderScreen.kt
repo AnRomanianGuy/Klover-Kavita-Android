@@ -279,13 +279,15 @@ private fun PagesReaderContent(
     val scope = rememberCoroutineScope()
 
     val chapters by viewModel.chapters.collectAsStateWithLifecycle()
-    val spreads = remember(source, layout.dual, prefs.coverAlone, chapters) {
+    // a book goes on from one chapter to the next: when the pages turn like a book the pairs run on across a chapter start
+    val book = layout.dual && effectiveTurn(prefs.pageTurn, layout) == PageTurn.Flip
+    val spreads = remember(source, layout.dual, prefs.coverAlone, chapters, book) {
         buildSpreads(
             source.pageCount,
             layout.dual,
             prefs.coverAlone,
             isWide = source::isWide,
-            breaks = chapters.map { it.start }.toSet(),
+            breaks = if (book) emptySet() else chapters.map { it.start }.toSet(),
         )
     }
 

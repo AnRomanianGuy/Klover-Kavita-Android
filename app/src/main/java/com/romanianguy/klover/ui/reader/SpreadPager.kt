@@ -65,7 +65,7 @@ fun SpreadPager(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var currentZoomed by remember { mutableStateOf(false) }
-    val turn = if (pageTurn == PageTurn.Slide && layout.hinge != null && layout.dual) PageTurn.Flip else pageTurn
+    val turn = effectiveTurn(pageTurn, layout)
     val flipping = turn == PageTurn.Flip && layout.dual
     val position = { pagerState.currentPage + pagerState.currentPageOffsetFraction }
 
@@ -166,6 +166,10 @@ fun SpreadPager(
     }
 }
 
+// half open on a hinge the pages turn over the spine, whatever the setting says
+internal fun effectiveTurn(pageTurn: PageTurn, layout: ReaderLayout): PageTurn =
+    if (pageTurn == PageTurn.Slide && layout.hinge != null && layout.dual) PageTurn.Flip else pageTurn
+
 private fun pageRegion(halves: Pair<Int?, Int?>?, hinge: Rect, position: Offset, size: IntSize): Rect? {
     if (halves == null) return null
     val left = Rect(0f, 0f, hinge.left, size.height.toFloat())
@@ -186,7 +190,7 @@ private fun halvesOf(spreads: List<Spread>, index: Int, source: PageSource, rtl:
     if (source.isWide(spread.first)) return null
     val front = if (rtl) first(spread) to null else null to first(spread)
     val back = if (rtl) null to first(spread) else first(spread) to null
-    return if (spread.endsChapter || (index == spreads.lastIndex && index != 0)) back else front
+    return if (index == spreads.lastIndex && index != 0) back else front
 }
 
 @SuppressLint("ModifierParameter") // one effect for each half

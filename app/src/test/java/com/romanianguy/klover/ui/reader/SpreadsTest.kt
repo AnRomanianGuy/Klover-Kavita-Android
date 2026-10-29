@@ -1,5 +1,7 @@
 package com.romanianguy.klover.ui.reader
 
+import androidx.compose.ui.geometry.Rect
+import com.romanianguy.klover.data.prefs.PageTurn
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -78,23 +80,12 @@ class SpreadsTest {
     }
 
     @Test
-    fun aPageThatClosesAChapterIsMarkedSoItSitsOnTheLeft() {
-        val spreads = buildSpreads(12, dual = true, breaks = setOf(0, 4, 8))
-        // the page before each chapter start is alone; the cover, which also starts a chapter, is not
-        assertEquals(listOf(false, false, true, false, false, false, false), spreads.map { it.endsChapter })
-    }
-
-    @Test
-    fun aLonePageThatStartsItsOwnChapterIsNotMarked() {
-        // a one page chapter in the middle is its own opening page, and the last page keeps the book's own rule
-        val spreads = buildSpreads(8, dual = true, breaks = setOf(0, 3, 4))
-        assertEquals(listOf(listOf(0), listOf(1, 2), listOf(3), listOf(4, 5), listOf(6, 7)), spreads.asPages())
-        assertEquals(listOf(false, false, false, false, false), spreads.map { it.endsChapter })
-    }
-
-    @Test
-    fun aPageBeforeAWidePageIsNotMarked() {
-        val spreads = buildSpreads(5, dual = true) { it == 3 }
-        assertTrue(spreads.none { it.endsChapter })
+    fun halfOpenOnAHingeSlideTurnsIntoAFlip() {
+        val hinge = Rect(900f, 0f, 940f, 2000f)
+        assertEquals(PageTurn.Flip, effectiveTurn(PageTurn.Slide, ReaderLayout(dual = true, hinge = hinge)))
+        assertEquals(PageTurn.Slide, effectiveTurn(PageTurn.Slide, ReaderLayout(dual = true, hinge = null)))
+        assertEquals(PageTurn.Slide, effectiveTurn(PageTurn.Slide, ReaderLayout(dual = false, hinge = hinge)))
+        assertEquals(PageTurn.Fade, effectiveTurn(PageTurn.Fade, ReaderLayout(dual = true, hinge = hinge)))
+        assertEquals(PageTurn.Flip, effectiveTurn(PageTurn.Flip, ReaderLayout(dual = true, hinge = null)))
     }
 }
