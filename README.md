@@ -57,7 +57,7 @@ test it on my own phones and review every change, but a large share of the code 
   Japanese and Chinese text is split at 。！？. The marks stay readable on vivid wallpaper colours.
 - **Home screen widgets.** Continue reading shows the cover, the series and the chapter you stopped at, and one tap
   opens it where you left off. Reading streak shows your streak, whether today counts yet, and the last seven days when
-  it is wide. Both resize, follow your wallpaper colours, and need nothing from the network except the cover. With
+  it is wide. Both resize from a wide card down to a single cell, follow your wallpaper colours, and need nothing from the network except the cover. With
   Incognito on, the Continue widget hides what you read.
 - **Seasonal events.** Christmas running into New Year, and St. Patrick's Day, join Halloween. Halloween and St. Patrick's
   Day run from a week before to a week after. Christmas starts two weeks before and carries on through New Year until a

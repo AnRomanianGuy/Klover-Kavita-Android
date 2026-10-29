@@ -49,6 +49,13 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+private enum class WidgetSize(val dp: SizeF) {
+    Tiny(SizeF(0f, 0f)),
+    Row(SizeF(200f, 50f)),
+    Small(SizeF(100f, 100f)),
+    Wide(SizeF(230f, 100f)),
+}
+
 private data class Snapshot(
     val session: SessionState,
     val last: LastRead,
@@ -117,8 +124,8 @@ class WidgetUpdater(
         val cover = if (showing) coverOf(last.seriesId) else null
         val click = if (showing) continueIntent(last) else launchIntent(REQUEST_CONTINUE)
 
-        fun fill(views: RemoteViews, wide: Boolean) {
-            views.setTextViewText(R.id.widget_title, title)
+        fun fill(views: RemoteViews, size: WidgetSize) {
+            if (size != WidgetSize.Tiny) views.setTextViewText(R.id.widget_title, title)
             views.setViewVisibility(R.id.widget_play, if (showing) View.VISIBLE else View.GONE)
             if (cover != null) {
                 views.setImageViewBitmap(R.id.widget_cover, cover)
@@ -128,16 +135,20 @@ class WidgetUpdater(
                 views.setViewVisibility(R.id.widget_cover, View.GONE)
                 views.setViewVisibility(R.id.widget_placeholder, View.VISIBLE)
             }
-            if (wide) {
-                views.setTextViewText(R.id.widget_subtitle, subtitle)
-                views.setViewVisibility(R.id.widget_subtitle, if (subtitle.isBlank()) View.GONE else View.VISIBLE)
-            } else {
+            when (size) {
+                WidgetSize.Wide, WidgetSize.Row -> {
+                    views.setTextViewText(R.id.widget_subtitle, subtitle)
+                    views.setViewVisibility(R.id.widget_subtitle, if (subtitle.isBlank()) View.GONE else View.VISIBLE)
+                }
                 // text over a picture is white on the dark scrim, the container's own colour otherwise
-                views.setViewVisibility(R.id.widget_scrim, if (cover != null) View.VISIBLE else View.GONE)
-                views.setTextColor(
-                    R.id.widget_title,
-                    if (cover != null) Color.WHITE else context.getColor(R.color.widget_on_secondary_container),
-                )
+                WidgetSize.Small -> {
+                    views.setViewVisibility(R.id.widget_scrim, if (cover != null) View.VISIBLE else View.GONE)
+                    views.setTextColor(
+                        R.id.widget_title,
+                        if (cover != null) Color.WHITE else context.getColor(R.color.widget_on_secondary_container),
+                    )
+                }
+                WidgetSize.Tiny -> Unit
             }
             views.setOnClickPendingIntent(android.R.id.background, click)
             views.setContentDescription(
@@ -146,9 +157,15 @@ class WidgetUpdater(
             )
         }
 
-        val small = RemoteViews(context.packageName, R.layout.widget_continue_small).also { fill(it, wide = false) }
-        val wide = RemoteViews(context.packageName, R.layout.widget_continue_wide).also { fill(it, wide = true) }
-        return RemoteViews(mapOf(SizeF(0f, 0f) to small, SizeF(WIDE_DP, 0f) to wide))
+        return sized(
+            mapOf(
+                WidgetSize.Tiny to R.layout.widget_continue_tiny,
+                WidgetSize.Row to R.layout.widget_continue_row,
+                WidgetSize.Small to R.layout.widget_continue_small,
+                WidgetSize.Wide to R.layout.widget_continue_wide,
+            ),
+            ::fill,
+        )
     }
 
     private fun continueIntent(last: LastRead): PendingIntent {
@@ -244,31 +261,41 @@ class WidgetUpdater(
             else -> context.getString(R.string.widget_streak_description_none)
         }
 
-        fun badge(views: RemoteViews) {
+        fun fill(views: RemoteViews, size: WidgetSize) {
             views.setInt(R.id.widget_cookie, "setColorFilter", badge)
-            views.setInt(R.id.widget_flame, "setColorFilter", flame)
             views.setOnClickPendingIntent(android.R.id.background, launchIntent(REQUEST_STREAK))
             views.setContentDescription(android.R.id.background, description)
-        }
-
-        val small = RemoteViews(context.packageName, R.layout.widget_streak_small).also { views ->
-            badge(views)
-            views.setTextViewText(R.id.widget_number, streak.toString())
-            views.setViewVisibility(R.id.widget_number, if (signedIn) View.VISIBLE else View.GONE)
-            views.setTextViewText(R.id.widget_caption, short)
-        }
-        val wide = RemoteViews(context.packageName, R.layout.widget_streak_wide).also { views ->
-            badge(views)
-            views.setTextViewText(R.id.widget_title, title)
-            views.setTextViewText(R.id.widget_caption, caption)
-            views.setViewVisibility(R.id.widget_caption, if (caption.isBlank()) View.GONE else View.VISIBLE)
+            when (size) {
+                WidgetSize.Tiny -> {
+                    views.setTextViewText(R.id.widget_number, if (signedIn) streak.toString() else "?")
+                    views.setTextColor(R.id.widget_number, flame)
+                    return
+                }
+                WidgetSize.Small -> {
+                    views.setInt(R.id.widget_flame, "setColorFilter", flame)
+                    views.setTextViewText(R.id.widget_number, streak.toString())
+                    views.setViewVisibility(R.id.widget_number, if (signedIn) View.VISIBLE else View.GONE)
+                    views.setTextViewText(R.id.widget_caption, short)
+                    return
+                }
+                WidgetSize.Row, WidgetSize.Wide -> {
+                    views.setInt(R.id.widget_flame, "setColorFilter", flame)
+                    views.setTextViewText(R.id.widget_title, title)
+                }
+            }
+            if (size == WidgetSize.Wide) {
+                views.setTextViewText(R.id.widget_caption, caption)
+                views.setViewVisibility(R.id.widget_caption, if (caption.isBlank()) View.GONE else View.VISIBLE)
+            }
+            val area = if (size == WidgetSize.Row) ROW_BAR_AREA_DP else BAR_AREA_DP
             views.removeAllViews(R.id.widget_week)
             val most = summary.last7.maxOf { it.seconds }.coerceAtLeast(1L)
             summary.last7.forEachIndexed { index, day ->
                 val bar = RemoteViews(context.packageName, R.layout.widget_streak_bar)
-                val height = (BAR_AREA_DP * day.seconds / most).coerceAtLeast(BAR_STUB_DP.toFloat())
+                val height = (area * day.seconds / most).coerceAtLeast(BAR_STUB_DP.toFloat())
                 // a day without reading keeps a stub, so the row reads as a row
                 val alpha = if (day.seconds == 0L) 0.2f else if (index == summary.last7.lastIndex) 1f else 0.6f
+                bar.setViewLayoutHeight(R.id.widget_bar_cell, area, TypedValue.COMPLEX_UNIT_DIP)
                 bar.setViewLayoutHeight(R.id.widget_bar, height, TypedValue.COMPLEX_UNIT_DIP)
                 bar.setColorStateList(
                     R.id.widget_bar,
@@ -278,8 +305,25 @@ class WidgetUpdater(
                 views.addView(R.id.widget_week, bar)
             }
         }
-        return RemoteViews(mapOf(SizeF(0f, 0f) to small, SizeF(WIDE_DP, 0f) to wide))
+
+        return sized(
+            mapOf(
+                WidgetSize.Tiny to R.layout.widget_streak_tiny,
+                WidgetSize.Row to R.layout.widget_streak_row,
+                WidgetSize.Small to R.layout.widget_streak_small,
+                WidgetSize.Wide to R.layout.widget_streak_wide,
+            ),
+            ::fill,
+        )
     }
+
+    // the system shows the largest of the layouts that fits the widget's size: a cell or two shows the tiny one
+    private fun sized(layouts: Map<WidgetSize, Int>, fill: (RemoteViews, WidgetSize) -> Unit): RemoteViews =
+        RemoteViews(
+            layouts.entries.associate { (size, layout) ->
+                size.dp to RemoteViews(context.packageName, layout).also { fill(it, size) }
+            },
+        )
 
     private fun durationText(seconds: Long): String {
         val (hours, minutes) = durationParts(seconds)
@@ -293,11 +337,11 @@ class WidgetUpdater(
     private companion object {
         const val REQUEST_CONTINUE = 1
         const val REQUEST_STREAK = 2
-        const val WIDE_DP = 230f
         const val COVER_WIDTH = 220
         const val COVER_HEIGHT = 320
         const val COVER_MAX_AGE_MS = 7L * 24 * 60 * 60 * 1000
         const val BAR_AREA_DP = 40f
+        const val ROW_BAR_AREA_DP = 28f
         const val BAR_STUB_DP = 6
         const val BADGE_FADED_ALPHA = 38
         const val FLAME_FADED_ALPHA = 160
