@@ -152,6 +152,12 @@ private fun LibraryGroup(settings: AppSettings, vm: SettingsViewModel) {
             onChange = { vm.set(PrefKeys.TEXT_COVER_PLACEHOLDER, it) },
         )
         SwitchSetting(
+            title = R.string.settings_page_covers,
+            hint = R.string.settings_page_covers_hint,
+            checked = settings.mangaPageCovers,
+            onChange = { vm.set(PrefKeys.MANGA_PAGE_COVERS, it) },
+        )
+        SwitchSetting(
             title = R.string.settings_subtitles,
             hint = R.string.settings_subtitles_hint,
             checked = settings.showSubtitles,

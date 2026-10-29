@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,9 +54,13 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.romanianguy.klover.R
+import com.romanianguy.klover.data.covers.cachedMangaPageVerdict
 import com.romanianguy.klover.data.covers.cachedTextPageVerdict
+import com.romanianguy.klover.data.covers.checkMangaPage
 import com.romanianguy.klover.data.covers.checkTextPage
 import com.romanianguy.klover.data.prefs.MotionStyle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 const val COVER_ASPECT = 2f / 3f
 
@@ -156,10 +161,14 @@ fun CoverImage(
     // a first page of text is not a cover, so the made-up one shows (unless switched off in Settings)
     val textPagesToo = LocalAppSettings.current.textCoverPlaceholder
     var textPage by remember(url) { mutableStateOf(url?.let { cachedTextPageVerdict(it) }) }
+    // a page of manga panels is no cover either; looked at off the main thread, a list has many covers
+    val panelsToo = LocalAppSettings.current.mangaPageCovers
+    var mangaPage by remember(url) { mutableStateOf(url?.let { cachedMangaPageVerdict(it) }) }
+    val scope = rememberCoroutineScope()
     // data saver: not fetched unless asked for in the quick view
     val saving = LocalAppSettings.current.dataSaver && url != null && url.startsWith("http", ignoreCase = true) &&
         !CoverReveal.isRevealed(url)
-    if (url == null || failed || saving || (textPagesToo && textPage == true)) {
+    if (url == null || failed || saving || (textPagesToo && textPage == true) || (panelsToo && mangaPage == true)) {
         PlaceholderCover(placeholderTitle, frame)
     } else {
         AsyncImage(
@@ -170,6 +179,11 @@ fun CoverImage(
             onSuccess = { success ->
                 if (textPage == null) {
                     (success.result.image as? coil3.BitmapImage)?.bitmap?.let { textPage = checkTextPage(url, it) }
+                }
+                if (panelsToo && mangaPage == null) {
+                    (success.result.image as? coil3.BitmapImage)?.bitmap?.let { bitmap ->
+                        scope.launch(Dispatchers.Default) { mangaPage = checkMangaPage(url, bitmap) }
+                    }
                 }
             },
             modifier = frame.background(MaterialTheme.colorScheme.surfaceContainerHighest),

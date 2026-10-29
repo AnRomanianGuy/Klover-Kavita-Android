@@ -180,6 +180,7 @@ data class AppSettings(
     val notifyDownloads: Boolean = true,
     val garden: Boolean = true,
     val textCoverPlaceholder: Boolean = true,
+    val mangaPageCovers: Boolean = true,
     val dataSaver: Boolean = false,
     val weeklyGoalMinutes: Int = 120,
     val autoScrollSpeed: Int = 2,
@@ -220,6 +221,7 @@ object PrefKeys {
     val NOTIFY_NEW_CHAPTERS = booleanPreferencesKey("notify_new_chapters")
     val NOTIFY_DOWNLOADS = booleanPreferencesKey("notify_downloads")
     val TEXT_COVER_PLACEHOLDER = booleanPreferencesKey("text_cover_placeholder")
+    val MANGA_PAGE_COVERS = booleanPreferencesKey("manga_page_covers")
     val DATA_SAVER = booleanPreferencesKey("data_saver")
     val GARDEN = booleanPreferencesKey("garden")
     val WEEKLY_GOAL = intPreferencesKey("weekly_goal_minutes")
@@ -358,6 +360,7 @@ internal fun Preferences.toAppSettings(): AppSettings {
         notifyNewChapters = this[PrefKeys.NOTIFY_NEW_CHAPTERS] ?: defaults.notifyNewChapters,
         notifyDownloads = this[PrefKeys.NOTIFY_DOWNLOADS] ?: defaults.notifyDownloads,
         textCoverPlaceholder = this[PrefKeys.TEXT_COVER_PLACEHOLDER] ?: defaults.textCoverPlaceholder,
+        mangaPageCovers = this[PrefKeys.MANGA_PAGE_COVERS] ?: defaults.mangaPageCovers,
         dataSaver = this[PrefKeys.DATA_SAVER] ?: defaults.dataSaver,
         garden = this[PrefKeys.GARDEN] ?: defaults.garden,
         weeklyGoalMinutes = (this[PrefKeys.WEEKLY_GOAL] ?: defaults.weeklyGoalMinutes).coerceIn(0, 3000),

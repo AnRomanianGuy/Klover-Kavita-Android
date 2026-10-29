@@ -19,6 +19,8 @@
     <string name="action_cover_loaded">Cover loaded</string>
     <string name="settings_text_covers">Made-up covers for text pages</string>
     <string name="settings_text_covers_hint">Use a made-up cover with the title instead of a page from the book or PDF.</string>
+    <string name="settings_page_covers">Made-up covers for manga pages</string>
+    <string name="settings_page_covers_hint">Use a made-up cover with the title instead of a black and white page of manga panels. A real cover from MangaDex comes first when it has one.</string>
     <string name="settings_garden">Garden, badges and weekly goal</string>
     <string name="settings_garden_hint">A clover for each finished chapter, with badges and a weekly goal.</string>
     <string name="settings_weekly_goal">Weekly goal</string>

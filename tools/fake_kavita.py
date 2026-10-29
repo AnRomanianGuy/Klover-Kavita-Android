@@ -299,6 +299,7 @@ def chapter_dto(s, v, c):
 
 
 LOOSE = 0  # --loose N: chapters that belong to no volume
+PAGE_COVERS = False  # --page-covers: with --showcase, volume and chapter covers are the first page of the chapter, like a library that has no cover art
 BW_COVERS = False  # --bw-covers: volume covers are grey, like a page of a manga, to try the MangaDex cover swap
 INNER = 0  # --inner N: pages are named like ch001_001.png, a chapter every N pages, so a file shows chapters inside it
 
@@ -783,7 +784,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, cover_png(s, SERIES_BY_ID[s]["name"]), "image/png")
         if p == "/api/Image/volume-cover":
             vid = g("volumeId")
-            png = cover_png(vid, f"Vol {vid % 100}")
+            png = page_png(chapter_id(vid // 100, vid % 100, 1), 0) if PAGE_COVERS else cover_png(vid, f"Vol {vid % 100}")
             if BW_COVERS:
                 import io
                 from PIL import Image
@@ -793,7 +794,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, png, "image/png")
         if p == "/api/Image/chapter-cover":
             cid = g("chapterId")
-            return self.send(200, cover_png(cid, f"Ch {cid % 100}"), "image/png")
+            try:
+                png = page_png(cid, 0) if PAGE_COVERS else cover_png(cid, f"Ch {cid % 100}")
+            except Exception:
+                png = cover_png(cid, f"Ch {cid % 100}")
+            return self.send(200, png, "image/png")
         if p == "/api/Reader/pdf":
             return self.send(200, pdf_bytes(g("chapterId")), "application/pdf")
         m = re.fullmatch(r"/api/Book/(\d+)/book-page", p)
@@ -832,6 +837,7 @@ if __name__ == "__main__":
     ap.add_argument("--token-ttl", type=int, default=0)
     ap.add_argument("--showcase", action="store_true", help="serve original generated artwork and prose (for screenshots and recordings)")
     ap.add_argument("--loose", type=int, default=0, help="chapters that belong to no volume, listed twice like Kavita does")
+    ap.add_argument("--page-covers", action="store_true", help="with --showcase, serve a manga page as each volume and chapter cover")
     ap.add_argument("--bw-covers", action="store_true", help="serve volume covers in grey, like a page of a manga")
     ap.add_argument("--title", action="append", default=[], metavar="ID=NAME", help="rename a series, for a title the real MangaDex knows")
     ap.add_argument("--chaps", type=int, default=0, help="files in each volume (default 2); 1 makes a volume one file, which shows the chapters inside it")
@@ -844,6 +850,7 @@ if __name__ == "__main__":
     LOOSE = args.loose
     INNER = args.inner
     BW_COVERS = args.bw_covers
+    PAGE_COVERS = args.page_covers
     for item in args.title:
         sid, _, name = item.partition("=")
         SERIES_BY_ID[int(sid)].update({"name": name, "originalName": name, "localizedName": name, "sortName": name})

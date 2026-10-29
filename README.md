@@ -60,6 +60,9 @@ test it on my own phones and review every change, but a large share of the code 
   default, colour covers are left alone) and Always. Nothing is changed in Kavita. MangaDex is only asked about manga,
   comic and light novel libraries, never about books, and not with data saver. Incognito is about reading, so it does not
   stop the covers.
+- **No more manga pages as covers.** A volume, chapter or series whose cover is only a black and white page of panels,
+  with nothing better from MangaDex, now gets the made-up cover with its title, like a text page already did. Settings,
+  Appearance has a switch for it. Full-page art, colour pages and real covers are left alone.
 - **Chapter thumbnails.** The list of chapters in a volume shows a picture for each one: its own cover, or for a chapter
   inside a comic file the page it starts at. The bar along the bottom shows how far you are, and a read chapter is
   dimmed with a check. Downloaded chapters keep their pictures offline, books and PDFs keep the number, and Data
@@ -295,6 +298,9 @@ If something here matters to you, say so in an issue. That is how I decide what 
 
 ## Known issues
 
+- **Made-up covers for manga pages go by what a page looks like**: black and white, with panel borders. A real black and
+  white cover with a frame drawn round the art can be taken for a page, and a page without panel borders is kept. The
+  switch in Settings, Appearance turns it off.
 - **MangaDex covers are matched by title and by whole volume numbers.** A series MangaDex lists under another title,
   or a volume numbered 1.5 or by name, keeps Kavita's cover. MangaDex has covers for volumes only, so a chapter keeps
   its own first page.
