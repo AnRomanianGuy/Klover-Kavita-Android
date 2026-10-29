@@ -195,22 +195,22 @@ class SeriesViewModel(
                 state.map { (it.series as? Loadable.Ready)?.value }.distinctUntilChanged { a, b -> a?.id == b?.id },
                 state.map { s -> (s.detail as? Loadable.Ready)?.value?.volumes.orEmpty().map { it.id to it.minNumber } }
                     .distinctUntilChanged(),
-                settings.settings.map { Triple(it.mangaDexCovers, it.dataSaver, it.incognito) }.distinctUntilChanged(),
+                settings.settings.map { it.mangaDexCovers to it.dataSaver }.distinctUntilChanged(),
             ) { series, volumes, prefs -> Triple(series, volumes, prefs) }
                 .collectLatest { (series, volumes, prefs) ->
-                    _coverOverrides.value = coverOverridesFor(series, volumes, prefs.first, prefs.second, prefs.third)
+                    _coverOverrides.value = coverOverridesFor(series, volumes, prefs.first, prefs.second)
                 }
         }
     }
 
     // Only whole volume numbers can be told apart on MangaDex. Data saver fetches nothing it was not asked for, so neither
-    // the lookup nor the look at the covers is made
+    // the lookup nor the look at the covers is made. Incognito is about reading, which leaves no trace; looking at a series
+    // is not reading, so the covers still come
     private suspend fun coverOverridesFor(
         series: SeriesDto?,
         volumes: List<Pair<Int, Float>>,
         level: MangaDexCovers,
         dataSaver: Boolean,
-        incognito: Boolean,
     ): Map<Int, String> {
         if (series == null || level == MangaDexCovers.Off || dataSaver || !BuildConfig.CHAPTER_LOOKUP) return emptyMap()
         if (!libraryAsksMangaDex()) return emptyMap()
@@ -219,7 +219,7 @@ class SeriesViewModel(
         }
         if (numbered.isEmpty()) return emptyMap()
         val titles = listOfNotNull(series.name, series.originalName, series.localizedName)
-        val remote = volumeCovers.forSeries(titles, network = !incognito) ?: return emptyMap()
+        val remote = volumeCovers.forSeries(titles, network = true) ?: return emptyMap()
         val wanted = numbered.filter { (_, number) -> number in remote }
         val swapped = coroutineScope {
             wanted.map { (id, number) ->

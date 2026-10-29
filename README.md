@@ -58,7 +58,8 @@ test it on my own phones and review every change, but a large share of the code 
 - **Real volume covers.** When a volume has no cover in Kavita, or its cover is only a black and white page of the manga,
   Klover can show the volume's real cover from MangaDex instead. Settings, Reader has three levels: Off, Pages only (the
   default, colour covers are left alone) and Always. Nothing is changed in Kavita. MangaDex is only asked about manga,
-  comic and light novel libraries, never about books, and not in incognito or with data saver.
+  comic and light novel libraries, never about books, and not with data saver. Incognito is about reading, so it does not
+  stop the covers.
 - **Chapter thumbnails.** The list of chapters in a volume shows a picture for each one: its own cover, or for a chapter
   inside a comic file the page it starts at. The bar along the bottom shows how far you are, and a read chapter is
   dimmed with a check. Downloaded chapters keep their pictures offline, books and PDFs keep the number, and Data
