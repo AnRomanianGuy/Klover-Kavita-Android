@@ -299,6 +299,7 @@ def chapter_dto(s, v, c):
 
 
 LOOSE = 0  # --loose N: chapters that belong to no volume
+BW_COVERS = False  # --bw-covers: volume covers are grey, like a page of a manga, to try the MangaDex cover swap
 INNER = 0  # --inner N: pages are named like ch001_001.png, a chapter every N pages, so a file shows chapters inside it
 
 
@@ -782,7 +783,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, cover_png(s, SERIES_BY_ID[s]["name"]), "image/png")
         if p == "/api/Image/volume-cover":
             vid = g("volumeId")
-            return self.send(200, cover_png(vid, f"Vol {vid % 100}"), "image/png")
+            png = cover_png(vid, f"Vol {vid % 100}")
+            if BW_COVERS:
+                import io
+                from PIL import Image
+                out = io.BytesIO()
+                Image.open(io.BytesIO(png)).convert("L").save(out, "PNG")
+                png = out.getvalue()
+            return self.send(200, png, "image/png")
         if p == "/api/Image/chapter-cover":
             cid = g("chapterId")
             return self.send(200, cover_png(cid, f"Ch {cid % 100}"), "image/png")
@@ -824,6 +832,8 @@ if __name__ == "__main__":
     ap.add_argument("--token-ttl", type=int, default=0)
     ap.add_argument("--showcase", action="store_true", help="serve original generated artwork and prose (for screenshots and recordings)")
     ap.add_argument("--loose", type=int, default=0, help="chapters that belong to no volume, listed twice like Kavita does")
+    ap.add_argument("--bw-covers", action="store_true", help="serve volume covers in grey, like a page of a manga")
+    ap.add_argument("--title", action="append", default=[], metavar="ID=NAME", help="rename a series, for a title the real MangaDex knows")
     ap.add_argument("--chaps", type=int, default=0, help="files in each volume (default 2); 1 makes a volume one file, which shows the chapters inside it")
     ap.add_argument("--inner", type=int, default=0, help="name pages like ch001_001.png with a new chapter every N pages")
     ap.add_argument("--font", default="", help="a .ttf file to serve to the style test book as its embedded font")
@@ -833,6 +843,10 @@ if __name__ == "__main__":
     FONT_FILE = args.font
     LOOSE = args.loose
     INNER = args.inner
+    BW_COVERS = args.bw_covers
+    for item in args.title:
+        sid, _, name = item.partition("=")
+        SERIES_BY_ID[int(sid)].update({"name": name, "originalName": name, "localizedName": name, "sortName": name})
     if args.chaps:
         CHAPS = args.chaps
     if args.showcase:

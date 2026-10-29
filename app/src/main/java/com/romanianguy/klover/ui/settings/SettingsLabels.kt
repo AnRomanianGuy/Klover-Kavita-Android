@@ -11,6 +11,7 @@ import com.romanianguy.klover.data.prefs.CornerStyle
 import com.romanianguy.klover.data.prefs.CoverSize
 import com.romanianguy.klover.data.prefs.DoubleTapZoom
 import com.romanianguy.klover.data.prefs.GridSpacing
+import com.romanianguy.klover.data.prefs.MangaDexCovers
 import com.romanianguy.klover.data.prefs.MotionStyle
 import com.romanianguy.klover.data.prefs.NavLabels
 import com.romanianguy.klover.data.prefs.PageTurn
@@ -71,6 +72,12 @@ internal fun GridSpacing.labelRes() = when (this) {
     GridSpacing.Compact -> R.string.spacing_compact
     GridSpacing.Normal -> R.string.spacing_normal
     GridSpacing.Relaxed -> R.string.spacing_relaxed
+}
+
+internal fun MangaDexCovers.labelRes() = when (this) {
+    MangaDexCovers.Off -> R.string.mangadex_covers_off
+    MangaDexCovers.Pages -> R.string.mangadex_covers_pages
+    MangaDexCovers.Always -> R.string.mangadex_covers_always
 }
 
 internal fun ReaderOrientation.labelRes() = when (this) {

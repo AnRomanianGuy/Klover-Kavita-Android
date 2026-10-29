@@ -55,6 +55,10 @@ test it on my own phones and review every change, but a large share of the code 
 - **Read aloud.** The highlight now follows justified lines exactly, and a tap or long press lands on the word under
   your finger. A sentence no longer ends at Mr., Dr. or an initial, closing quotes stay with their sentence, and
   Japanese and Chinese text is split at 。！？. The marks stay readable on vivid wallpaper colours.
+- **Real volume covers.** When a volume has no cover in Kavita, or its cover is only a black and white page of the manga,
+  Klover can show the volume's real cover from MangaDex instead. Settings, Reader has three levels: Off, Pages only (the
+  default, colour covers are left alone) and Always. Nothing is changed in Kavita. MangaDex is only asked about manga,
+  comic and light novel libraries, never about books, and not in incognito or with data saver.
 - **Chapter thumbnails.** The list of chapters in a volume shows a picture for each one: its own cover, or for a chapter
   inside a comic file the page it starts at. The bar along the bottom shows how far you are, and a read chapter is
   dimmed with a check. Downloaded chapters keep their pictures offline, books and PDFs keep the number, and Data
@@ -171,10 +175,12 @@ Klover is English only for now.
 ## Privacy
 
 - Tokens and API keys are stored encrypted with a key in the Android Keystore.
-- No analytics, ads or crash reporting. The app talks to your Kavita server and nothing else, apart from two optional
+- No analytics, ads or crash reporting. The app talks to your Kavita server and nothing else, apart from optional
   lookups you can turn off:
   - Chapter names for single-file volumes, from MangaDex's public catalogue. Only the series title and volume number are
-    sent.
+    sent, and only for manga, comic and light novel libraries.
+  - Volume covers from MangaDex, for a volume whose own cover is missing or only a page. The series title is sent to find the
+    series, and the pictures come from MangaDex's image server, which sees your IP address like any website does.
   - A check of this repository's public releases page for a newer Klover. Nothing about you is sent and nothing is
     installed for you. The F-Droid build has neither.
 - New chapter notices are off until you turn them on. The check is made by the phone, asks your Kavita server for the
@@ -217,11 +223,11 @@ with the project's own key. The first v1.0 upload used a development key, so if 
 - **Obtainium** watches the Releases page and installs new versions. Choose *Add app*, paste the repository URL, or tap the
   badge above. It is the same APK with the same signature, so you can switch off Klover's own update card in
   Settings, Account.
-- **F-Droid** has Klover, built from source and signed by F-Droid. It has no update card and no MangaDex lookup. F-Droid
+- **F-Droid** has Klover, built from source and signed by F-Droid. It has no update card, no MangaDex lookup and no MangaDex covers. F-Droid
   signs with its own key, so installs from F-Droid and from GitHub cannot update each other. Back up first and reinstall
   to switch.
 - **Building for a store:** `./gradlew assembleRelease -PkloverFdroid=true` makes an unsigned APK without the update check,
-  the MangaDex lookup or Google's dependency block. The listing text is in `fastlane/metadata/android/`.
+  the MangaDex lookup and covers or Google's dependency block. The listing text is in `fastlane/metadata/android/`.
 
 ## Building
 
@@ -277,6 +283,7 @@ Next, roughly in this order. These are ideas, not promises, and there are no dat
 - [ ] Bookmarks in the EPUB reader (comics have them already)
 - [x] EPUB tables, SVG images, pictures in text and more of the book's CSS
 - [x] Chapter thumbnails in the volume sheet
+- [x] Volume covers from MangaDex when Kavita's is only a page
 - [ ] Downloads and reader settings per account (stats already are)
 - [ ] Retry for reading progress that could not be sent because the connection dropped as a chapter closed
 - [ ] More testing on real foldables and tablets, and on more Kavita versions
@@ -287,6 +294,9 @@ If something here matters to you, say so in an issue. That is how I decide what 
 
 ## Known issues
 
+- **MangaDex covers are matched by title and by whole volume numbers.** A series MangaDex lists under another title,
+  or a volume numbered 1.5 or by name, keeps Kavita's cover. MangaDex has covers for volumes only, so a chapter keeps
+  its own first page.
 - **The bug report names how the app was installed from what Android recorded.** Some updaters or phones may show up as
   a downloaded file or as unknown. The report can also still hold something private that Klover cannot know about, so
   read it before you post it.

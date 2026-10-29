@@ -16,6 +16,7 @@ import com.romanianguy.klover.data.history.Bookmarks
 import com.romanianguy.klover.data.history.LastReadStore
 import com.romanianguy.klover.data.history.ReadingHistory
 import com.romanianguy.klover.data.lookup.ChapterLookup
+import com.romanianguy.klover.data.lookup.VolumeCovers
 import com.romanianguy.klover.data.marks.MarkKind
 import com.romanianguy.klover.data.marks.MarkQueue
 import com.romanianguy.klover.data.marks.PendingMark
@@ -136,6 +137,7 @@ val appModule = module {
             .build()
     }
     single { ChapterLookup(get(named("public")), File(androidContext().cacheDir, "lookup")) }
+    single { VolumeCovers(get(named("public")), File(androidContext().cacheDir, "lookup")) }
     single {
         UpdateChecker(
             get(named("public")),
@@ -193,7 +195,7 @@ val appModule = module {
     viewModel { LoginViewModel(get(), get()) }
     viewModel { HomeViewModel(get(), get()) }
     viewModel { params -> LibraryViewModel(get(), params.getOrNull<Boolean>() ?: false, get(), get()) }
-    viewModel { params -> SeriesViewModel(params.get(), get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { params -> SeriesViewModel(params.get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { params ->
         ReaderViewModel(params.get<ReaderArgs>(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get())
     }

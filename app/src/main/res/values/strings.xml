@@ -360,6 +360,11 @@
     <string name="reader_chapters">Chapters</string>
     <string name="settings_chapter_lookup">Look up chapters online</string>
     <string name="settings_chapter_lookup_hint">Finds chapter names on MangaDex. Only the series title and volume number are sent.</string>
+    <string name="settings_mangadex_covers">Volume covers from MangaDex</string>
+    <string name="settings_mangadex_covers_hint">Swaps a volume cover that is missing, or only a page of the manga, for the real cover. Pages only leaves colour covers alone, Always uses MangaDex whenever it has one. Only manga, comic and light novel libraries are asked, and only the series title is sent; nothing is asked in incognito or with data saver.</string>
+    <string name="mangadex_covers_off">Off</string>
+    <string name="mangadex_covers_pages">Pages only</string>
+    <string name="mangadex_covers_always">Always</string>
     <string name="volume_chapters_estimated">Estimated from MangaDex \u00B7 chapter starts are approximate</string>
     <string name="action_close">Close</string>
     <string name="profile_title">Profile</string>

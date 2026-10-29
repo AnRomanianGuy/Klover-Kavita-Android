@@ -138,6 +138,7 @@ fun SeriesScreen(
     viewModel: SeriesViewModel = koinViewModel(key = "series-$seriesId") { parametersOf(seriesId) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val coverOverrides by viewModel.coverOverrides.collectAsStateWithLifecycle()
     val urls = koinInject<ServerUrls>()
     LaunchedEffect(Unit) { viewModel.onShown() }
     var openVolume by remember { mutableStateOf<Tile?>(null) }
@@ -294,6 +295,7 @@ fun SeriesScreen(
                 resume = state.resume,
                 metadata = state.metadata,
                 urls = urls,
+                coverOverrides = coverOverrides,
                 onRead = onRead,
                 onOpenTile = { tile -> if (tile.volumeId != null) openVolume = tile else onRead(tile.chapterId) },
                 seriesDownload = DownloadControl(
@@ -390,6 +392,7 @@ private fun SeriesContent(
     resume: ChapterDto?,
     metadata: SeriesMetadataDto?,
     urls: ServerUrls,
+    coverOverrides: Map<Int, String>,
     onRead: (Int) -> Unit,
     onOpenTile: (Tile) -> Unit,
     onMarkTile: (Tile, Boolean) -> Unit,
@@ -403,7 +406,10 @@ private fun SeriesContent(
     val resources = LocalResources.current
     val pagesLabel = { pages: Int -> resources.getQuantityString(R.plurals.series_pages, pages, pages) }
 
-    val volumes = detail.volumes.distinctBy { it.id }.map { it.toTile(urls, volumeLabel, pagesLabel) }
+    val volumes = detail.volumes.distinctBy { it.id }.map { volume ->
+        // a cover from MangaDex in place of the volume's own, when it was found for it
+        volume.toTile(urls, volumeLabel, pagesLabel).let { tile -> coverOverrides[volume.id]?.let { tile.copy(coverUrl = it) } ?: tile }
+    }
     // Kavita lists a chapter that is in no volume under both chapters and storylineChapters
     val chapters = (detail.chapters + detail.storylineChapters).distinctBy { it.id }
         .map { it.toTile(urls, chapterLabel, pagesLabel) }

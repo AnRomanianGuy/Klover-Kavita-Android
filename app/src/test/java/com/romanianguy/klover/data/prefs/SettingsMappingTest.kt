@@ -13,6 +13,13 @@ class SettingsMappingTest {
     }
 
     @Test
+    fun mangaDexCoversStartAtPagesOnlyAndComeBack() {
+        assertEquals(MangaDexCovers.Pages, preferencesOf().toAppSettings().mangaDexCovers)
+        val prefs = mutablePreferencesOf().apply { this[PrefKeys.MANGADEX_COVERS] = MangaDexCovers.Always.name }
+        assertEquals(MangaDexCovers.Always, prefs.toAppSettings().mangaDexCovers)
+    }
+
+    @Test
     fun storedValuesComeBack() {
         val prefs = mutablePreferencesOf().apply {
             this[PrefKeys.ACCENT] = Accent.Rose.name

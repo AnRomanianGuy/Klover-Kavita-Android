@@ -34,6 +34,7 @@ import com.romanianguy.klover.data.prefs.AppSettings
 import com.romanianguy.klover.data.prefs.BookFont
 import com.romanianguy.klover.data.prefs.BookMargins
 import com.romanianguy.klover.data.prefs.DoubleTapZoom
+import com.romanianguy.klover.data.prefs.MangaDexCovers
 import com.romanianguy.klover.data.prefs.PageMode
 import com.romanianguy.klover.data.prefs.PageTurn
 import com.romanianguy.klover.data.prefs.ParagraphSpacing
@@ -205,6 +206,21 @@ private fun BehaviorGroup(settings: AppSettings, vm: SettingsViewModel) {
             checked = settings.chapterLookup,
             onChange = { vm.set(PrefKeys.CHAPTER_LOOKUP, it) },
         )
+        if (BuildConfig.CHAPTER_LOOKUP) ChoiceSetting(R.string.settings_mangadex_covers) {
+            ConnectedChoiceGroup(
+                MangaDexCovers.entries,
+                settings.mangaDexCovers,
+                { vm.setEnum(PrefKeys.MANGADEX_COVERS, it) },
+            ) {
+                Text(stringResource(it.labelRes()), maxLines = 1)
+            }
+            Text(
+                stringResource(R.string.settings_mangadex_covers_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
         SwitchSetting(
             R.string.reader_immersive,
             checked = settings.immersive,

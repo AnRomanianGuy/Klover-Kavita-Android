@@ -2,11 +2,15 @@ package com.romanianguy.klover.ui.series
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.romanianguy.klover.BuildConfig
 import com.romanianguy.klover.data.chapters.InnerChapter
 import com.romanianguy.klover.data.chapters.InnerReadMarks
 import com.romanianguy.klover.data.chapters.Whole
 import com.romanianguy.klover.data.chapters.detectInnerChapters
+import com.romanianguy.klover.data.covers.CoverBitmaps
 import com.romanianguy.klover.data.lookup.ChapterLookup
+import com.romanianguy.klover.data.lookup.VolumeCovers
+import com.romanianguy.klover.data.lookup.asksMangaDex
 import com.romanianguy.klover.data.lookup.estimateInnerChapters
 import com.romanianguy.klover.data.marks.MarkKind
 import com.romanianguy.klover.data.marks.MarkQueue
@@ -19,6 +23,7 @@ import com.romanianguy.klover.data.model.LibraryKind
 import com.romanianguy.klover.data.model.SeriesDetailDto
 import com.romanianguy.klover.data.model.SeriesDto
 import com.romanianguy.klover.data.model.SeriesMetadataDto
+import com.romanianguy.klover.data.prefs.MangaDexCovers
 import com.romanianguy.klover.data.prefs.SettingsStore
 import com.romanianguy.klover.data.repo.LibraryRepository
 import com.romanianguy.klover.data.repo.ReaderRepository
@@ -30,17 +35,22 @@ import com.romanianguy.klover.ui.common.Loadable
 import com.romanianguy.klover.ui.common.loadable
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 data class SeriesUiState(
     val series: Loadable<SeriesDto> = Loadable.Loading,
@@ -59,6 +69,8 @@ class SeriesViewModel(
     private val marks: InnerReadMarks,
     private val pace: ReadingPace,
     private val marksQueue: MarkQueue,
+    private val volumeCovers: VolumeCovers,
+    private val covers: CoverBitmaps,
 ) : ViewModel() {
     val waitingToSync: StateFlow<Boolean> = marksQueue.pending
         .map { list -> list.any { it.seriesId == seriesId } }
@@ -97,7 +109,7 @@ class SeriesViewModel(
         if (detected.isNotEmpty()) return detected
         val volume = tile.volumeOrder.takeIf { it >= 1f && it == it.toInt().toFloat() }?.toInt() ?: return emptyList()
         val s = settings.settings.first()
-        if (!s.chapterLookup) return emptyList()
+        if (!s.chapterLookup || !libraryAsksMangaDex()) return emptyList()
         val series = (_state.value.series as? Loadable.Ready)?.value ?: return emptyList()
         val titles = listOfNotNull(series.name, series.originalName, series.localizedName)
         val found = lookup.volumeChapters(titles, volume, network = !s.incognito) ?: return emptyList()
@@ -166,6 +178,68 @@ class SeriesViewModel(
             load()
         }
     }
+
+    // volume id -> the cover MangaDex has for it, for the volumes whose own cover is to be swapped
+    private val _coverOverrides = MutableStateFlow<Map<Int, String>>(emptyMap())
+    val coverOverrides: StateFlow<Map<Int, String>> = _coverOverrides.asStateFlow()
+
+    private val pageVerdicts = HashMap<Int, Boolean>()
+
+    private companion object {
+        const val LIBRARY_WAIT_MS = 5_000L
+    }
+
+    init {
+        viewModelScope.launch {
+            combine(
+                state.map { (it.series as? Loadable.Ready)?.value }.distinctUntilChanged { a, b -> a?.id == b?.id },
+                state.map { s -> (s.detail as? Loadable.Ready)?.value?.volumes.orEmpty().map { it.id to it.minNumber } }
+                    .distinctUntilChanged(),
+                settings.settings.map { Triple(it.mangaDexCovers, it.dataSaver, it.incognito) }.distinctUntilChanged(),
+            ) { series, volumes, prefs -> Triple(series, volumes, prefs) }
+                .collectLatest { (series, volumes, prefs) ->
+                    _coverOverrides.value = coverOverridesFor(series, volumes, prefs.first, prefs.second, prefs.third)
+                }
+        }
+    }
+
+    // Only whole volume numbers can be told apart on MangaDex. Data saver fetches nothing it was not asked for, so neither
+    // the lookup nor the look at the covers is made
+    private suspend fun coverOverridesFor(
+        series: SeriesDto?,
+        volumes: List<Pair<Int, Float>>,
+        level: MangaDexCovers,
+        dataSaver: Boolean,
+        incognito: Boolean,
+    ): Map<Int, String> {
+        if (series == null || level == MangaDexCovers.Off || dataSaver || !BuildConfig.CHAPTER_LOOKUP) return emptyMap()
+        if (!libraryAsksMangaDex()) return emptyMap()
+        val numbered = volumes.mapNotNull { (id, number) ->
+            number.takeIf { it >= 1f && it == it.toInt().toFloat() }?.let { id to it.toInt() }
+        }
+        if (numbered.isEmpty()) return emptyMap()
+        val titles = listOfNotNull(series.name, series.originalName, series.localizedName)
+        val remote = volumeCovers.forSeries(titles, network = !incognito) ?: return emptyMap()
+        val wanted = numbered.filter { (_, number) -> number in remote }
+        val swapped = coroutineScope {
+            wanted.map { (id, number) ->
+                async { if (level == MangaDexCovers.Always || isPage(id)) id to remote.getValue(number) else null }
+            }.awaitAll()
+        }
+        return swapped.filterNotNull().toMap()
+    }
+
+    // a cover that cannot be had at all counts as a page: the volume has none of its own to keep
+    private suspend fun isPage(volumeId: Int): Boolean {
+        pageVerdicts[volumeId]?.let { return it }
+        val verdict = covers.volumeIsBlackAndWhitePage(volumeId) ?: return true
+        pageVerdicts[volumeId] = verdict
+        return verdict
+    }
+
+    // MangaDex is only asked about the libraries it can know: manga, comics and light novels
+    private suspend fun libraryAsksMangaDex(): Boolean =
+        asksMangaDex(withTimeoutOrNull(LIBRARY_WAIT_MS) { libraryKind.filterNotNull().first() })
 
     private fun <T> keepIfFailed(old: Loadable<T>, new: Loadable<T>): Loadable<T> =
         if (new is Loadable.Failed && old is Loadable.Ready) old else new

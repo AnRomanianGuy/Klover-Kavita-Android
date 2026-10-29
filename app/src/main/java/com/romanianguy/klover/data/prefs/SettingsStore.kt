@@ -86,6 +86,9 @@ enum class ReaderBackground { Black, Dark, Paper, Theme }
 
 enum class PageTurn { Slide, Fade, Instant, Flip }
 
+// how readily a volume's cover is swapped for the one MangaDex has: never, only when Kavita's is a page of the manga, always
+enum class MangaDexCovers { Off, Pages, Always }
+
 enum class BookFont { Serif, Sans, Mono }
 
 enum class BookTheme { App, Paper, Sepia, Dark, Black }
@@ -168,6 +171,7 @@ data class AppSettings(
     val autoDeleteRead: Boolean = false,
     val smartDownloads: Boolean = false,
     val chapterLookup: Boolean = true,
+    val mangaDexCovers: MangaDexCovers = MangaDexCovers.Pages,
     val smartAhead: Int = 3,
     val smartCleanup: Boolean = true,
 
@@ -211,6 +215,7 @@ object PrefKeys {
     val DOWNLOAD_PARALLEL = intPreferencesKey("download_parallel")
     val SMART_DOWNLOADS = booleanPreferencesKey("smart_downloads")
     val CHAPTER_LOOKUP = booleanPreferencesKey("chapter_lookup")
+    val MANGADEX_COVERS = stringPreferencesKey("mangadex_covers")
     val QUEUE_MARKS = booleanPreferencesKey("queue_marks")
     val NOTIFY_NEW_CHAPTERS = booleanPreferencesKey("notify_new_chapters")
     val NOTIFY_DOWNLOADS = booleanPreferencesKey("notify_downloads")
@@ -346,6 +351,7 @@ internal fun Preferences.toAppSettings(): AppSettings {
         autoDeleteRead = this[PrefKeys.AUTO_DELETE_READ] ?: defaults.autoDeleteRead,
         smartDownloads = this[PrefKeys.SMART_DOWNLOADS] ?: defaults.smartDownloads,
         chapterLookup = BuildConfig.CHAPTER_LOOKUP && (this[PrefKeys.CHAPTER_LOOKUP] ?: defaults.chapterLookup),
+        mangaDexCovers = if (BuildConfig.CHAPTER_LOOKUP) enumOf(PrefKeys.MANGADEX_COVERS, defaults.mangaDexCovers) else MangaDexCovers.Off,
         smartAhead = (this[PrefKeys.SMART_AHEAD] ?: defaults.smartAhead).coerceIn(1, 5),
         smartCleanup = this[PrefKeys.SMART_CLEANUP] ?: defaults.smartCleanup,
         queueMarks = this[PrefKeys.QUEUE_MARKS] ?: defaults.queueMarks,

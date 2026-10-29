@@ -2,7 +2,11 @@ package com.romanianguy.klover.data.lookup
 
 import com.romanianguy.klover.BuildConfig
 import com.romanianguy.klover.data.chapters.InnerChapter
+import com.romanianguy.klover.data.model.LibraryKind
 import com.romanianguy.klover.data.network.KavitaJson
+import java.io.File
+import java.security.MessageDigest
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -15,12 +19,14 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.io.File
-import java.security.MessageDigest
-import kotlin.math.roundToInt
+
+// MangaDex only knows manga, comics and light novels, so only libraries of those kinds are ever asked about there
+fun asksMangaDex(kind: LibraryKind?): Boolean =
+    kind == LibraryKind.Manga || kind == LibraryKind.Comic || kind == LibraryKind.ComicVine || kind == LibraryKind.LightNovel
 
 @Serializable
 data class LookupChapter(val number: String, val title: String?, val pages: Int)
@@ -111,6 +117,24 @@ fun estimateInnerChapters(chapters: List<LookupChapter>, filePages: Int): List<I
     }
 }
 
+internal fun mangaDexGet(client: OkHttpClient, url: HttpUrl): String {
+    val request = Request.Builder().url(url).header("User-Agent", "Klover (Android Kavita client)").build()
+    client.newCall(request).execute().use { response ->
+        if (!response.isSuccessful) error("HTTP ${response.code}")
+        return response.body.string()
+    }
+}
+
+// the series on MangaDex that the titles name, or null when none is a sure match
+internal fun findManga(client: OkHttpClient, titles: List<String>): Candidate? {
+    val search = "https://api.mangadex.org/manga".toHttpUrl().newBuilder()
+        .addQueryParameter("title", titles.first())
+        .addQueryParameter("limit", "6")
+        .addQueryParameter("order[relevance]", "desc")
+        .build()
+    return bestMatch(titles, parseSearch(mangaDexGet(client, search)))
+}
+
 // MangaDex's public catalogue through its own client, never Kavita's; only title and volume are sent, results are cached
 class ChapterLookup(
     private val client: OkHttpClient,
@@ -135,12 +159,7 @@ class ChapterLookup(
     }
 
     private fun fetch(titles: List<String>, volume: Int): List<LookupChapter> {
-        val search = "https://api.mangadex.org/manga".toHttpUrl().newBuilder()
-            .addQueryParameter("title", titles.first())
-            .addQueryParameter("limit", "6")
-            .addQueryParameter("order[relevance]", "desc")
-            .build()
-        val match = bestMatch(titles, parseSearch(get(search))) ?: return emptyList()
+        val match = findManga(client, titles) ?: return emptyList()
         val chapters = "https://api.mangadex.org/chapter".toHttpUrl().newBuilder()
             .addQueryParameter("manga", match.id)
             .addQueryParameter("volume[]", volume.toString())
@@ -149,15 +168,7 @@ class ChapterLookup(
             .addQueryParameter("order[chapter]", "asc")
             .addQueryParameter("limit", "100")
             .build()
-        return parseVolumeChapters(get(chapters))
-    }
-
-    private fun get(url: okhttp3.HttpUrl): String {
-        val request = Request.Builder().url(url).header("User-Agent", "Klover (Android Kavita client)").build()
-        client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) error("HTTP ${response.code}")
-            return response.body.string()
-        }
+        return parseVolumeChapters(mangaDexGet(client, chapters))
     }
 
     private fun key(title: String, volume: Int): String {
