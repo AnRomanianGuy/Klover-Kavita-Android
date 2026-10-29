@@ -304,9 +304,12 @@ If you are curious about the tool, or just want to know what you are installing,
 
 ## Contributing
 
-Klover is a solo project, so replies can be slow. For a bug, open Settings, About and tap "Make a report", then paste the
-report into the issue and say what you were doing. [Open an issue](https://github.com/AnRomanianGuy/Klover-Kavita-Android/issues) for bugs and
-ideas. Pull requests are welcome, and for anything bigger than a small fix please open an issue first.
+Klover is a solo project, so replies can be slow. During the week there will be few or no commits because of my
+schedule. The weekend is when most of the work happens, with more activity and more problem solving.
+
+For a bug, open Settings, About and tap "Make a report", then paste the report into the issue and say what you were doing.
+[Open an issue](https://github.com/AnRomanianGuy/Klover-Kavita-Android/issues) for bugs and ideas. Pull requests are
+welcome, and for anything bigger than a small fix please open an issue first.
 
 ## License
 
