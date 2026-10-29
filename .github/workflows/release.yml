@@ -1,19 +1,25 @@
 name: Release
 
-# Pushing a tag like v1.2 builds the signed APK and puts it on a DRAFT release, so nothing is public until it is read over
-# and published by hand. It needs the signing key in the repository's secrets (see README, Building):
-#   KEYSTORE_BASE64   the .jks file, base64 encoded
-#   KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
-# and, if set, the repository variable RELEASE_CERT_SHA256 (the key's SHA-256 fingerprint, without colons) is checked
+# The signing key stays on the maintainer's own machine; nothing here ever signs or holds a key.
+#
+# 1. Pushing a tag like v1.2 checks it against the app's version, runs the tests and drafts a release with generated notes.
+#    The signed APK is built locally and attached to that draft by hand.
+# 2. Publishing the release checks the attached APK: it must be signed with the release key (not the debug key), carry the
+#    version of the tag, and, if the repository variable RELEASE_CERT_SHA256 is set (the key's public SHA-256 fingerprint,
+#    without colons), be signed with exactly that key. A release that fails the check is turned back into a draft at once,
+#    because updaters would offer it to people within minutes.
 on:
   push:
     tags: ['v*']
+  release:
+    types: [published]
 
 permissions:
   contents: write
 
 jobs:
-  release:
+  draft:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -29,68 +35,66 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: The tag must be the app's version
-        id: version
         run: |
           version=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
             echo "::error::The tag $GITHUB_REF_NAME is not the versionName in app/build.gradle.kts (v$version)"
             exit 1
           fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Unit tests
         run: ./gradlew testDebugUnitTest --console=plain
-
-      # Without a key the release build falls back to the debug key, and an update signed with that would not install over
-      # the real one. So no key, no release
-      - name: Signing key
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
-            echo "::error::The signing key is not in the repository secrets, so no release is built"
-            exit 1
-          fi
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/klover.jks"
-          {
-            printf 'storeFile=%s\n' "$RUNNER_TEMP/klover.jks"
-            printf 'storePassword=%s\n' "$KEYSTORE_PASSWORD"
-            printf 'keyAlias=%s\n' "$KEY_ALIAS"
-            printf 'keyPassword=%s\n' "$KEY_PASSWORD"
-          } > keystore.properties
-
-      - name: Release build
-        run: ./gradlew assembleRelease --console=plain
-
-      - name: Check the signature
-        env:
-          EXPECTED: ${{ vars.RELEASE_CERT_SHA256 }}
-        run: |
-          apk=app/build/outputs/apk/release/app-release.apk
-          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$tools/apksigner" verify --print-certs "$apk" | tee certs.txt
-          if [ -n "$EXPECTED" ]; then
-            actual=$(grep -m1 'SHA-256 digest' certs.txt | awk '{print $NF}' | tr -d ':' | tr 'A-F' 'a-f')
-            if [ "$actual" != "$(echo "$EXPECTED" | tr -d ':' | tr 'A-F' 'a-f')" ]; then
-              echo "::error::The APK is signed with another key than RELEASE_CERT_SHA256"
-              exit 1
-            fi
-          fi
-
-      - name: Name it and write its checksum
-        run: |
-          name="Klover-${{ steps.version.outputs.version }}.apk"
-          cp app/build/outputs/apk/release/app-release.apk "$name"
-          sha256sum "$name" > "$name.sha256"
-          cat "$name.sha256"
 
       - name: Draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          name="Klover-${{ steps.version.outputs.version }}.apk"
-          gh release create "$GITHUB_REF_NAME" "$name" "$name.sha256" \
-            --draft --verify-tag --title "Klover ${{ steps.version.outputs.version }}" --generate-notes
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Klover ${GITHUB_REF_NAME#v}" --generate-notes
+
+  verify:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.release.tag_name }}
+      EXPECTED: ${{ vars.RELEASE_CERT_SHA256 }}
+    steps:
+      - name: Take the APK off the release
+        run: |
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'Klover-*.apk' --dir apk
+          ls -l apk
+
+      - name: Check the APK
+        run: |
+          set -e
+          problem() {
+            echo "::error::$1"
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft
+            echo "The release $TAG was turned back into a draft."
+            exit 1
+          }
+          apks=(apk/Klover-*.apk)
+          [ "${#apks[@]}" -eq 1 ] && [ -f "${apks[0]}" ] || problem "The release needs exactly one Klover-*.apk, found ${#apks[@]}"
+          apk="${apks[0]}"
+
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* 2>/dev/null | sort -V | tail -1)
+          [ -n "$tools" ] || problem "No Android build tools on the runner to check the APK with"
+
+          "$tools/apksigner" verify --print-certs "$apk" > certs.txt || problem "The APK's signature does not verify"
+          cat certs.txt
+          if grep -qi 'CN=Android Debug' certs.txt; then
+            problem "The APK is signed with the debug key, not the release key"
+          fi
+
+          if [ -n "$EXPECTED" ]; then
+            actual=$(grep -m1 'SHA-256 digest' certs.txt | awk '{print $NF}' | tr -d ':' | tr 'A-F' 'a-f')
+            wanted=$(echo "$EXPECTED" | tr -d ':' | tr 'A-F' 'a-f')
+            [ "$actual" = "$wanted" ] || problem "The APK is signed with another key than RELEASE_CERT_SHA256"
+          else
+            echo "::warning::The variable RELEASE_CERT_SHA256 is not set, so only the debug key was ruled out"
+          fi
+
+          version=$("$tools/aapt2" dump badging "$apk" | sed -n "s/.*versionName='\([^']*\).*/\1/p" | head -1)
+          [ "v$version" = "$TAG" ] || problem "The APK is version $version but the release is $TAG"
+          echo "The APK is signed with the release key and is version $version."

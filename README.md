@@ -246,10 +246,11 @@ You need a recent Android Studio and the Android SDK for API 37.
 
 `-PkloverSuffix=.debug` installs next to the real app with separate storage. Release builds are signed with the key
 described in `keystore.properties` (not in the repo); without it the release build falls back to the debug key.
-Pushing a tag such as `v1.2` runs `.github/workflows/release.yml`, which builds the signed APK and attaches it to a draft
-release for you to read over and publish. It needs the repository secrets `KEYSTORE_BASE64` (the .jks, base64 encoded),
-`KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`, and refuses to build without them so a release is never signed with
-the debug key. Setting the repository variable `RELEASE_CERT_SHA256` also checks the key's fingerprint.
+The signing key stays on my machine; GitHub never holds it. Pushing a tag such as `v1.2` runs
+`.github/workflows/release.yml`, which checks the tag against the app's version, runs the tests and drafts a release. The
+signed APK is attached to that draft by hand. When the release is published the workflow checks the APK: not signed with the
+debug key, the version of the tag, and, if the repository variable `RELEASE_CERT_SHA256` (the key's public SHA-256
+fingerprint) is set, signed with exactly that key. A release that fails the check goes back to a draft.
 `tools/` has a small fake Kavita server and the scripts that generate the demo library used in the GIFs.
 
 Built with Kotlin, Jetpack Compose with Material 3 Expressive (`material3 1.5.0-beta01`), Navigation 3, the Material 3
