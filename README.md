@@ -186,14 +186,19 @@ Klover is English only for now.
 
 ## Requirements
 
-- Android 15 or newer (API 35). If that is too new for your phone, say so in an
-  [issue](https://github.com/AnRomanianGuy/Klover-Kavita-Android/issues). If enough people need it, I will look at an
-  older-Android version.
+- **Android 15 or newer (API 35).** Klover does not install on older versions of Android. You can see yours in Settings,
+  About phone.
+- **Phone too old?** Please [open an issue](https://github.com/AnRomanianGuy/Klover-Kavita-Android/issues/new?title=Support+for+Android+older+than+15)
+  and write your phone model and Android version. I count these, and if enough people need it I will look at a version
+  for older Android.
 - A Kavita server your phone can reach. If your Kavita version behaves oddly, open an issue with the version number.
 - On Android 17, connecting to a server on your home network needs the nearby devices permission. Klover asks when you
   type a local address.
 
 ## Install
+
+> **Klover needs Android 15 or newer.** If your phone is older, see [Requirements](#requirements) and open an issue so I
+> know you need it.
 
 <a href="https://f-droid.org/packages/com.romanianguy.klover/"><img src="https://f-droid.org/badge/get-it-on.png" alt="Get it on F-Droid" height="64"></a>
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2FAnRomanianGuy%2FKlover-Kavita-Android"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="64"></a>
