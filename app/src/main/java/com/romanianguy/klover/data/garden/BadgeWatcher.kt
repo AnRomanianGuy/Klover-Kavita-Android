@@ -22,7 +22,7 @@ internal const val INITIALIZED = "_init"
 
 class BadgeUpdate(val seen: List<String>, val celebrate: List<Badge>)
 
-// the first look keeps everything silently; each badge is celebrated once, and only if [celebrate] allows
+// the first pass records everything silently; each badge is celebrated once, and only if [celebrate] allows
 fun updateBadges(seen: List<String>, earnedNow: Set<Badge>, celebrate: Boolean): BadgeUpdate? {
     val firstLook = INITIALIZED !in seen
     val fresh = earnedNow.filter { it.name !in seen }

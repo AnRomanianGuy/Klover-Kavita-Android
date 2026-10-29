@@ -103,7 +103,7 @@ class KloverApp : Application(), SingletonImageLoader.Factory {
     }
 
     // The check runs while the setting is on; turning it on starts from how the shelf is now, so nothing old is announced.
-    // Settings are per account: until one is known the flow only has defaults, and acting on those cancelled the job at every start
+    // Settings are per account: until one is known the flow only has defaults, and acting on those would cancel the job at every start
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun startNotifications(scope: CoroutineScope) {
         get<Notifier>().createChannels()

@@ -18,7 +18,7 @@ val LocalActiveEvent = staticCompositionLocalOf<ActiveEvent?> { null }
 @Composable
 fun ProvideActiveEvent(content: @Composable () -> Unit) {
     val enabled = LocalAppSettings.current.seasonalEvents
-    // the date is looked at again after midnight, for an app that stays open over the day an event starts or ends
+    // the date is read again after midnight, for an app that stays open over the day an event starts or ends
     val today by produceState(LocalDate.now()) {
         while (true) {
             val now = LocalDateTime.now()

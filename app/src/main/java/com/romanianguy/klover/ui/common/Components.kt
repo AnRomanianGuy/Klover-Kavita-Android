@@ -162,7 +162,7 @@ fun CoverImage(
     // a first page of text is not a cover, so the made-up one shows (unless switched off in Settings)
     val textPagesToo = LocalAppSettings.current.textCoverPlaceholder
     var textPage by remember(url) { mutableStateOf(url?.let { cachedTextPageVerdict(it) }) }
-    // a page of manga panels is no cover either; looked at off the main thread, a list has many covers
+    // a page of manga panels is no cover either; checked off the main thread, since a list has many covers
     val panelsToo = LocalAppSettings.current.mangaPageCovers
     var mangaPage by remember(url) { mutableStateOf(url?.let { cachedMangaPageVerdict(it) }) }
     val scope = rememberCoroutineScope()
@@ -183,11 +183,11 @@ fun CoverImage(
                 }
                 if (panelsToo && mangaPage == null) {
                     val bitmap = (success.result.image as? coil3.BitmapImage)?.bitmap
-                    // what is not a plain bitmap cannot be looked at, so it is a cover
+                    // what is not a plain bitmap can't be checked, so it counts as a cover
                     if (bitmap == null) mangaPage = false else scope.launch(Dispatchers.Default) { mangaPage = checkMangaPage(url, bitmap) }
                 }
             },
-            // held back until it has been looked at, or a page would show for a frame before the made-up cover
+            // held back until the check is done, or a page would show for a frame before the made-up cover
             modifier = frame
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 .alpha(if (panelsToo && mangaPage == null) 0f else 1f),

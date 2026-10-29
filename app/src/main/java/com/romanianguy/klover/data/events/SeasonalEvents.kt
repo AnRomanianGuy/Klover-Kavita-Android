@@ -48,7 +48,7 @@ object SeasonalEvents {
     }
 
     fun active(today: LocalDate): ActiveEvent? {
-        // a window can run into the next year, so last year's and next year's days are looked at too
+        // a window can run into the next year, so last year's and next year's days are checked too
         for (year in today.year - 1..today.year + 1) {
             for (event in SeasonalEvent.entries) {
                 if (!today.isBefore(start(event, year)) && !today.isAfter(end(event, year))) {
