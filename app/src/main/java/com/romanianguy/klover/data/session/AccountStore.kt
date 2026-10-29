@@ -124,6 +124,9 @@ class AccountStore<T>(
         runCatching { save(holder.value) }
     }
 
+    // the switch to the signed in account follows the key a moment later; a caller that just saw the key can catch up
+    fun sync() = switchTo(storage.key.value)
+
     private fun switchTo(key: String?) {
         synchronized(lock) {
             val old = holder.value

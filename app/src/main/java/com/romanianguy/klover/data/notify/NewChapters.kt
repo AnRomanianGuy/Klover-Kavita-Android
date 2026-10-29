@@ -9,6 +9,7 @@ import com.romanianguy.klover.data.session.AccountStore
 import com.romanianguy.klover.data.session.SessionManager
 import com.romanianguy.klover.data.session.SessionState
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
@@ -47,14 +48,20 @@ class NewChapters(
 ) {
     private val store = AccountStore(accounts, "new-chapters.json", NewChapterState.serializer(), NewChapterState(), scope)
 
-    val needsBaseline: Boolean get() = !store.data.value.checked
+    // turned off: the next time it is turned on starts from how the shelf is then, not from how it was
+    fun forget() {
+        store.set(NewChapterState())
+        store.flush()
+    }
 
-    // silent: remember how the shelf looks now without announcing anything (the first look, or after turning it on)
-    suspend fun check(silent: Boolean = false): CheckResult {
+    // The first look at a shelf only remembers it. After that, a series that gained a chapter is announced
+    suspend fun check(): CheckResult {
         val signedIn = withTimeoutOrNull(SESSION_WAIT_MS) { sessions.state.first { it !is SessionState.Loading } }
         if (signedIn !is SessionState.SignedIn) return CheckResult.Skipped
+        // the account key and its data trail the session when the process has only just started
+        val account = withTimeoutOrNull(SESSION_WAIT_MS) { accounts.key.filterNotNull().first() } ?: return CheckResult.Skipped
+        store.sync()
         if (!settings.settings.first().notifyNewChapters) return CheckResult.Skipped
-        val account = accounts.key.value ?: return CheckResult.Skipped
 
         val shelf = try {
             loadShelf()
@@ -65,7 +72,9 @@ class NewChapters(
         val before = store.data.value
         val now = shelf.associate { it.id to it.seen() }
         store.set(NewChapterState(checked = true, series = now))
-        if (silent || !before.checked) return CheckResult.Done
+        // the process can be gone as soon as the job ends, before the store's delayed save
+        store.flush()
+        if (!before.checked) return CheckResult.Done
 
         val news = shelf.filter { hasNewChapter(before.series[it.id], now.getValue(it.id)) }
         if (news.isNotEmpty() && notifier.enabled) {

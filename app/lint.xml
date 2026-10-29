@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- widget layouts are inflated as RemoteViews, which reads android:tint and not app:tint, and their text is set from code -->
+    <issue id="UseAppTint">
+        <ignore path="src/main/res/layout/widget_*.xml" />
+    </issue>
+    <issue id="HardcodedText">
+        <ignore path="src/main/res/layout/widget_*.xml" />
+    </issue>
+</lint>

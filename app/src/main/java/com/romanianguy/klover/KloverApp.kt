@@ -31,10 +31,13 @@ import com.romanianguy.klover.data.stats.ReadingStats
 import com.romanianguy.klover.di.appModule
 import com.romanianguy.klover.widget.WidgetUpdater
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
@@ -99,21 +102,30 @@ class KloverApp : Application(), SingletonImageLoader.Factory {
         get<SeriesReaderStore>() // moves the choices from before accounts to the first account
     }
 
-    // the look at the Want to read shelf runs while the setting is on; turning it on starts from how the shelf is now, so
-    // what was already there is not announced
+    // The look at the Want to read shelf runs while the setting is on. Turning it on starts from how the shelf is now, so
+    // what was already there is not announced. The settings are per account, so nothing is decided before one is known:
+    // until then the flow only has the defaults, and acting on those would cancel the job at every start
+    @OptIn(ExperimentalCoroutinesApi::class)
     private fun startNotifications(scope: CoroutineScope) {
         get<Notifier>().createChannels()
         get<DownloadNotices>().start()
         val checker = get<NewChapters>()
+        val settings = get<SettingsStore>()
         scope.launch {
-            get<SettingsStore>().settings.map { it.notifyNewChapters }.distinctUntilChanged().collect { on ->
-                if (on) {
-                    NewChapterJob.schedule(this@KloverApp)
-                    if (checker.needsBaseline) checker.check(silent = true)
-                } else {
-                    NewChapterJob.cancel(this@KloverApp)
+            var started = false
+            get<AccountStorage>().key.filterNotNull()
+                .flatMapLatest { settings.settings.map { it.notifyNewChapters } }
+                .distinctUntilChanged()
+                .collect { on ->
+                    if (on) {
+                        NewChapterJob.schedule(this@KloverApp)
+                        if (started) checker.check()
+                    } else {
+                        NewChapterJob.cancel(this@KloverApp)
+                        if (started) checker.forget()
+                    }
+                    started = true
                 }
-            }
         }
     }
 

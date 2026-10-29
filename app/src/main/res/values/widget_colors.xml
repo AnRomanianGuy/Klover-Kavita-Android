@@ -2,14 +2,11 @@
 <resources>
     <!-- The widgets use the wallpaper colours, like the app, because a widget cannot run the app's theme. -->
     <color name="widget_surface">@android:color/system_neutral1_100</color>
-    <color name="widget_on_surface">@android:color/system_neutral1_900</color>
     <color name="widget_on_surface_variant">@android:color/system_neutral2_700</color>
     <color name="widget_primary">@android:color/system_accent1_600</color>
     <color name="widget_on_primary">@android:color/system_accent1_0</color>
     <color name="widget_primary_container">@android:color/system_accent1_100</color>
     <color name="widget_on_primary_container">@android:color/system_accent1_900</color>
-    <color name="widget_tertiary_container">@android:color/system_accent3_100</color>
-    <color name="widget_on_tertiary_container">@android:color/system_accent3_900</color>
     <color name="widget_secondary_container">@android:color/system_accent2_100</color>
     <color name="widget_on_secondary_container">@android:color/system_accent2_900</color>
     <color name="widget_tertiary">@android:color/system_accent3_600</color>
