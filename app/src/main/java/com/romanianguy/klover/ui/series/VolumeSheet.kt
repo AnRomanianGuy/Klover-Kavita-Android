@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -60,6 +61,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -91,6 +93,8 @@ import com.romanianguy.klover.ui.common.LocalAppSettings
 import com.romanianguy.klover.ui.common.PageSheet
 import com.romanianguy.klover.ui.common.bouncyClickable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 private class VolumeRow(
     val key: String,
@@ -205,9 +209,22 @@ internal fun VolumeSheet(
 
     PageSheet(onDismissRequest = onDismiss) {
         val list = rows
-        // rows leave and re-enter the composition while scrolling; only the first showing gets the entrance
-        val entered = remember { mutableSetOf<String>() }
-        LazyColumn(contentPadding = PaddingValues(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        // the entrance is for the rows on screen as the sheet opens; a row composed later, by a scroll or a fling, shows
+        // at once instead of waiting its turn
+        val listState = rememberLazyListState()
+        var entering by remember { mutableStateOf(true) }
+        val loaded = list != null
+        LaunchedEffect(listState, loaded) {
+            if (loaded) {
+                withTimeoutOrNull(800) { snapshotFlow { listState.isScrollInProgress }.first { it } }
+                entering = false
+            }
+        }
+        LazyColumn(
+            state = listState,
+            contentPadding = PaddingValues(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
             item(key = "header") {
                 SheetHeader(
                     tile = tile,
@@ -244,7 +261,7 @@ internal fun VolumeSheet(
                             ChapterRow(
                                 row = row,
                                 index = index,
-                                entered = entered,
+                                entering = entering,
                                 shape = shape,
                                 read = read,
                                 download = download,
@@ -506,7 +523,7 @@ private fun SheetHeader(
 private fun ChapterRow(
     row: VolumeRow,
     index: Int,
-    entered: MutableSet<String>,
+    entering: Boolean,
     shape: Shape,
     read: Float,
     download: DownloadBadge,
@@ -518,7 +535,7 @@ private fun ChapterRow(
     val style = LocalAppSettings.current.motionStyle
     val done = read >= READ
 
-    val plays = remember { style != MotionStyle.Reduced && index <= 9 && entered.add(row.key) }
+    val plays = remember { style != MotionStyle.Reduced && index <= 9 && entering }
     var shown by remember { mutableStateOf(!plays) }
     LaunchedEffect(Unit) {
         if (!shown) {
