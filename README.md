@@ -55,6 +55,10 @@ test it on my own phones and review every change, but a large share of the code 
 - **Read aloud.** The highlight now follows justified lines exactly, and a tap or long press lands on the word under
   your finger. A sentence no longer ends at Mr., Dr. or an initial, closing quotes stay with their sentence, and
   Japanese and Chinese text is split at 。！？. The marks stay readable on vivid wallpaper colours.
+- **Home screen widgets.** Continue reading shows the cover, the series and the chapter you stopped at, and one tap
+  opens it where you left off. Reading streak shows your streak, whether today counts yet, and the last seven days when
+  it is wide. Both resize, follow your wallpaper colours, and need nothing from the network except the cover. With
+  Incognito on, the Continue widget hides what you read.
 - **Seasonal events.** Christmas running into New Year, and St. Patrick's Day, join Halloween. Halloween and St. Patrick's
   Day run from a week before to a week after. Christmas starts two weeks before and carries on through New Year until a
   week after New Year's Day. One switch still turns them all off.
@@ -99,6 +103,7 @@ Notes for older versions are on the [Releases page](https://github.com/AnRomania
 **Library**
 - Home with continue reading, recently updated and recently added, a Continue button, and a launcher shortcut to the last
   chapter you opened.
+- Two home screen widgets: continue reading, and your reading streak with the last seven days.
 - Library with search, sorting, filters (genre, tags, people, rating, status), unread-only, and a Manga, Comics or Books
   switch. A Want to read shelf synced with Kavita.
 - Series page with summary, progress, volumes and chapters. Hold a cover for a quick view with open, mark read, download
@@ -244,7 +249,7 @@ Next, roughly in this order. These are ideas, not promises, and there are no dat
 - [x] A shareable "year in reading" recap card, with a note on Home when it is ready
 - [x] Seasonal events: Halloween, St. Patrick's Day, and Christmas running into New Year
 - [ ] More seasonal events (Valentine's, Easter)
-- [ ] Home screen widgets: continue reading and streak
+- [x] Home screen widgets: continue reading and streak
 - [ ] Automatic builds and checks on GitHub for every push and release
 - [x] Install and update with Obtainium (straight from the GitHub releases)
 - [x] F-Droid
@@ -277,6 +282,7 @@ If something here matters to you, say so in an issue. That is how I decide what 
 - **PDF zoom** shows the soft page for a split second before the sharp one swaps in.
 - **Most testing was on emulators.** Book flip, spine, tabletop and posture changes were built and checked on the Pixel Fold
   emulator. Speed was measured on a Pixel 8a. They have not seen much real foldable hardware yet.
+- **Widgets use the system wallpaper colours**, not the colours or shapes you pick in Klover.
 - **Time left is rough** until it has learned your pace, which is why it shows a range.
 - **Resume position can differ by one page from Kavita's web reader** when you switch between them mid-chapter.
 - **Downloads are per device and keyed by chapter on one server**, so two servers with overlapping chapter numbers on one
