@@ -1,1 +1,1 @@
-A reader for EPUB books built into the app, page tools for comics (trim white borders, auto contrast), direction and webtoon detection, a better time left from the first page, a year recap, and a report you can copy into an issue.
+An EPUB reader built into the app, page tools for comics (trim white borders, auto contrast), home screen widgets for continue reading and your streak, quiet notices for new chapters and finished downloads, chapter thumbnails, made-up covers for manga pages, a better time left, a year recap, and a report you can copy into an issue.
