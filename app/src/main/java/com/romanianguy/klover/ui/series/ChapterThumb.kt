@@ -24,22 +24,31 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil3.BitmapImage
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
+import com.romanianguy.klover.data.covers.cachedMangaPageVerdict
+import com.romanianguy.klover.data.covers.checkMangaPage
 import com.romanianguy.klover.data.downloads.DownloadManager
 import com.romanianguy.klover.data.model.ChapterDto
 import com.romanianguy.klover.data.model.ContentFormat
 import com.romanianguy.klover.data.network.ServerUrls
+import com.romanianguy.klover.ui.common.LocalAppSettings
+import com.romanianguy.klover.ui.common.PlaceholderCover
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 internal const val THUMB_COVER = -1
 
@@ -62,16 +71,18 @@ internal fun thumbnailUrl(urls: ServerUrls, downloads: DownloadManager, chapterI
 
 private val ThumbWidth = 46.dp
 private val ThumbHeight = 69.dp
-private const val DECODE_WIDTH = 150
-private const val DECODE_HEIGHT = 225
+private const val DECODE_WIDTH = 192
+private const val DECODE_HEIGHT = 288
 
 // The picture stands in for the number badge: a bar along the bottom for how far it is read, a check over it once done.
-// A picture that fails to load gives the row its badge back
+// A picture that fails to load gives the row its badge back. A page of manga panels is shown as the made-up cover with the
+// number on it (when that is switched on), and is held back until it has been looked at so it never shows first
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun ChapterThumb(
     url: String,
     number: String,
+    title: String,
     showNumber: Boolean,
     progress: Float,
     done: Boolean,
@@ -88,6 +99,11 @@ internal fun ChapterThumb(
         ImageRequest.Builder(context).data(url).size(DECODE_WIDTH, DECODE_HEIGHT).build()
     }
     var loaded by remember(url) { mutableStateOf(false) }
+    val panelsToo = LocalAppSettings.current.mangaPageCovers
+    var page by remember(url) { mutableStateOf(cachedMangaPageVerdict(url)) }
+    val scope = rememberCoroutineScope()
+    val checked = !panelsToo || page != null
+    val asPlaceholder = panelsToo && page == true
     val bar by animateFloatAsState(progress.coerceIn(0f, 1f), tween(400), label = "thumb-progress")
     Box(
         Modifier
@@ -100,11 +116,21 @@ internal fun ChapterThumb(
             model = request,
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            onSuccess = { loaded = true },
+            onSuccess = { success ->
+                loaded = true
+                if (panelsToo && page == null) {
+                    (success.result.image as? BitmapImage)?.bitmap?.let { bitmap ->
+                        scope.launch(Dispatchers.Default) { page = checkMangaPage(url, bitmap) }
+                    }
+                }
+            },
             onError = { failed = true },
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().alpha(if (checked && !asPlaceholder) 1f else 0f),
         )
-        if (!loaded) {
+        if (asPlaceholder) {
+            PlaceholderCover(title, Modifier.fillMaxSize(), mark = false)
+            Text(number, style = MaterialTheme.typography.labelLarge, maxLines = 1, color = scheme.onSurface)
+        } else if (!loaded) {
             Text(number, style = MaterialTheme.typography.labelLarge, maxLines = 1, color = scheme.onSurface)
         }
         when {
@@ -117,7 +143,7 @@ internal fun ChapterThumb(
                     Icon(Icons.Filled.Check, contentDescription = null, tint = scheme.onPrimary, modifier = Modifier.size(16.dp))
                 }
             }
-            loaded && showNumber -> Text(
+            loaded && checked && !asPlaceholder && showNumber -> Text(
                 number,
                 style = MaterialTheme.typography.labelSmall,
                 color = Color.White,

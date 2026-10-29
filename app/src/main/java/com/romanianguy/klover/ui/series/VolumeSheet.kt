@@ -590,6 +590,7 @@ private fun ChapterRow(
                 ChapterThumb(
                     url = thumbnail,
                     number = number,
+                    title = row.title,
                     // a title that already says the number does not need it twice
                     showNumber = row.number.isNotBlank() && !row.title.contains(row.number),
                     progress = read,

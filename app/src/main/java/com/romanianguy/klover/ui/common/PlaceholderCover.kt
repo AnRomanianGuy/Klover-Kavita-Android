@@ -44,7 +44,8 @@ import com.romanianguy.klover.data.prefs.MotionStyle
 // the shapes turn slowly, each from a different angle; still on tiny thumbnails and in Reduced, Calm is slower
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun PlaceholderCover(title: String?, modifier: Modifier = Modifier) {
+// mark off: only the colours and shapes, for a caller that puts its own label on the cover
+fun PlaceholderCover(title: String?, modifier: Modifier = Modifier, mark: Boolean = true) {
     val scheme = MaterialTheme.colorScheme
     val pairs = listOf(
         scheme.primaryContainer to scheme.onPrimaryContainer,
@@ -118,7 +119,7 @@ fun PlaceholderCover(title: String?, modifier: Modifier = Modifier) {
                     .background(onContainer.copy(alpha = 0.07f)),
             )
         }
-        Column(
+        if (mark) Column(
             Modifier
                 .fillMaxSize()
                 .padding(horizontal = if (roomForText) 12.dp else 4.dp, vertical = 8.dp),

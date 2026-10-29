@@ -65,8 +65,9 @@ test it on my own phones and review every change, but a large share of the code 
   Appearance has a switch for it. Full-page art, colour pages and real covers are left alone.
 - **Chapter thumbnails.** The list of chapters in a volume shows a picture for each one: its own cover, or for a chapter
   inside a comic file the page it starts at. The bar along the bottom shows how far you are, and a read chapter is
-  dimmed with a check. Downloaded chapters keep their pictures offline, books and PDFs keep the number, and Data
-  saver turns the pictures off.
+  dimmed with a check. A page of manga panels shows as a soft tile with the number, not as the page itself (the
+  switch for made-up covers in Settings, Appearance covers this too). Downloaded chapters keep their pictures offline,
+  books and PDFs keep the number, and Data saver turns the pictures off.
 - **Quiet notifications.** Turn on New chapters in Settings and Klover looks at your Want to read shelf a few times a day
   and says so when a series gets a new chapter: one notice for each, with its cover, stacked into one when there are
   several. Tapping it opens the series. A series that finishes downloading gets a notice too, when Klover is not
