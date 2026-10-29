@@ -1,0 +1,42 @@
+name: Triage
+
+# A bug report without the diagnostic report (the template's placeholder is still there, or there is no "Android: ... (API n)"
+# line) gets a short note and the label "needs info". When the report is added by editing the issue, the label goes again
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  issues: write
+
+jobs:
+  bug-report:
+    if: contains(github.event.issue.labels.*.name, 'bug')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            const body = issue.body || '';
+            const hasReport = /^Android: .+\(API \d+\)/m.test(body) && !body.includes('paste the report here');
+            const labelled = issue.labels.some(l => l.name === 'needs info');
+            const target = { owner: context.repo.owner, repo: context.repo.repo, issue_number: issue.number };
+
+            if (!hasReport && !labelled && context.payload.action === 'opened') {
+              await github.rest.issues.addLabels({ ...target, labels: ['needs info'] });
+              await github.rest.issues.createComment({
+                ...target,
+                body: [
+                  'Thanks for the report. It does not have the diagnostic report yet, and that is what lets me see the Klover version, ' +
+                  'your phone and the last crash or failed request.',
+                  '',
+                  'In Klover open Settings, About, then "Make a report" and "Copy and open an issue", and paste it in the ' +
+                  'report box above by editing this issue. Please read it first and delete anything you do not want public.',
+                  '',
+                  'If you cannot get to the report (the app will not open, say), tell me the Klover version and your Android version instead.',
+                ].join('\n'),
+              });
+            } else if (hasReport && labelled) {
+              await github.rest.issues.removeLabel({ ...target, name: 'needs info' });
+            }

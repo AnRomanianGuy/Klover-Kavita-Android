@@ -1,0 +1,96 @@
+name: Release
+
+# Pushing a tag like v1.2 builds the signed APK and puts it on a DRAFT release, so nothing is public until it is read over
+# and published by hand. It needs the signing key in the repository's secrets (see README, Building):
+#   KEYSTORE_BASE64   the .jks file, base64 encoded
+#   KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD
+# and, if set, the repository variable RELEASE_CERT_SHA256 (the key's SHA-256 fingerprint, without colons) is checked
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: The tag must be the app's version
+        id: version
+        run: |
+          version=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::The tag $GITHUB_REF_NAME is not the versionName in app/build.gradle.kts (v$version)"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Unit tests
+        run: ./gradlew testDebugUnitTest --console=plain
+
+      # Without a key the release build falls back to the debug key, and an update signed with that would not install over
+      # the real one. So no key, no release
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::The signing key is not in the repository secrets, so no release is built"
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/klover.jks"
+          {
+            printf 'storeFile=%s\n' "$RUNNER_TEMP/klover.jks"
+            printf 'storePassword=%s\n' "$KEYSTORE_PASSWORD"
+            printf 'keyAlias=%s\n' "$KEY_ALIAS"
+            printf 'keyPassword=%s\n' "$KEY_PASSWORD"
+          } > keystore.properties
+
+      - name: Release build
+        run: ./gradlew assembleRelease --console=plain
+
+      - name: Check the signature
+        env:
+          EXPECTED: ${{ vars.RELEASE_CERT_SHA256 }}
+        run: |
+          apk=app/build/outputs/apk/release/app-release.apk
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs "$apk" | tee certs.txt
+          if [ -n "$EXPECTED" ]; then
+            actual=$(grep -m1 'SHA-256 digest' certs.txt | awk '{print $NF}' | tr -d ':' | tr 'A-F' 'a-f')
+            if [ "$actual" != "$(echo "$EXPECTED" | tr -d ':' | tr 'A-F' 'a-f')" ]; then
+              echo "::error::The APK is signed with another key than RELEASE_CERT_SHA256"
+              exit 1
+            fi
+          fi
+
+      - name: Name it and write its checksum
+        run: |
+          name="Klover-${{ steps.version.outputs.version }}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$name"
+          sha256sum "$name" > "$name.sha256"
+          cat "$name.sha256"
+
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name="Klover-${{ steps.version.outputs.version }}.apk"
+          gh release create "$GITHUB_REF_NAME" "$name" "$name.sha256" \
+            --draft --verify-tag --title "Klover ${{ steps.version.outputs.version }}" --generate-notes

@@ -1,0 +1,19 @@
+name: Label pull requests
+
+# labels a pull request by the files it changes (see .github/labeler.yml). pull_request_target so it also works for forks; it
+# never checks out or runs the pull request's code, it only reads the list of changed files
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/labeler@v5
+        with:
+          sync-labels: true

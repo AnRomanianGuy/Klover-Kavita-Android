@@ -1,0 +1,32 @@
+name: Stale
+
+# Only issues waiting for an answer ("needs info") are ever touched, and slowly: this is a one person project that is quiet
+# on weekdays. Nothing else is marked or closed, and a reply from the reporter keeps the issue open
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/stale@v9
+        with:
+          only-labels: needs info
+          days-before-issue-stale: 30
+          days-before-issue-close: 14
+          days-before-pr-stale: -1
+          days-before-pr-close: -1
+          stale-issue-label: stale
+          remove-stale-when-updated: true
+          stale-issue-message: >
+            Nothing has been added here for a month, and it needs the diagnostic report (Settings, About, "Make a report")
+            or the Klover and Android versions to go on. If it still happens, add them and I will look again. Otherwise it
+            will be closed in two weeks, and you can open it again whenever you like.
+          close-issue-message: >
+            Closed because the details it needed did not come. Open it again, or a new issue, with the diagnostic report
+            when you can.

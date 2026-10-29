@@ -1,0 +1,35 @@
+version: 2
+
+# Weekly, grouped, and few at a time. The library versions are in gradle/libs.versions.toml, which Dependabot reads for Gradle
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+      day: saturday
+    open-pull-requests-limit: 3
+    groups:
+      androidx:
+        patterns:
+          - androidx.*
+          - com.google.android.material*
+      kotlin:
+        patterns:
+          - org.jetbrains.kotlin*
+          - org.jetbrains.kotlinx*
+      network:
+        patterns:
+          - com.squareup.*
+          - io.coil-kt*
+          - org.jsoup*
+    labels:
+      - dependencies
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: saturday
+    open-pull-requests-limit: 2
+    labels:
+      - dependencies

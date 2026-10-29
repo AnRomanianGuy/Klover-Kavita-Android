@@ -1,0 +1,56 @@
+reader:
+  - changed-files:
+      - any-glob-to-any-file: app/src/main/java/com/romanianguy/klover/ui/reader/**
+
+series and library:
+  - changed-files:
+      - any-glob-to-any-file:
+          - app/src/main/java/com/romanianguy/klover/ui/series/**
+          - app/src/main/java/com/romanianguy/klover/ui/library/**
+          - app/src/main/java/com/romanianguy/klover/ui/home/**
+
+downloads:
+  - changed-files:
+      - any-glob-to-any-file:
+          - app/src/main/java/com/romanianguy/klover/data/downloads/**
+          - app/src/main/java/com/romanianguy/klover/ui/downloads/**
+
+widgets and notifications:
+  - changed-files:
+      - any-glob-to-any-file:
+          - app/src/main/java/com/romanianguy/klover/widget/**
+          - app/src/main/java/com/romanianguy/klover/data/notify/**
+
+settings:
+  - changed-files:
+      - any-glob-to-any-file:
+          - app/src/main/java/com/romanianguy/klover/ui/settings/**
+          - app/src/main/java/com/romanianguy/klover/data/prefs/**
+
+network and server:
+  - changed-files:
+      - any-glob-to-any-file:
+          - app/src/main/java/com/romanianguy/klover/data/network/**
+          - app/src/main/java/com/romanianguy/klover/data/repo/**
+          - app/src/main/java/com/romanianguy/klover/data/session/**
+
+tests:
+  - changed-files:
+      - any-glob-to-any-file:
+          - app/src/test/**
+          - app/src/androidTest/**
+
+documentation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - README.md
+          - docs/**
+          - fastlane/**
+
+build and CI:
+  - changed-files:
+      - any-glob-to-any-file:
+          - .github/**
+          - '**/*.gradle.kts'
+          - gradle/**
+          - fdroid/**

@@ -246,6 +246,10 @@ You need a recent Android Studio and the Android SDK for API 37.
 
 `-PkloverSuffix=.debug` installs next to the real app with separate storage. Release builds are signed with the key
 described in `keystore.properties` (not in the repo); without it the release build falls back to the debug key.
+Pushing a tag such as `v1.2` runs `.github/workflows/release.yml`, which builds the signed APK and attaches it to a draft
+release for you to read over and publish. It needs the repository secrets `KEYSTORE_BASE64` (the .jks, base64 encoded),
+`KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`, and refuses to build without them so a release is never signed with
+the debug key. Setting the repository variable `RELEASE_CERT_SHA256` also checks the key's fingerprint.
 `tools/` has a small fake Kavita server and the scripts that generate the demo library used in the GIFs.
 
 Built with Kotlin, Jetpack Compose with Material 3 Expressive (`material3 1.5.0-beta01`), Navigation 3, the Material 3
@@ -357,6 +361,18 @@ schedule. The weekend is when most of the work happens, with more activity and m
 For a bug, open Settings, About and tap "Make a report", then paste the report into the issue and say what you were doing.
 [Open an issue](https://github.com/AnRomanianGuy/Klover-Kavita-Android/issues) for bugs and ideas. Pull requests are
 welcome, and for anything bigger than a small fix please open an issue first.
+
+Every pull request is built and checked on GitHub: the unit tests, lint, the debug build and the store build. Run the same
+three commands before you open one, with Java 21:
+
+```
+./gradlew testDebugUnitTest
+./gradlew lintDebug
+./gradlew assembleDebug
+```
+
+A bug report without the diagnostic report gets the label "needs info" and a note asking for it. Reports that stay
+unanswered for a month are closed after two more weeks, and can be opened again.
 
 ## License
 
