@@ -20,8 +20,8 @@ object OpenSeriesIntent {
     const val EXTRA_ACCOUNT = "account"
 }
 
-// Every notification the app posts besides the two ongoing ones (downloads, read aloud). All are quiet: no sound, no
-// vibration, no pop-up, and on a locked screen they only say that something happened
+// Notifications other than the two ongoing ones (downloads, read aloud). All are quiet: no sound, vibration or pop-up,
+// and nothing but a generic line on a locked screen
 class Notifier(private val context: Context) {
     private val manager = NotificationManagerCompat.from(context)
 

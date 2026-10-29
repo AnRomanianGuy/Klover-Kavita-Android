@@ -182,7 +182,7 @@ fun LibraryScreen(
             val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
             val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
 
-            // the old shelf slides away towards the chosen button's side; each side draws its own snapshot so the leaving shelf keeps its books
+            // the old shelf slides away towards the chosen button's side; each side draws its own snapshot, so the books stay
             AnimatedContent(
                 targetState = body,
                 modifier = Modifier.fillMaxSize(),

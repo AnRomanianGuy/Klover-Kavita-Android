@@ -383,7 +383,7 @@ private fun CarouselItemScope.OnDeckCard(
                 interactionSource = pressSource,
                 onLongClick = if (holdToPeek) {
                     {
-                        peek?.show(
+                        peek.show(
                             PeekRequest(
                                 key = key,
                                 origin = liveBounds.rect,

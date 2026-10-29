@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
 import org.koin.android.ext.android.inject
 import java.util.concurrent.TimeUnit
 
-// the periodic look at the Want to read shelf. The system picks the moment, in a window, when the phone has a network
+// periodic check of the Want to read shelf; the system picks the moment inside a window, when there is a network
 class NewChapterJob : JobService() {
     private val checker: NewChapters by inject()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -23,7 +23,7 @@ class NewChapterJob : JobService() {
 
     override fun onStartJob(params: JobParameters): Boolean {
         running = scope.launch {
-            // a failed look waits for the next period: a server on the home network is not there when away
+            // a failed check waits for the next period (a home server is not reachable when away)
             runCatching { checker.check() }
             jobFinished(params, false)
         }
@@ -45,7 +45,7 @@ class NewChapterJob : JobService() {
         private val PERIOD_MS = TimeUnit.HOURS.toMillis(6)
         private val FLEX_MS = TimeUnit.HOURS.toMillis(2)
 
-        // keeps a job that is already waiting, so opening the app does not push the next look further away
+        // keep a pending job, so opening the app does not push the next check back
         fun schedule(context: Context) {
             val scheduler = context.getSystemService(JobScheduler::class.java)
             if (scheduler.getPendingJob(JOB_ID) != null) return

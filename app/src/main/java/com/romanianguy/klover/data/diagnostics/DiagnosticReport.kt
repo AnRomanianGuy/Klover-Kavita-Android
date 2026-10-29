@@ -43,7 +43,8 @@ fun addressKind(host: String): String {
         h == "localhost" || h.endsWith(".local") || h.endsWith(".lan") || h.endsWith(".home") -> true
         numbers.size == 4 && parts.size == 4 -> {
             val (a, b) = numbers
-            a == 10 || a == 127 || (a == 192 && b == 168) || (a == 172 && b in 16..31) || (a == 169 && b == 254) || (a == 100 && b in 64..127)
+            a == 10 || a == 127 || (a == 192 && b == 168) || (a == 172 && b in 16..31) ||
+                (a == 169 && b == 254) || (a == 100 && b in 64..127)
         }
         h.contains(':') -> h.startsWith("fe80") || h.startsWith("fc") || h.startsWith("fd") || h == "::1"
         !h.contains('.') -> true

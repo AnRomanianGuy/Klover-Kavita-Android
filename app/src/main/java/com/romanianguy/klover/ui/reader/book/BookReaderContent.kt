@@ -196,7 +196,9 @@ internal fun BookReaderContent(
             target in 0 until position.screens -> {
                 controller.goTo(target)
                 if (delta > 0) viewModel.notePages(1)
-                if (wantsPlay && !paused && position.text.isNotEmpty()) readAloud.play(position.section, position.text, screenFraction(target))
+                if (wantsPlay && !paused && position.text.isNotEmpty()) {
+                    readAloud.play(position.section, position.text, screenFraction(target))
+                }
             }
 
             delta > 0 && position.section < sections - 1 -> stage.turnInto(1)

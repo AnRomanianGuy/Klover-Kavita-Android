@@ -99,7 +99,14 @@ private fun paperTone(luma: FloatArray, w: Int, h: Int): Float {
 
 // ink darker than the page's darkest 1% becomes black, the paper becomes white. A dark page has no paper to take, so
 // its own brightest 1% is the white
-private fun toneRange(luma: FloatArray, w: Int, h: Int, from: Pair<Float, Float>, to: Pair<Float, Float>, paper: Float): Pair<Float, Float> {
+private fun toneRange(
+    luma: FloatArray,
+    w: Int,
+    h: Int,
+    from: Pair<Float, Float>,
+    to: Pair<Float, Float>,
+    paper: Float,
+): Pair<Float, Float> {
     val x0 = (from.first * w).toInt()
     val y0 = (from.second * h).toInt()
     val x1 = (to.first * w).toInt().coerceAtMost(w)

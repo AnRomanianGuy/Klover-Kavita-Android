@@ -12,7 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-// whether any screen of the app is showing; a notice about something the person is looking at is only noise
+// whether any screen of the app is showing; a notice about what the user is looking at is noise
 object AppVisibility : Application.ActivityLifecycleCallbacks {
     @Volatile
     private var started = 0
@@ -38,9 +38,8 @@ object AppVisibility : Application.ActivityLifecycleCallbacks {
     override fun onActivityDestroyed(activity: Activity) = Unit
 }
 
-// A series is one batch: it opens when one of its chapters starts waiting or running, and closes when nothing of it is
-// left to do. The notice says how it went. Smart downloads that the person did not ask for, and downloads made in
-// incognito, are never announced
+// One batch per series: it opens when a chapter starts waiting or running and closes when none is left, then the notice
+// says how it went. Smart downloads and downloads made in incognito are never announced
 class DownloadNotices(
     private val manager: DownloadManager,
     private val settings: SettingsStore,

@@ -35,8 +35,6 @@ import com.romanianguy.klover.ui.common.Loadable
 import com.romanianguy.klover.ui.common.loadable
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -50,8 +48,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
 
 data class SeriesUiState(
@@ -185,10 +181,7 @@ class SeriesViewModel(
     private val _coverOverrides = MutableStateFlow<Map<Int, String>>(emptyMap())
     val coverOverrides: StateFlow<Map<Int, String>> = _coverOverrides.asStateFlow()
 
-    private val pageVerdicts = HashMap<Int, Boolean>()
-
-    // a long series has a hundred covers to look at; asking the server for all of them at once is rude
-    private val pageChecks = Semaphore(6)
+    private val coverSwap = VolumeCoverSwap(volumeCovers, covers)
 
     private companion object {
         const val LIBRARY_WAIT_MS = 5_000L
@@ -208,9 +201,8 @@ class SeriesViewModel(
         }
     }
 
-    // Only whole volume numbers can be told apart on MangaDex. Data saver fetches nothing it was not asked for, so neither
-    // the lookup nor the look at the covers is made. Incognito is about reading, which leaves no trace; looking at a series
-    // is not reading, so the covers still come
+    // Data saver fetches nothing it was not asked for. Incognito is about reading; looking at a series is not reading,
+    // so the covers still come
     private suspend fun coverOverridesFor(
         series: SeriesDto?,
         volumes: List<Pair<Int, Float>>,
@@ -219,27 +211,7 @@ class SeriesViewModel(
     ): Map<Int, String> {
         if (series == null || level == MangaDexCovers.Off || dataSaver || !BuildConfig.CHAPTER_LOOKUP) return emptyMap()
         if (!libraryAsksMangaDex()) return emptyMap()
-        val numbered = volumes.mapNotNull { (id, number) ->
-            number.takeIf { it >= 1f && it == it.toInt().toFloat() }?.let { id to it.toInt() }
-        }
-        if (numbered.isEmpty()) return emptyMap()
-        val titles = listOfNotNull(series.name, series.originalName, series.localizedName)
-        val remote = volumeCovers.forSeries(titles, network = true) ?: return emptyMap()
-        val wanted = numbered.filter { (_, number) -> number in remote }
-        val swapped = coroutineScope {
-            wanted.map { (id, number) ->
-                async { if (level == MangaDexCovers.Always || pageChecks.withPermit { isPage(id) }) id to remote.getValue(number) else null }
-            }.awaitAll()
-        }
-        return swapped.filterNotNull().toMap()
-    }
-
-    // a cover that cannot be had at all counts as a page: the volume has none of its own to keep
-    private suspend fun isPage(volumeId: Int): Boolean {
-        pageVerdicts[volumeId]?.let { return it }
-        val verdict = covers.volumeIsBlackAndWhitePage(volumeId) ?: return true
-        pageVerdicts[volumeId] = verdict
-        return verdict
+        return coverSwap.overrides(series, volumes, level)
     }
 
     // MangaDex is only asked about the libraries it can know: manga, comics and light novels

@@ -223,7 +223,7 @@ class BookStyleTest {
         assertNotNull(svg.svg)
         assertEquals(IntSize(200, 100), svg.natural)
         assertTrue("the parser lowercases attributes, the picture needs its own case", "viewBox=" in svg.svg!!)
-        assertTrue("xmlns=" in svg.svg!!)
+        assertTrue("xmlns=" in svg.svg)
         assertTrue("a picture drawn from markup has no file to fetch", m.images.isEmpty())
     }
 

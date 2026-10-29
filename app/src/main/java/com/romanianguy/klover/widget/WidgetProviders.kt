@@ -6,7 +6,7 @@ import android.content.Context
 import android.content.Intent
 import org.koin.core.context.GlobalContext
 
-// the widgets are drawn by WidgetUpdater, which lives as long as the app process; these only wake it
+// WidgetUpdater draws the widgets and lives as long as the app process; these receivers only wake it
 abstract class KloverWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) = refresh()
 

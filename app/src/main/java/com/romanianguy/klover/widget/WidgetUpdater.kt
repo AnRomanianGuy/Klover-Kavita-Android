@@ -57,7 +57,7 @@ private data class Snapshot(
     val incognito: Boolean,
 )
 
-// draws the two home screen widgets from the stores the app already keeps, whenever one of them changes
+// renders both home screen widgets from the stores the app already keeps, whenever one of them changes
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class WidgetUpdater(
     private val context: Context,
@@ -83,13 +83,13 @@ class WidgetUpdater(
             }
                 .debounce(300)
                 .collectLatest { snapshot ->
-                    // nothing is drawn until the session is known, or the widgets would flash "sign in" on every start
+                    // draw nothing until the session is known, or the widgets flash "sign in" on every start
                     if (snapshot.session != SessionState.Loading) runCatching { render(snapshot) }
                 }
         }
     }
 
-    // asked by the widget providers: a widget was added, or the day changed
+    // called by the providers when a widget is added or the day changes
     fun refresh() {
         start()
         nudge.update { it + 1 }
@@ -102,8 +102,6 @@ class WidgetUpdater(
         if (continueIds.isNotEmpty()) manager.updateAppWidget(continueIds, continueViews(snapshot))
         if (streakIds.isNotEmpty()) manager.updateAppWidget(streakIds, streakViews(snapshot))
     }
-
-    // ---- continue reading ----
 
     private suspend fun continueViews(snapshot: Snapshot): RemoteViews {
         val signedIn = snapshot.session is SessionState.SignedIn
@@ -134,7 +132,7 @@ class WidgetUpdater(
                     views.setTextViewText(R.id.widget_subtitle, subtitle)
                     views.setViewVisibility(R.id.widget_subtitle, if (subtitle.isBlank()) View.GONE else View.VISIBLE)
                 }
-                // text over a picture is white on the dark scrim, the container's own colour otherwise
+                // white text on the dark scrim over a cover, the container colour otherwise
                 WidgetSize.Small -> {
                     views.setViewVisibility(R.id.widget_scrim, if (cover != null) View.VISIBLE else View.GONE)
                     views.setTextColor(
@@ -185,7 +183,7 @@ class WidgetUpdater(
         return PendingIntent.getActivity(context, request, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
     }
 
-    // the cover is kept as a small file so the widget has it offline and after the process restarts
+    // cached as a small file so the widget works offline and after a process restart
     private suspend fun coverOf(seriesId: Int): Bitmap? {
         if (seriesId <= 0) return null
         val dir = File(context.cacheDir, "widget").apply { mkdirs() }
@@ -204,9 +202,7 @@ class WidgetUpdater(
         return if (file.isFile) runCatching { BitmapFactory.decodeFile(file.path) }.getOrNull() else null
     }
 
-    // ---- streak ----
-
-    // the look of the stats card in the app: a flame and the count, the week's time, and a bar for each day
+    // mirrors the stats card in the app: flame and count, the week's time, a bar per day
     private fun streakViews(snapshot: Snapshot): RemoteViews {
         val signedIn = snapshot.session is SessionState.SignedIn
         val today = LocalDate.now()
@@ -216,7 +212,7 @@ class WidgetUpdater(
 
         val ink = context.getColor(R.color.widget_on_secondary_container)
         val accent = context.getColor(R.color.widget_primary)
-        // the badge says where the streak stands: full when today counts, tertiary while it is still to keep, faded with none
+        // badge: full when today counts, tertiary while the streak is still to keep, faded with none
         val (badge, flame) = when {
             counted -> accent to context.getColor(R.color.widget_on_primary)
             streak > 0 -> context.getColor(R.color.widget_tertiary) to context.getColor(R.color.widget_on_tertiary)
@@ -276,7 +272,7 @@ class WidgetUpdater(
             summary.last7.forEachIndexed { index, day ->
                 val bar = RemoteViews(context.packageName, R.layout.widget_streak_bar)
                 val height = (area * day.seconds / most).coerceAtLeast(BAR_STUB_DP.toFloat())
-                // a day without reading keeps a stub, so the row reads as a row
+                // days without reading keep a stub so the row stays a row
                 val alpha = if (day.seconds == 0L) 0.2f else if (index == summary.last7.lastIndex) 1f else 0.6f
                 bar.setViewLayoutHeight(R.id.widget_bar_cell, area, TypedValue.COMPLEX_UNIT_DIP)
                 bar.setViewLayoutHeight(R.id.widget_bar, height, TypedValue.COMPLEX_UNIT_DIP)
@@ -300,7 +296,7 @@ class WidgetUpdater(
         )
     }
 
-    // the system shows the largest of the layouts that fits the widget's size: a cell or two shows the tiny one
+    // the system picks the largest layout that fits the widget; a cell or two gets the tiny one
     private fun sized(layouts: Map<WidgetSize, Int>, fill: (RemoteViews, WidgetSize) -> Unit): RemoteViews =
         RemoteViews(
             layouts.entries.associate { (size, layout) ->

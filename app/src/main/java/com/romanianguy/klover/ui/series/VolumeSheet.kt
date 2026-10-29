@@ -139,7 +139,7 @@ internal fun VolumeSheet(
     onDownloadMany: (parts: List<Pair<ChapterDto, PageRange?>>) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    // data saver does not fetch pictures a person did not ask for, so the rows keep their number badge
+    // data saver does not fetch images the user did not ask for, so the rows keep their number badge
     val dataSaver = LocalAppSettings.current.dataSaver
     fun thumbOf(row: VolumeRow): String? {
         val page = thumbnailPage(row.file, row.startPage) ?: return null

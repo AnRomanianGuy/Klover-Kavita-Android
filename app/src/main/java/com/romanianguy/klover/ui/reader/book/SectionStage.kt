@@ -75,7 +75,7 @@ internal class SectionStage(
 
     var turnLive by mutableStateOf(false)
 
-    // a drag that went over into the next section: how far, which way and how fast, so the slide carries on from there instead of springing back
+    // a drag that went over into the next section: how far, which way and how fast, so the slide carries on from there
     var heldBy by mutableFloatStateOf(0f)
     var heldDirection by mutableIntStateOf(0)
     private var heldSpeed = 0f

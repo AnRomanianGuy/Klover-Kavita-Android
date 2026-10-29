@@ -3,7 +3,6 @@ package com.romanianguy.klover.ui.reader.book
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.IntSize
-import org.jsoup.Jsoup
 
 data class BookStyle(
     val columns: Int,

@@ -168,7 +168,8 @@ class DiagnosticsCollector(
                 "tabletop ${s.tabletopMode.state()}, read aloud ${s.ttsSpeed}x",
             "Other: downloads wifi only ${s.downloadWifiOnly.state()}, ${s.downloadParallel} at once, " +
                 "smart downloads ${s.smartDownloads.state()}, data saver ${s.dataSaver.state()}, incognito ${s.incognito.state()}, " +
-                "queue marks ${s.queueMarks.state()}, chapter lookup ${s.chapterLookup.state()}, mangadex covers ${s.mangaDexCovers}, events ${s.seasonalEvents.state()}, " +
+                "queue marks ${s.queueMarks.state()}, chapter lookup ${s.chapterLookup.state()}, " +
+                "mangadex covers ${s.mangaDexCovers}, events ${s.seasonalEvents.state()}, " +
                 "update check ${s.updateCheck.state()}, new chapter notices ${s.notifyNewChapters.state()}, " +
                 "finished download notices ${s.notifyDownloads.state()}",
         ),

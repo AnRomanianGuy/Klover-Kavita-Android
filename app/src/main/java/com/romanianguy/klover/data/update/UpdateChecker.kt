@@ -38,7 +38,7 @@ private class UpdateFile(val checkedAt: Long = 0, val found: UpdateInfo? = null,
 
 // asks the releases page for a newer version each time the app opens, at most once per [CHECK_EVERY_MS] (GitHub allows about
 // 60 unauthenticated requests an hour). The answer is kept so the announcement shows offline too. It only reads: nothing about
-// the person is sent
+// the user is sent
 class UpdateChecker(
     private val client: OkHttpClient,
     private val url: String,
@@ -49,7 +49,7 @@ class UpdateChecker(
     private var saved = load()
     private val _announcement = MutableStateFlow(visible(saved))
 
-    // the newer version to tell about, or null: none, or the person skipped it
+    // the newer version to tell about, or null: none, or the user skipped it
     val announcement: StateFlow<UpdateInfo?> = _announcement
 
     suspend fun checkIfDue(): CheckResult? {

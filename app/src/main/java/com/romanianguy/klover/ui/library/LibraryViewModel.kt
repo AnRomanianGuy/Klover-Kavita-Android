@@ -70,7 +70,7 @@ class LibraryViewModel(
         librariesJob = viewModelScope.launch {
             val result = loadable { repo.libraries() }
             _state.update {
-                // the buttons the person has now are not taken away by a failed attempt to renew them
+                // the buttons the user has now are not taken away by a failed attempt to renew them
                 if (result is Loadable.Failed && it.libraries is Loadable.Ready) it else it.copy(libraries = result)
             }
             // the chosen library is gone from the new list: back to all

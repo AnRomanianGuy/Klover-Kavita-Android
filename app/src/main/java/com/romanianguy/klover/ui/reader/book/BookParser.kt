@@ -381,7 +381,9 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
             }
         }
         decl["color"]?.let(::cssColor)?.let { f = f.copy(color = it) }
-        decl["letter-spacing"]?.let { s -> f = f.copy(spacing = if (s == "normal") 0f else lengthEm(s)?.coerceIn(-0.2f, 1.5f) ?: f.spacing) }
+        decl["letter-spacing"]?.let { s ->
+            f = f.copy(spacing = if (s == "normal") 0f else lengthEm(s)?.coerceIn(-0.2f, 1.5f) ?: f.spacing)
+        }
         decl["text-transform"]?.let { t ->
             transform = when (t) {
                 "uppercase" -> Transform.Upper

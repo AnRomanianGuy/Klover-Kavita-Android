@@ -4,9 +4,8 @@ import kotlin.math.sqrt
 
 private const val MAX_COLOUR_SPREAD = 20.0
 
-// A page of a black and white manga used as a volume's cover has no colour of its own: what tint it has is the paper's, the
-// same everywhere, so the colour hardly varies from pixel to pixel. A cover has colours that change across it. Greys with
-// a warm or cool paper tint count as black and white
+// A black and white manga page has no colour of its own, only the paper's tint, which is the same everywhere. A cover's colours
+// change across it, so little colour variation means a page (a warm or cool paper tint still counts)
 fun looksLikeBlackAndWhitePage(pixels: IntArray): Boolean {
     if (pixels.isEmpty()) return false
     var sumA = 0.0

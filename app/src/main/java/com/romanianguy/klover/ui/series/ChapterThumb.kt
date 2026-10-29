@@ -53,15 +53,15 @@ import kotlinx.coroutines.launch
 
 internal const val THUMB_COVER = -1
 
-// What a chapter row takes its picture from: the chapter's own cover (THUMB_COVER) for a file of its own, the page a part
-// starts at for a chapter inside a comic or manga file, or nothing for a book or PDF split into parts, which has no pictures
+// Where a chapter row gets its picture: its own cover (THUMB_COVER) when it is a file, the start page for a chapter inside
+// a comic or manga file, or nothing for a book or PDF split into parts, which has no images
 internal fun thumbnailPage(file: ChapterDto, startPage: Int): Int? = when {
     startPage < 0 -> THUMB_COVER
     ContentFormat.from(file.files.firstOrNull()?.format ?: 0).isPaged -> startPage
     else -> null
 }
 
-// a downloaded chapter reads its files, so the rows keep their pictures without a connection
+// downloaded chapters read local files, so rows keep their pictures offline
 internal fun thumbnailUrl(urls: ServerUrls, downloads: DownloadManager, chapterId: Int, page: Int): String? {
     if (page == THUMB_COVER) {
         return downloads.coverFile(chapterId)?.let { Uri.fromFile(it).toString() } ?: urls.chapterCover(chapterId)
@@ -75,9 +75,8 @@ private val ThumbHeight = 69.dp
 private const val DECODE_WIDTH = 192
 private const val DECODE_HEIGHT = 288
 
-// The picture stands in for the number badge: a bar along the bottom for how far it is read, a check over it once done.
-// A picture that fails to load gives the row its badge back. A page of manga panels is shown as the made-up cover with the
-// number on it (when that is switched on), and is held back until it has been looked at so it never shows first
+// The picture stands in for the number badge, with a progress bar and a check once read; if it fails to load the badge returns.
+// A page of manga panels shows as the made-up tile with the number, and is held back until checked so it never flashes first
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun ChapterThumb(
@@ -129,7 +128,7 @@ internal fun ChapterThumb(
         )
         if (asPlaceholder) {
             PlaceholderCover(title, Modifier.fillMaxSize(), mark = false)
-            // a row that is part read is tinted in nearly the same colour, so the tile gets an edge
+            // a part-read row is tinted almost the same colour as the tile, so the tile gets an outline
             Box(Modifier.fillMaxSize().border(1.dp, scheme.outlineVariant, RoundedCornerShape(10.dp)))
             Text(number, style = MaterialTheme.typography.labelLarge, maxLines = 1, color = scheme.onSurface)
         } else if (!loaded) {

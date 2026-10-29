@@ -234,7 +234,7 @@ class PaceEstimateTest {
         // A reader at about 12 s a page walks away for ten minutes on one page
         var s: PaceSample? = null
         repeat(6) { s = addPace(PaceKind.Pages, s, 12f, 1f) }
-        val before = s!!.seconds / s!!.units
+        val before = s!!.seconds / s.units
         val after = addPace(PaceKind.Pages, s, 170f, 1f)!!
         val pace = after.seconds / after.units
         // unclamped, that one page would drag the pace to about 35 s; held to 2.5 times the usual it moves it far less
@@ -264,7 +264,7 @@ class PaceEstimateTest {
     fun aSecondSlowReadingInARowIsBelievedInFull() {
         var s: PaceSample? = null
         repeat(8) { s = addPace(PaceKind.Pages, s, 10f, 1f) }
-        val usual = s!!.seconds / s!!.units
+        val usual = s!!.seconds / s.units
         val one = addPace(PaceKind.Pages, s, 90f, 1f)!!        // held to 2.5x usual
         val two = addPace(PaceKind.Pages, one, 90f, 1f)!!      // believed
         val afterOne = one.seconds / one.units
@@ -277,7 +277,7 @@ class PaceEstimateTest {
     fun evenABelievedPauseIsCappedAtSixTimesTheUsualPace() {
         var s: PaceSample? = null
         repeat(8) { s = addPace(PaceKind.Pages, s, 10f, 1f) }
-        val usualSeconds = s!!.seconds / s!!.units
+        val usualSeconds = s!!.seconds / s.units
         val one = addPace(PaceKind.Pages, s, 150f, 1f)!!
         val two = addPace(PaceKind.Pages, one, 150f, 1f)!!
         // the second counts, but as at most 6x the usual pace then (which the first pause had already nudged up), not 150 s
@@ -305,9 +305,9 @@ class PaceEstimateTest {
     fun aConfirmedReadingStillHasTheHardCap() {
         var s: PaceSample? = null
         repeat(8) { s = addPace(PaceKind.Pages, s, 10f, 1f) }
-        val usual = s!!.seconds / s!!.units
+        val usual = s!!.seconds / s.units
         val confirmed = addPace(PaceKind.Pages, s, 170f, 1f, confirmed = true)!!
-        val added = confirmed.seconds - s!!.seconds * 0.95f
+        val added = confirmed.seconds - s.seconds * 0.95f
         assertTrue("added $added", added <= usual * 6f + 0.01f)
     }
 

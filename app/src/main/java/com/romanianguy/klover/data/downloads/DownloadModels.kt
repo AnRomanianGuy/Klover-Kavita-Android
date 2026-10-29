@@ -1,7 +1,6 @@
 package com.romanianguy.klover.data.downloads
 
 import androidx.compose.runtime.Immutable
-import com.romanianguy.klover.data.model.ContentFormat
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -63,7 +62,6 @@ data class DownloadEntry(
         get() = ranges.mapNotNull { it.label.takeIf(String::isNotBlank) }.takeIf { it.isNotEmpty() }
             ?.let { "$title · ${it.joinToString(", ")}" } ?: title
 
-    val contentFormat: ContentFormat get() = ContentFormat.from(format)
     val isActive: Boolean get() = state == DownloadState.Queued || state == DownloadState.Running
     val isCompleted: Boolean get() = state == DownloadState.Completed
 

@@ -161,10 +161,6 @@ fun ProfileAvatar(profile: SavedProfile, size: Dp, modifier: Modifier = Modifier
     }
 }
 
-private val HalloweenRing = listOf(
-    Color(0xFFF28C1C), Color(0xFF7A4DD6), Color(0xFFF28C1C), Color(0xFF7A4DD6), Color(0xFFF28C1C),
-)
-
 // the ring of an event profile (Halloween: orange and purple) running slowly round it, and standing still with reduced motion.
 // The turn is read while drawing, so only the ring is drawn again, not the avatar composed again
 @Composable

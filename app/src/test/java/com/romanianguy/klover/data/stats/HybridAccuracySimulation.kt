@@ -61,7 +61,7 @@ class HybridAccuracySimulation {
                         val fixed = raw * calibration.correction
                         result.rawErrors += abs(raw - actual) / actual
                         result.fixedErrors += abs(fixed - actual) / actual
-                        calibration.range(fixed.toLong())?.let { range ->
+                        calibration.range(fixed.toLong()).let { range ->
                             result.total++
                             if (actual in range.first.toFloat()..range.last.toFloat()) result.inside++
                             result.width += (range.last - range.first) / fixed

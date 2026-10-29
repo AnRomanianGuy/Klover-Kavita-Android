@@ -127,7 +127,11 @@ private fun ReportSheet(report: ReportUi, viewModel: AboutViewModel) {
         ) {
             ReportHeader(Modifier.rise(0))
             WarningCard(Modifier.rise(1))
-            Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.rise(2)) {
+            Surface(
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                modifier = Modifier.rise(2),
+            ) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -156,7 +160,8 @@ private fun ReportSheet(report: ReportUi, viewModel: AboutViewModel) {
                     enabled = text != null,
                     onClick = {
                         copy()
-                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, NEW_ISSUE_URL.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                        val issue = Intent(Intent.ACTION_VIEW, NEW_ISSUE_URL.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        runCatching { context.startActivity(issue) }
                     },
                 ) {
                     Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -164,7 +169,11 @@ private fun ReportSheet(report: ReportUi, viewModel: AboutViewModel) {
                     Text(stringResource(R.string.about_report_issue))
                 }
                 FilledTonalButton(enabled = text != null, onClick = { copy() }) {
-                    Icon(if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(
+                        if (copied) Icons.Outlined.Check else Icons.Outlined.ContentCopy,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
                     Spacer(Modifier.size(8.dp))
                     Text(stringResource(if (copied) R.string.about_report_copied else R.string.about_report_copy))
                 }
@@ -255,8 +264,9 @@ private fun ReportText(text: String?, refreshing: Boolean, modifier: Modifier = 
                 if (motion == MotionStyle.Reduced) {
                     fadeIn(tween(120)) togetherWith fadeOut(tween(80)) using SizeTransform(clip = true) { _, _ -> snap() }
                 } else {
-                    (fadeIn(tween(320, delayMillis = 120)) + slideInVertically(tween(420, delayMillis = 120, easing = FastOutSlowInEasing)) { it / 16 }) togetherWith
-                        fadeOut(tween(160)) using SizeTransform(clip = true) { _, _ -> sizeSpec }
+                    val enter = fadeIn(tween(320, delayMillis = 120)) +
+                        slideInVertically(tween(420, delayMillis = 120, easing = FastOutSlowInEasing)) { it / 16 }
+                    enter togetherWith fadeOut(tween(160)) using SizeTransform(clip = true) { _, _ -> sizeSpec }
                 }
             },
             label = "report-text",

@@ -339,7 +339,7 @@ class NarrationService : Service() {
         private const val ACTION_NEXT = "com.romanianguy.klover.action.ALOUD_NEXT"
         private const val ACTION_STOP = "com.romanianguy.klover.action.ALOUD_STOP"
 
-        // called while the app is in front (the person pressed play), which is when a media service may be started
+        // called while the app is in front (the user pressed play), which is when a media service may be started
         fun start(context: Context) {
             runCatching { ContextCompat.startForegroundService(context, Intent(context, NarrationService::class.java)) }
         }

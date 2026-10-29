@@ -14,21 +14,21 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 
-// what was known of a series the last time the shelf was looked at
+// what we knew about a series at the last check
 @Serializable
 data class SeenSeries(val pages: Int = 0, val added: String = "")
 
 @Serializable
 data class NewChapterState(
-    // false until the shelf has been looked at once, so what is already there is not announced
+    // false until the shelf has been checked once, so series already there are not announced
     val checked: Boolean = false,
     val series: Map<Int, SeenSeries> = emptyMap(),
 )
 
 fun SeriesDto.seen() = SeenSeries(pages, lastChapterAddedUtc ?: lastChapterAdded.orEmpty())
 
-// A series is new news when it was on the shelf before and has since gained pages or a newer chapter. Pages that shrink
-// (a rescan, a chapter removed) say nothing. The dates are ISO 8601 from one server, so comparing the text compares time
+// News means the series was on the shelf before and has gained pages or a newer chapter date. Fewer pages (a rescan,
+// a removed chapter) is not news. Dates are ISO 8601 from one server, so comparing the strings compares the times
 fun hasNewChapter(before: SeenSeries?, now: SeenSeries): Boolean {
     if (before == null) return false
     return now.pages > before.pages || (now.added.isNotEmpty() && now.added > before.added)
@@ -36,7 +36,7 @@ fun hasNewChapter(before: SeenSeries?, now: SeenSeries): Boolean {
 
 enum class CheckResult { Done, Skipped, Failed }
 
-// looks at the Want to read shelf for chapters that came in since the last look, and says so quietly
+// checks the Want to read shelf for chapters added since the last check and posts a quiet notice
 class NewChapters(
     private val sessions: SessionManager,
     private val repo: LibraryRepository,
@@ -48,17 +48,17 @@ class NewChapters(
 ) {
     private val store = AccountStore(accounts, "new-chapters.json", NewChapterState.serializer(), NewChapterState(), scope)
 
-    // turned off: the next time it is turned on starts from how the shelf is then, not from how it was
+    // turning the setting off forgets the baseline, so turning it on again starts from the shelf as it is then
     fun forget() {
         store.set(NewChapterState())
         store.flush()
     }
 
-    // The first look at a shelf only remembers it. After that, a series that gained a chapter is announced
+    // The first check only records the shelf; later checks announce series that gained a chapter
     suspend fun check(): CheckResult {
         val signedIn = withTimeoutOrNull(SESSION_WAIT_MS) { sessions.state.first { it !is SessionState.Loading } }
         if (signedIn !is SessionState.SignedIn) return CheckResult.Skipped
-        // the account key and its data trail the session when the process has only just started
+        // right after process start the account key and its data lag behind the session
         val account = withTimeoutOrNull(SESSION_WAIT_MS) { accounts.key.filterNotNull().first() } ?: return CheckResult.Skipped
         store.sync()
         if (!settings.settings.first().notifyNewChapters) return CheckResult.Skipped
@@ -72,7 +72,7 @@ class NewChapters(
         val before = store.data.value
         val now = shelf.associate { it.id to it.seen() }
         store.set(NewChapterState(checked = true, series = now))
-        // the process can be gone as soon as the job ends, before the store's delayed save
+        // flush now: the process can die right after the job, before the store's delayed save
         store.flush()
         if (!before.checked) return CheckResult.Done
 

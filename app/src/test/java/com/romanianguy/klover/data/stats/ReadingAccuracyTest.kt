@@ -104,7 +104,7 @@ class ReadingAccuracyTest {
 
     @Test
     fun theRangeIsAroundTheCorrectedPrediction() {
-        val range = Calibration(correction = 1f, band = 0.25f, samples = 20).range(1000)!!
+        val range = Calibration(correction = 1f, band = 0.25f, samples = 20).range(1000)
         assertEquals(750L, range.first)
         assertEquals(1250L, range.last)
     }
@@ -127,7 +127,7 @@ class ReadingAccuracyTest {
         val sizes = ArrayList<Int>()
         for (i in 1..5000) {
             o = addOutcome(o, 0.5f + (i % 17) / 10f)
-            if (i == 50 || i == 500 || i == 5000) sizes += KavitaJson.encodeToString(Outcomes.serializer(), o!!).length
+            if (i == 50 || i == 500 || i == 5000) sizes += KavitaJson.encodeToString(Outcomes.serializer(), o).length
         }
         assertEquals(32, o!!.bins.size)
         assertTrue("sizes $sizes", sizes.last() <= sizes.first() + 40)
@@ -195,7 +195,7 @@ class ReadingAccuracyTest {
             var s: PaceSample? = null
             repeat(200) { s = addPace(kind, s, kind.defaultSecondsPerUnit * kind.minUnits * (1f + it % 7 / 10f), kind.minUnits, now = 1_760_000_000L) }
             paces = paces + (kind.key to s!!)
-            for (series in 1..10) paces = paces + (paceKey(kind, series) to s!!)
+            for (series in 1..10) paces = paces + (paceKey(kind, series) to s)
         }
         val paceBytes = KavitaJson.encodeToString(
             MapSerializer(String.serializer(), PaceSample.serializer()),

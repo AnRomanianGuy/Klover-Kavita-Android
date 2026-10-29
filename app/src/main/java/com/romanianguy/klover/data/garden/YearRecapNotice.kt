@@ -18,7 +18,7 @@ fun recapSeason(today: LocalDate): Boolean =
 // shown from the first time it is seen until a day later
 fun noticeOpen(firstSeen: Long?, now: Long): Boolean = firstSeen == null || now - firstSeen < NOTICE_MS
 
-// when the announcement of each year's recap was first shown on Home, so its day starts when the person opens the app
+// when the announcement of each year's recap was first shown on Home, so its day starts when the user opens the app
 class YearRecapNotice(storage: AccountStorage, scope: CoroutineScope) {
     private val store = AccountStore(
         storage,

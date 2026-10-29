@@ -15,7 +15,7 @@ import okhttp3.OkHttpClient
 import java.io.File
 import java.security.MessageDigest
 
-// volume number -> picture, the Japanese cover first and the English one next when a volume has several
+// volume number -> cover URL; the Japanese cover first, then the English one, when a volume has several
 internal fun parseCovers(json: String, mangaId: String): Map<Int, String> = runCatching {
     val best = HashMap<Int, Pair<Int, String>>()
     for (item in KavitaJson.parseToJsonElement(json).jsonObject["data"]?.jsonArray.orEmpty()) {
@@ -34,8 +34,8 @@ internal fun parseCovers(json: String, mangaId: String): Map<Int, String> = runC
     best.mapValues { it.value.second }
 }.getOrDefault(emptyMap())
 
-// MangaDex's volume covers through the same public client as the chapter lookup: only the series title is sent, and the
-// answer is kept
+// MangaDex volume covers through the same public client as the chapter lookup. Only the series title is sent,
+// and answers are cached
 class VolumeCovers(
     private val client: OkHttpClient,
     private val cacheDir: File,
@@ -52,7 +52,7 @@ class VolumeCovers(
         if (!network) return null
         return withContext(Dispatchers.IO) {
             val found = runCatching { fetch(usable) }.getOrNull()
-            // a failed request is not kept (it may be only the network); a successful empty answer is
+            // a failed request is not cached (it may just be the network), an empty answer is
             if (found != null) writeCache(file, found)
             found?.takeIf { it.isNotEmpty() }
         }

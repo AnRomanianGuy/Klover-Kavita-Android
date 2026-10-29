@@ -254,7 +254,7 @@ fingerprint) is set, signed with exactly that key. A release that fails the chec
 `tools/` has a small fake Kavita server and the scripts that generate the demo library used in the GIFs.
 
 Built with Kotlin, Jetpack Compose with Material 3 Expressive (`material3 1.5.0-beta01`), Navigation 3, the Material 3
-adaptive library, Koin, Retrofit, OkHttp, kotlinx.serialization, Coil, DataStore and jsoup. About 570 unit tests cover the
+adaptive library, Koin, Retrofit, OkHttp, kotlinx.serialization, Coil, DataStore and jsoup. About 600 unit tests cover the
 reading-time maths, downloads, offline queues, parsers and the fold layouts, including a parser test on thousands of
 random books. Instrumented tests cover gestures, encryption and laying out hundreds of random books on a device.
 

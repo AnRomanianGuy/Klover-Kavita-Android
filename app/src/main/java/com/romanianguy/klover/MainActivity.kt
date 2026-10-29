@@ -28,7 +28,7 @@ class MainActivity : ComponentActivity() {
         setContent { KloverRoot(onReady = { ready = true }) }
     }
 
-    // holds the launch screen until the first frame is how it will stay (one change instead of three); a short limit so it never waits for good
+    // holds the launch screen until the first frame is how it will stay: one change instead of three, with a short limit
     private fun holdFirstFrame() {
         val content = findViewById<View>(android.R.id.content)
         val started = SystemClock.elapsedRealtime()

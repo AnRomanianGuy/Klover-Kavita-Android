@@ -32,11 +32,6 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-private val Rind = Color(0xFFB04E08)
-private val Stem = Color(0xFF5B8A32)
-private val StemDark = Color(0xFF3F6420)
-private val Glow = Color(0xFFFFE08A)
-
 internal val HalloweenLook = EventLook(
     name = R.string.profile_seasonal_halloween,
     ring = listOf(Color(0xFFF28C1C), Color(0xFF7A4DD6), Color(0xFFF28C1C), Color(0xFF7A4DD6), Color(0xFFF28C1C)),
