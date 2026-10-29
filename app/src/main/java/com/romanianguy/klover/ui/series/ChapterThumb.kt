@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -119,9 +120,8 @@ internal fun ChapterThumb(
             onSuccess = { success ->
                 loaded = true
                 if (panelsToo && page == null) {
-                    (success.result.image as? BitmapImage)?.bitmap?.let { bitmap ->
-                        scope.launch(Dispatchers.Default) { page = checkMangaPage(url, bitmap) }
-                    }
+                    val bitmap = (success.result.image as? BitmapImage)?.bitmap
+                    if (bitmap == null) page = false else scope.launch(Dispatchers.Default) { page = checkMangaPage(url, bitmap) }
                 }
             },
             onError = { failed = true },
@@ -129,6 +129,8 @@ internal fun ChapterThumb(
         )
         if (asPlaceholder) {
             PlaceholderCover(title, Modifier.fillMaxSize(), mark = false)
+            // a row that is part read is tinted in nearly the same colour, so the tile gets an edge
+            Box(Modifier.fillMaxSize().border(1.dp, scheme.outlineVariant, RoundedCornerShape(10.dp)))
             Text(number, style = MaterialTheme.typography.labelLarge, maxLines = 1, color = scheme.onSurface)
         } else if (!loaded) {
             Text(number, style = MaterialTheme.typography.labelLarge, maxLines = 1, color = scheme.onSurface)

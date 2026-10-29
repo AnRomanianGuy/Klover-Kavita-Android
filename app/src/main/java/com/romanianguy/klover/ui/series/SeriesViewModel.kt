@@ -50,6 +50,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
 
 data class SeriesUiState(
@@ -185,6 +187,9 @@ class SeriesViewModel(
 
     private val pageVerdicts = HashMap<Int, Boolean>()
 
+    // a long series has a hundred covers to look at; asking the server for all of them at once is rude
+    private val pageChecks = Semaphore(6)
+
     private companion object {
         const val LIBRARY_WAIT_MS = 5_000L
     }
@@ -223,7 +228,7 @@ class SeriesViewModel(
         val wanted = numbered.filter { (_, number) -> number in remote }
         val swapped = coroutineScope {
             wanted.map { (id, number) ->
-                async { if (level == MangaDexCovers.Always || isPage(id)) id to remote.getValue(number) else null }
+                async { if (level == MangaDexCovers.Always || pageChecks.withPermit { isPage(id) }) id to remote.getValue(number) else null }
             }.awaitAll()
         }
         return swapped.filterNotNull().toMap()

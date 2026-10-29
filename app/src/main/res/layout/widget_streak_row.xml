@@ -40,10 +40,10 @@
         android:layout_weight="1"
         android:ellipsize="end"
         android:fontFamily="sans-serif-medium"
-        android:maxLines="1"
+        android:maxLines="2"
         android:text="7 day streak"
         android:textColor="@color/widget_on_secondary_container"
-        android:textSize="15sp" />
+        android:textSize="14sp" />
 
     <LinearLayout
         android:id="@+id/widget_week"

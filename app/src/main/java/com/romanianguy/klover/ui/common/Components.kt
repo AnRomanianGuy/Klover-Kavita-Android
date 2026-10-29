@@ -36,6 +36,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Shape
@@ -181,12 +182,15 @@ fun CoverImage(
                     (success.result.image as? coil3.BitmapImage)?.bitmap?.let { textPage = checkTextPage(url, it) }
                 }
                 if (panelsToo && mangaPage == null) {
-                    (success.result.image as? coil3.BitmapImage)?.bitmap?.let { bitmap ->
-                        scope.launch(Dispatchers.Default) { mangaPage = checkMangaPage(url, bitmap) }
-                    }
+                    val bitmap = (success.result.image as? coil3.BitmapImage)?.bitmap
+                    // what is not a plain bitmap cannot be looked at, so it is a cover
+                    if (bitmap == null) mangaPage = false else scope.launch(Dispatchers.Default) { mangaPage = checkMangaPage(url, bitmap) }
                 }
             },
-            modifier = frame.background(MaterialTheme.colorScheme.surfaceContainerHighest),
+            // held back until it has been looked at, or a page would show for a frame before the made-up cover
+            modifier = frame
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .alpha(if (panelsToo && mangaPage == null) 0f else 1f),
         )
     }
 }
