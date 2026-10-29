@@ -49,6 +49,7 @@ import com.romanianguy.klover.ui.reader.ReaderViewModel
 import com.romanianguy.klover.ui.reader.book.sectionTextLength
 import com.romanianguy.klover.ui.series.SeriesViewModel
 import com.romanianguy.klover.ui.settings.SettingsViewModel
+import com.romanianguy.klover.widget.WidgetUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -144,6 +145,7 @@ val appModule = module {
     single { ReadingStats(get(), get()) }
     single { YearRecapNotice(get(), get()) }
     single { LastReadStore(get(), get()) }
+    single { WidgetUpdater(androidContext(), get(), get(), get(), get(), get(), get(), get()) }
     single { ReadingHistory(get(), get()) }
     single { Bookmarks(get(), get()) }
     single {

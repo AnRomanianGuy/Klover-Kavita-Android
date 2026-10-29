@@ -401,4 +401,23 @@
     <string name="tone_cyan">Cyan</string>
     <string name="tone_cocoa">Cocoa</string>
     <string name="tone_slate">Slate</string>
+    <string name="widget_continue_name">Continue reading</string>
+    <string name="widget_continue_description">The last thing you read, one tap from where you stopped</string>
+    <string name="widget_streak_name">Reading streak</string>
+    <string name="widget_streak_description">Your streak and the last seven days</string>
+    <string name="widget_continue_label">Continue reading</string>
+    <string name="widget_continue_button">Continue</string>
+    <string name="widget_continue_nothing">Nothing read yet</string>
+    <string name="widget_continue_nothing_hint">Open Klover and pick something</string>
+    <string name="widget_signed_out">Sign in to Klover</string>
+    <string name="widget_signed_out_hint">Then your last read is here</string>
+    <string name="widget_incognito">Incognito is on</string>
+    <string name="widget_incognito_hint">Your last read is hidden</string>
+    <string name="widget_streak_days">day streak</string>
+    <string name="widget_streak_keep">Read today to keep it</string>
+    <string name="widget_streak_start">Read today to start one</string>
+    <string name="widget_streak_sign_in">Sign in to count it</string>
+    <string name="widget_streak_description_done">%1$d-day streak, today counted</string>
+    <string name="widget_streak_description_risk">%1$d-day streak, read today to keep it</string>
+    <string name="widget_streak_description_none">No streak yet, read today to start one</string>
 </resources>

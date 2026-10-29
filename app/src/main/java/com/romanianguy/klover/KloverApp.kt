@@ -24,6 +24,7 @@ import com.romanianguy.klover.data.stats.ReadingAccuracy
 import com.romanianguy.klover.data.stats.ReadingPace
 import com.romanianguy.klover.data.stats.ReadingStats
 import com.romanianguy.klover.di.appModule
+import com.romanianguy.klover.widget.WidgetUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
@@ -79,6 +80,7 @@ class KloverApp : Application(), SingletonImageLoader.Factory {
                 .collect { (last, key) -> ContinueShortcut.update(this@KloverApp, last, key) }
         }
         get<BadgeWatcher>() // watches for badges from the start
+        get<WidgetUpdater>().start() // keeps the home screen widgets up to date
         get<ReadingStats>()
         // marks kept for later start going out at once, and again whenever the network comes back
         val marks = get<MarkQueue>()
