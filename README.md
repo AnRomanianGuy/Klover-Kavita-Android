@@ -1,6 +1,3 @@
-> **Updates are paused while Klover is in F-Droid review.** Publishing a new version now would restart the review.
-> Releases resume once it is accepted. Bug reports are still welcome and get fixed in the next release.
-
 <div align="center">
 
 # Klover
@@ -15,6 +12,7 @@ reading on foldables.
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 [![Status](https://img.shields.io/badge/status-solo%20project%2C%20in%20active%20development-orange)](#roadmap)
 
+<a href="https://f-droid.org/packages/com.romanianguy.klover/"><img src="https://f-droid.org/badge/get-it-on.png" alt="Get it on F-Droid" height="64"></a>
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2FAnRomanianGuy%2FKlover-Kavita-Android"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="64"></a>
 
 <img src="docs/media/hero.gif" alt="Klover showing the library, a comic in the reader and the foldable book mode" width="720">
@@ -183,6 +181,7 @@ Klover is English only for now.
 
 ## Install
 
+<a href="https://f-droid.org/packages/com.romanianguy.klover/"><img src="https://f-droid.org/badge/get-it-on.png" alt="Get it on F-Droid" height="64"></a>
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2FAnRomanianGuy%2FKlover-Kavita-Android"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="64"></a>
 
 Download `Klover-1.2.apk` from the [Releases page](https://github.com/AnRomanianGuy/Klover-Kavita-Android/releases),
@@ -195,8 +194,9 @@ with the project's own key. The first v1.0 upload used a development key, so if 
 - **Obtainium** watches the Releases page and installs new versions. Choose *Add app*, paste the repository URL, or tap the
   badge above. It is the same APK with the same signature, so you can switch off Klover's own update card in
   Settings, Account.
-- **F-Droid** is under review and not available yet. F-Droid signs with its own key, so installs from F-Droid and from
-  GitHub cannot update each other. Back up first and reinstall to switch.
+- **F-Droid** has Klover, built from source and signed by F-Droid. It has no update card and no MangaDex lookup. F-Droid
+  signs with its own key, so installs from F-Droid and from GitHub cannot update each other. Back up first and reinstall
+  to switch.
 - **Building for a store:** `./gradlew assembleRelease -PkloverFdroid=true` makes an unsigned APK without the update check,
   the MangaDex lookup or Google's dependency block. The listing text is in `fastlane/metadata/android/`.
 
@@ -247,7 +247,8 @@ Next, roughly in this order. These are ideas, not promises, and there are no dat
 - [ ] Home screen widgets: continue reading and streak
 - [ ] Automatic builds and checks on GitHub for every push and release
 - [x] Install and update with Obtainium (straight from the GitHub releases)
-- [ ] F-Droid (sent, in review) and IzzyOnDroid
+- [x] F-Droid
+- [ ] IzzyOnDroid
 - [x] A "report a problem" button in About, where you read the report and choose what to share
 - [ ] More languages (the UI is English only today)
 - [ ] Bookmarks in the EPUB reader (comics have them already)
