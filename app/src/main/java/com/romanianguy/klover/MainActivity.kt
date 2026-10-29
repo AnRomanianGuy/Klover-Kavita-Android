@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.romanianguy.klover.data.history.ContinueShortcut
+import com.romanianguy.klover.data.notify.OpenSeriesIntent
 import com.romanianguy.klover.ui.KloverRoot
 import com.romanianguy.klover.ui.LaunchRequests
 
@@ -49,10 +50,19 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handle(intent: Intent?) {
-        if (intent?.action != ContinueShortcut.ACTION) return
-        val chapter = intent.getIntExtra(ContinueShortcut.EXTRA_CHAPTER, 0)
-        val account = intent.getStringExtra(ContinueShortcut.EXTRA_ACCOUNT)
-        if (chapter > 0 && account != null) LaunchRequests.pending.value = LaunchRequests.Continue(chapter, account)
+        when (intent?.action) {
+            ContinueShortcut.ACTION -> {
+                val chapter = intent.getIntExtra(ContinueShortcut.EXTRA_CHAPTER, 0)
+                val account = intent.getStringExtra(ContinueShortcut.EXTRA_ACCOUNT)
+                if (chapter > 0 && account != null) LaunchRequests.pending.value = LaunchRequests.Continue(chapter, account)
+            }
+            OpenSeriesIntent.ACTION -> {
+                val series = intent.getIntExtra(OpenSeriesIntent.EXTRA_SERIES, 0)
+                val account = intent.getStringExtra(OpenSeriesIntent.EXTRA_ACCOUNT)
+                if (series > 0 && account != null) LaunchRequests.pending.value = LaunchRequests.OpenSeries(series, account)
+            }
+            else -> return
+        }
         // handled once: turning the phone or coming back must not open it again
         intent.action = null
     }

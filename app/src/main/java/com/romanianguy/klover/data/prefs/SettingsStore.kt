@@ -172,6 +172,8 @@ data class AppSettings(
     val smartCleanup: Boolean = true,
 
     val queueMarks: Boolean = true,
+    val notifyNewChapters: Boolean = false,
+    val notifyDownloads: Boolean = true,
     val garden: Boolean = true,
     val textCoverPlaceholder: Boolean = true,
     val dataSaver: Boolean = false,
@@ -210,6 +212,8 @@ object PrefKeys {
     val SMART_DOWNLOADS = booleanPreferencesKey("smart_downloads")
     val CHAPTER_LOOKUP = booleanPreferencesKey("chapter_lookup")
     val QUEUE_MARKS = booleanPreferencesKey("queue_marks")
+    val NOTIFY_NEW_CHAPTERS = booleanPreferencesKey("notify_new_chapters")
+    val NOTIFY_DOWNLOADS = booleanPreferencesKey("notify_downloads")
     val TEXT_COVER_PLACEHOLDER = booleanPreferencesKey("text_cover_placeholder")
     val DATA_SAVER = booleanPreferencesKey("data_saver")
     val GARDEN = booleanPreferencesKey("garden")
@@ -345,6 +349,8 @@ internal fun Preferences.toAppSettings(): AppSettings {
         smartAhead = (this[PrefKeys.SMART_AHEAD] ?: defaults.smartAhead).coerceIn(1, 5),
         smartCleanup = this[PrefKeys.SMART_CLEANUP] ?: defaults.smartCleanup,
         queueMarks = this[PrefKeys.QUEUE_MARKS] ?: defaults.queueMarks,
+        notifyNewChapters = this[PrefKeys.NOTIFY_NEW_CHAPTERS] ?: defaults.notifyNewChapters,
+        notifyDownloads = this[PrefKeys.NOTIFY_DOWNLOADS] ?: defaults.notifyDownloads,
         textCoverPlaceholder = this[PrefKeys.TEXT_COVER_PLACEHOLDER] ?: defaults.textCoverPlaceholder,
         dataSaver = this[PrefKeys.DATA_SAVER] ?: defaults.dataSaver,
         garden = this[PrefKeys.GARDEN] ?: defaults.garden,

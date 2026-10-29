@@ -420,4 +420,28 @@
     <string name="widget_streak_description_done">%1$d-day streak, today counted</string>
     <string name="widget_streak_description_risk">%1$d-day streak, read today to keep it</string>
     <string name="widget_streak_description_none">No streak yet, read today to start one</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_notify_new_chapters">New chapters</string>
+    <string name="settings_notify_new_chapters_hint">A quiet notice when a series on Want to read gets a new chapter. Checked a few times a day, with no sound.</string>
+    <string name="settings_notify_downloads">Finished downloads</string>
+    <string name="settings_notify_downloads_hint">A quiet notice when a series has finished downloading and Klover is not open.</string>
+    <string name="settings_notify_blocked">Notifications are off for Klover</string>
+    <string name="settings_notify_blocked_hint">Turn them on in the system settings, or none of these will show.</string>
+    <string name="notify_channel_new_chapters">New chapters</string>
+    <string name="notify_channel_new_chapters_hint">Quiet notices when a series on your Want to read shelf gets a new chapter.</string>
+    <string name="notify_channel_downloads_done">Finished downloads</string>
+    <string name="notify_channel_downloads_done_hint">A quiet notice when a series has finished downloading.</string>
+    <string name="notify_new_chapter">A new chapter was added</string>
+    <plurals name="notify_new_chapters_summary">
+        <item quantity="one">%d series has a new chapter</item>
+        <item quantity="other">%d series have new chapters</item>
+    </plurals>
+    <string name="notify_public_new_chapters">New chapters on your Want to read shelf</string>
+    <plurals name="notify_downloaded">
+        <item quantity="one">%d chapter downloaded</item>
+        <item quantity="other">%d chapters downloaded</item>
+    </plurals>
+    <string name="notify_downloaded_some_failed">%1$d downloaded, %2$d failed</string>
+    <string name="notify_downloaded_failed">%d failed to download</string>
+    <string name="notify_public_download">A download has finished</string>
 </resources>

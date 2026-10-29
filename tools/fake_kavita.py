@@ -310,10 +310,17 @@ def loose_chapter_dto(s, n):
     return dto
 
 
+# chapters "added" while the server runs: GET /__add-chapter?seriesId=N, for trying the new chapter notification
+ADDED = {}
+EXTRA_PAGES = {}
+
+
 def series_dto(s):
     d = dict(SERIES_BY_ID[s])
     read = sum(PROGRESS.get(chapter_id(s, v, c), 0) for v in range(1, VOLS + 1) for c in range(1, CHAPS + 1))
     d["pagesRead"] = read
+    d["pages"] = d["pages"] + EXTRA_PAGES.get(s, 0)
+    d["lastChapterAddedUtc"] = ADDED.get(s, "2026-10-20T10:00:00Z")
     return d
 
 
@@ -703,6 +710,11 @@ class Handler(BaseHTTPRequestHandler):
                 {"tag_name": "v1.0", "name": "Klover 1.0", "draft": False, "prerelease": True,
                  "html_url": "https://github.com/AnRomanianGuy/Klover-Kavita-Android/releases/tag/v1.0", "body": "First release"},
             ])
+        if p == "/__add-chapter":
+            sid = int(q.get("seriesId", ["0"])[0])
+            EXTRA_PAGES[sid] = EXTRA_PAGES.get(sid, 0) + 12
+            ADDED[sid] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            return self.send(200, {"seriesId": sid, "pages": EXTRA_PAGES[sid]})
         if not self.authed():
             return self.send(401, "")
         g = lambda k: int(q.get(k, ["0"])[0])  # noqa: E731

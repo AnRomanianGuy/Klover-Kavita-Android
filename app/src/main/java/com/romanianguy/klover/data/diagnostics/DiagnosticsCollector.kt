@@ -169,7 +169,8 @@ class DiagnosticsCollector(
             "Other: downloads wifi only ${s.downloadWifiOnly.state()}, ${s.downloadParallel} at once, " +
                 "smart downloads ${s.smartDownloads.state()}, data saver ${s.dataSaver.state()}, incognito ${s.incognito.state()}, " +
                 "queue marks ${s.queueMarks.state()}, chapter lookup ${s.chapterLookup.state()}, events ${s.seasonalEvents.state()}, " +
-                "update check ${s.updateCheck.state()}",
+                "update check ${s.updateCheck.state()}, new chapter notices ${s.notifyNewChapters.state()}, " +
+                "finished download notices ${s.notifyDownloads.state()}",
         ),
     )
 

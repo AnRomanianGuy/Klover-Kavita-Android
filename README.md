@@ -55,6 +55,11 @@ test it on my own phones and review every change, but a large share of the code 
 - **Read aloud.** The highlight now follows justified lines exactly, and a tap or long press lands on the word under
   your finger. A sentence no longer ends at Mr., Dr. or an initial, closing quotes stay with their sentence, and
   Japanese and Chinese text is split at 。！？. The marks stay readable on vivid wallpaper colours.
+- **Quiet notifications.** Turn on New chapters in Settings and Klover looks at your Want to read shelf a few times a day
+  and says so when a series gets a new chapter: one notice for each, with its cover, stacked into one when there are
+  several. Tapping it opens the series. A series that finishes downloading gets a notice too, when Klover is not
+  open. Both are silent, never pop up, and show only "Klover" and a short line on a locked screen. Smart downloads
+  and downloads made in incognito are never announced.
 - **Home screen widgets.** Continue reading shows the cover, the series and the chapter you stopped at, and one tap
   opens it where you left off. Reading streak shows your streak, whether today counts yet, and the last seven days when
   it is wide. Both resize from a wide card down to a single cell, follow your wallpaper colours, and need nothing from the network except the cover. With
@@ -104,6 +109,7 @@ Notes for older versions are on the [Releases page](https://github.com/AnRomania
 - Home with continue reading, recently updated and recently added, a Continue button, and a launcher shortcut to the last
   chapter you opened.
 - Two home screen widgets: continue reading, and your reading streak with the last seven days.
+- Quiet notices for new chapters on Want to read and for finished downloads, each one switch in Settings.
 - Library with search, sorting, filters (genre, tags, people, rating, status), unread-only, and a Manga, Comics or Books
   switch. A Want to read shelf synced with Kavita.
 - Series page with summary, progress, volumes and chapters. Hold a cover for a quick view with open, mark read, download
@@ -167,6 +173,9 @@ Klover is English only for now.
     sent.
   - A check of this repository's public releases page for a newer Klover. Nothing about you is sent and nothing is
     installed for you. The F-Droid build has neither.
+- New chapter notices are off until you turn them on. The check is made by the phone, asks your Kavita server for the
+  Want to read shelf and compares it with what it saw last time. Nothing leaves your server and nothing is kept apart
+  from page counts and dates for those series.
 - Incognito reading sends no progress, keeps nothing on the device, and teaches the time-left estimate nothing.
 - Data saver loads no covers from the server and shows generated ones instead.
 - The bug report in Settings, About is made on the phone only when you tap the button, and you read it before you copy
@@ -237,7 +246,7 @@ Next, roughly in this order. These are ideas, not promises, and there are no dat
 - [x] Sharper PDF zoom (the visible part is rendered again at screen resolution)
 - [x] Update announcement: a note in the app when a newer version is on GitHub (can be switched off)
 - [x] Read aloud in the background, with lock-screen and notification controls and headset buttons
-- [ ] Quiet notifications when a series on Want to read gets a new chapter
+- [x] Quiet notifications when a series on Want to read gets a new chapter, and when a series finishes downloading
 - [ ] Reading lists and collections
 - [ ] Search inside a book, and your own highlights and notes in EPUB
 - [x] Embedded fonts in EPUB (TrueType and OpenType)
@@ -282,6 +291,10 @@ If something here matters to you, say so in an issue. That is how I decide what 
 - **PDF zoom** shows the soft page for a split second before the sharp one swaps in.
 - **Most testing was on emulators.** Book flip, spine, tabletop and posture changes were built and checked on the Pixel Fold
   emulator. Speed was measured on a Pixel 8a. They have not seen much real foldable hardware yet.
+- **New chapter notices are a guess from the server's page count and date**, so a rescan that adds pages, or a chapter
+  that was added a while ago and only now scanned, can also trigger one. The look is every six hours or so, when
+  Android runs it and there is a network, so a notice can be a few hours late. Away from a home server it finds
+  nothing and tries again at the next time. It says that a chapter came in, not which.
 - **Widgets use the system wallpaper colours**, not the colours or shapes you pick in Klover.
 - **Time left is rough** until it has learned your pace, which is why it shows a range.
 - **Resume position can differ by one page from Kavita's web reader** when you switch between them mid-chapter.

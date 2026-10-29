@@ -15,6 +15,11 @@ import com.romanianguy.klover.data.garden.BadgeWatcher
 import com.romanianguy.klover.data.history.ContinueShortcut
 import com.romanianguy.klover.data.history.LastReadStore
 import com.romanianguy.klover.data.marks.MarkQueue
+import com.romanianguy.klover.data.notify.AppVisibility
+import com.romanianguy.klover.data.notify.DownloadNotices
+import com.romanianguy.klover.data.notify.NewChapterJob
+import com.romanianguy.klover.data.notify.NewChapters
+import com.romanianguy.klover.data.notify.Notifier
 import com.romanianguy.klover.data.prefs.SeriesReaderStore
 import com.romanianguy.klover.data.prefs.SettingsStore
 import com.romanianguy.klover.data.profiles.ProfileStore
@@ -45,6 +50,7 @@ class KloverApp : Application(), SingletonImageLoader.Factory {
             modules(appModule)
         }
         keepCrashes()
+        registerActivityLifecycleCallbacks(AppVisibility)
         // only the container is built here, on the thread the first window waits for; the stores, watchers and download manager
         // take a good part of a second, so they're created off the main thread
         Thread({
@@ -81,6 +87,7 @@ class KloverApp : Application(), SingletonImageLoader.Factory {
         }
         get<BadgeWatcher>() // watches for badges from the start
         get<WidgetUpdater>().start() // keeps the home screen widgets up to date
+        startNotifications(scope)
         get<ReadingStats>()
         // marks kept for later start going out at once, and again whenever the network comes back
         val marks = get<MarkQueue>()
@@ -90,6 +97,24 @@ class KloverApp : Application(), SingletonImageLoader.Factory {
         get<ReadingPace>()
         get<ReadingAccuracy>()
         get<SeriesReaderStore>() // moves the choices from before accounts to the first account
+    }
+
+    // the look at the Want to read shelf runs while the setting is on; turning it on starts from how the shelf is now, so
+    // what was already there is not announced
+    private fun startNotifications(scope: CoroutineScope) {
+        get<Notifier>().createChannels()
+        get<DownloadNotices>().start()
+        val checker = get<NewChapters>()
+        scope.launch {
+            get<SettingsStore>().settings.map { it.notifyNewChapters }.distinctUntilChanged().collect { on ->
+                if (on) {
+                    NewChapterJob.schedule(this@KloverApp)
+                    if (checker.needsBaseline) checker.check(silent = true)
+                } else {
+                    NewChapterJob.cancel(this@KloverApp)
+                }
+            }
+        }
     }
 
     // covers load through the same OkHttp client as the API so they share the session and its auth

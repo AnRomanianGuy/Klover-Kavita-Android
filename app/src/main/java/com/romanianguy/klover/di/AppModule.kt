@@ -3,6 +3,7 @@ package com.romanianguy.klover.di
 import com.romanianguy.klover.BuildConfig
 import com.romanianguy.klover.data.backup.BackupManager
 import com.romanianguy.klover.data.chapters.InnerReadMarks
+import com.romanianguy.klover.data.covers.CoverBitmaps
 import com.romanianguy.klover.data.diagnostics.DiagnosticsCollector
 import com.romanianguy.klover.data.diagnostics.ProblemLog
 import com.romanianguy.klover.data.downloads.DownloadFiles
@@ -23,6 +24,9 @@ import com.romanianguy.klover.data.network.KavitaJson
 import com.romanianguy.klover.data.network.PLACEHOLDER_BASE_URL
 import com.romanianguy.klover.data.network.ServerUrls
 import com.romanianguy.klover.data.network.buildKavitaClient
+import com.romanianguy.klover.data.notify.DownloadNotices
+import com.romanianguy.klover.data.notify.NewChapters
+import com.romanianguy.klover.data.notify.Notifier
 import com.romanianguy.klover.data.prefs.SeriesReaderStore
 import com.romanianguy.klover.data.prefs.SettingsStore
 import com.romanianguy.klover.data.profiles.ProfileStore
@@ -50,6 +54,8 @@ import com.romanianguy.klover.ui.reader.book.sectionTextLength
 import com.romanianguy.klover.ui.series.SeriesViewModel
 import com.romanianguy.klover.ui.settings.SettingsViewModel
 import com.romanianguy.klover.widget.WidgetUpdater
+import java.io.File
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -65,8 +71,6 @@ import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
-import java.io.File
-import java.util.concurrent.TimeUnit
 
 val appModule = module {
     single { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
@@ -145,7 +149,11 @@ val appModule = module {
     single { ReadingStats(get(), get()) }
     single { YearRecapNotice(get(), get()) }
     single { LastReadStore(get(), get()) }
+    single { CoverBitmaps(androidContext(), get()) }
     single { WidgetUpdater(androidContext(), get(), get(), get(), get(), get(), get(), get()) }
+    single { Notifier(androidContext()) }
+    single { NewChapters(get(), get(), get(), get(), get(), get(), get()) }
+    single { DownloadNotices(get(), get(), get(), get(), get()) }
     single { ReadingHistory(get(), get()) }
     single { Bookmarks(get(), get()) }
     single {

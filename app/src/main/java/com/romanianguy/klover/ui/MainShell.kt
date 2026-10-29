@@ -124,7 +124,11 @@ fun MainShell(startTab: TopLevelDestination = TopLevelDestination.Home) {
         val request = launch ?: return@LaunchedEffect
         if (activeAccount == null) return@LaunchedEffect
         LaunchRequests.pending.value = null
-        if (request.account == activeAccount) navigator.push(ReaderKey(request.chapterId))
+        if (request.account != activeAccount) return@LaunchedEffect
+        when (request) {
+            is LaunchRequests.Continue -> navigator.push(ReaderKey(request.chapterId))
+            is LaunchRequests.OpenSeries -> openSeries(request.seriesId)
+        }
     }
 
     // each time the app is opened (a start, or coming back to it) with the setting on, ask whether a newer version is out

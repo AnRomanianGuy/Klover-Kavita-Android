@@ -14,18 +14,12 @@ import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.graphics.ColorUtils
-import coil3.SingletonImageLoader
-import coil3.request.ImageRequest
-import coil3.request.SuccessResult
-import coil3.request.allowHardware
-import coil3.size.Size
-import coil3.toBitmap
 import com.romanianguy.klover.MainActivity
 import com.romanianguy.klover.R
+import com.romanianguy.klover.data.covers.CoverBitmaps
 import com.romanianguy.klover.data.history.ContinueShortcut
 import com.romanianguy.klover.data.history.LastRead
 import com.romanianguy.klover.data.history.LastReadStore
-import com.romanianguy.klover.data.network.ServerUrls
 import com.romanianguy.klover.data.prefs.SettingsStore
 import com.romanianguy.klover.data.session.AccountStorage
 import com.romanianguy.klover.data.session.SessionManager
@@ -72,7 +66,7 @@ class WidgetUpdater(
     private val stats: ReadingStats,
     private val settings: SettingsStore,
     private val accounts: AccountStorage,
-    private val urls: ServerUrls,
+    private val covers: CoverBitmaps,
     private val scope: CoroutineScope,
 ) {
     private val nudge = MutableStateFlow(0)
@@ -198,7 +192,7 @@ class WidgetUpdater(
         val file = File(dir, "cover-$seriesId.jpg")
         val fresh = file.isFile && System.currentTimeMillis() - file.lastModified() < COVER_MAX_AGE_MS
         if (!fresh) {
-            val fetched = fetchCover(seriesId)
+            val fetched = covers.series(seriesId, COVER_WIDTH, COVER_HEIGHT)
             if (fetched != null) {
                 runCatching {
                     dir.listFiles()?.filter { it != file }?.forEach { it.delete() }
@@ -208,17 +202,6 @@ class WidgetUpdater(
             }
         }
         return if (file.isFile) runCatching { BitmapFactory.decodeFile(file.path) }.getOrNull() else null
-    }
-
-    private suspend fun fetchCover(seriesId: Int): Bitmap? {
-        val url = urls.seriesCover(seriesId) ?: return null
-        val request = ImageRequest.Builder(context)
-            .data(url)
-            .size(Size(COVER_WIDTH, COVER_HEIGHT))
-            .allowHardware(false)
-            .build()
-        val result = runCatching { SingletonImageLoader.get(context).execute(request) }.getOrNull()
-        return (result as? SuccessResult)?.image?.let { runCatching { it.toBitmap() }.getOrNull() }
     }
 
     // ---- streak ----

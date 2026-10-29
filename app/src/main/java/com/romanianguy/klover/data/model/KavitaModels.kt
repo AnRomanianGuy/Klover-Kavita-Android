@@ -58,6 +58,9 @@ data class SeriesDto(
     val userRating: Float = 0f,
     val primaryColor: String? = null,
     val secondaryColor: String? = null,
+    // when the newest chapter came in; how a new chapter on the Want to read shelf is noticed
+    val lastChapterAdded: String? = null,
+    val lastChapterAddedUtc: String? = null,
 )
 
 @Serializable

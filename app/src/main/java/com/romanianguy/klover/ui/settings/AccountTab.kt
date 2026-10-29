@@ -1,5 +1,7 @@
 package com.romanianguy.klover.ui.settings
 
+import android.content.Intent
+import android.provider.Settings
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -11,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.AlertDialog
@@ -21,19 +24,25 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.app.NotificationManagerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.romanianguy.klover.BuildConfig
 import com.romanianguy.klover.R
 import com.romanianguy.klover.data.prefs.PrefKeys
 import com.romanianguy.klover.ui.common.ConnectedChoiceGroup
+import com.romanianguy.klover.ui.common.rememberNotificationAsker
 import com.romanianguy.klover.ui.common.reveal
 import com.romanianguy.klover.ui.profiles.ProfileSettingsSection
 import java.time.LocalDate
@@ -61,6 +70,7 @@ internal fun AccountTab(state: SettingsUiState, vm: SettingsViewModel) {
         )
     }
     DownloadsGroup(state, vm)
+    NotificationsGroup(state, vm)
     StorageGroup(vm)
     BackupGroup(
         onExport = { exportLauncher.launch("klover-backup-${LocalDate.now()}.json") },
@@ -223,6 +233,59 @@ private fun DownloadsGroup(state: SettingsUiState, vm: SettingsViewModel) {
                     onChange = { vm.set(PrefKeys.SMART_CLEANUP, it) },
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun NotificationsGroup(state: SettingsUiState, vm: SettingsViewModel) {
+    val context = LocalContext.current
+    val askPermission = rememberNotificationAsker()
+    var allowed by remember { mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled()) }
+    // coming back from the permission dialog or the system settings
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) allowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    SettingsGroup(R.string.settings_notifications, Modifier.reveal(2)) {
+        SwitchSetting(
+            title = R.string.settings_notify_new_chapters,
+            hint = R.string.settings_notify_new_chapters_hint,
+            checked = state.settings.notifyNewChapters,
+            onChange = {
+                if (it) askPermission()
+                vm.set(PrefKeys.NOTIFY_NEW_CHAPTERS, it)
+            },
+        )
+        SwitchSetting(
+            title = R.string.settings_notify_downloads,
+            hint = R.string.settings_notify_downloads_hint,
+            checked = state.settings.notifyDownloads,
+            onChange = {
+                if (it) askPermission()
+                vm.set(PrefKeys.NOTIFY_DOWNLOADS, it)
+            },
+        )
+        if (!allowed && (state.settings.notifyNewChapters || state.settings.notifyDownloads)) {
+            ListItem(
+                modifier = Modifier.clickable {
+                    context.startActivity(
+                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                },
+                leadingContent = {
+                    Icon(Icons.Filled.NotificationsOff, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                },
+                overlineContent = { Text(stringResource(R.string.settings_notify_blocked)) },
+                content = { Text(stringResource(R.string.settings_notify_blocked_hint)) },
+                colors = rowColors(),
+            )
         }
     }
 }
