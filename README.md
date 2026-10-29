@@ -221,23 +221,45 @@ random books. Instrumented tests cover gestures, encryption and laying out hundr
 
 ## Roadmap
 
-No dates, and none of this is a promise.
+Done so far: the three readers, offline downloads with smart downloads, foldable book mode and tabletop mode, profiles,
+reading stats and time-left estimates, themes, read aloud, page tools for comics, seasonal decorations and a report
+you can send when something breaks.
 
-- Notifications when a Want to read series gets a new chapter
-- Reading lists and collections
-- Search inside a book, highlights and notes, bookmarks and footnote pop-ups in EPUB
-- Comic guided view (panel by panel)
-- A dyslexia-friendly font and an accessibility pass
-- Automatic backup to a folder you pick
-- Home screen widgets
-- Automatic builds and checks on GitHub
-- F-Droid and IzzyOnDroid
-- More languages
-- Reader and download settings per account
-- Retry for progress that could not be sent when the connection dropped as a chapter closed
-- More than one server, shown together. Ids, progress and downloads are per server today, so this is a large change.
+Next, roughly in this order. These are ideas, not promises, and there are no dates:
 
-If one of these matters to you, say so in an issue. That is how I decide the order.
+- [x] **First release: a downloadable APK on GitHub Releases** (v1.0, early)
+- [x] Publish the source code
+- [x] Sharper PDF zoom (the visible part is rendered again at screen resolution)
+- [x] Update announcement: a note in the app when a newer version is on GitHub (can be switched off)
+- [x] Read aloud in the background, with lock-screen and notification controls and headset buttons
+- [ ] Quiet notifications when a series on Want to read gets a new chapter
+- [ ] Reading lists and collections
+- [ ] Search inside a book, and your own highlights and notes in EPUB
+- [x] Embedded fonts in EPUB (TrueType and OpenType)
+- [ ] Footnote pop-ups in EPUB
+- [ ] Comic guided view: panel by panel zoom
+- [x] Manga tools: trim white borders, auto contrast and a touch-up, and detection of direction and webtoon style
+- [ ] A dyslexia-friendly font and an accessibility pass (TalkBack labels, larger touch targets)
+- [ ] Automatic backup to a folder you pick
+- [x] A shareable "year in reading" recap card, with a note on Home when it is ready
+- [x] Seasonal events: Halloween, St. Patrick's Day, and Christmas running into New Year
+- [ ] More seasonal events (Valentine's, Easter)
+- [ ] Home screen widgets: continue reading and streak
+- [ ] Automatic builds and checks on GitHub for every push and release
+- [x] Install and update with Obtainium (straight from the GitHub releases)
+- [ ] F-Droid (sent, in review) and IzzyOnDroid
+- [x] A "report a problem" button in About, where you read the report and choose what to share
+- [ ] More languages (the UI is English only today)
+- [ ] Bookmarks in the EPUB reader (comics have them already)
+- [x] EPUB tables, SVG images, pictures in text and more of the book's CSS
+- [ ] Chapter thumbnails in the volume sheet
+- [ ] Downloads and reader settings per account (stats already are)
+- [ ] Retry for reading progress that could not be sent because the connection dropped as a chapter closed
+- [ ] More testing on real foldables and tablets, and on more Kavita versions
+- [ ] More than one server: sign in to several Kavita servers, and maybe other kinds of server later, and show their
+  libraries together as one. Series ids, progress and downloads are per server today, so this is a big one
+
+If something here matters to you, say so in an issue. That is how I decide what comes first.
 
 ## Known issues
 
