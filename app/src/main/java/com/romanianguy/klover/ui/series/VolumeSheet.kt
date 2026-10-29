@@ -205,6 +205,8 @@ internal fun VolumeSheet(
 
     PageSheet(onDismissRequest = onDismiss) {
         val list = rows
+        // rows leave and re-enter the composition while scrolling; only the first showing gets the entrance
+        val entered = remember { mutableSetOf<String>() }
         LazyColumn(contentPadding = PaddingValues(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             item(key = "header") {
                 SheetHeader(
@@ -242,6 +244,7 @@ internal fun VolumeSheet(
                             ChapterRow(
                                 row = row,
                                 index = index,
+                                entered = entered,
                                 shape = shape,
                                 read = read,
                                 download = download,
@@ -503,6 +506,7 @@ private fun SheetHeader(
 private fun ChapterRow(
     row: VolumeRow,
     index: Int,
+    entered: MutableSet<String>,
     shape: Shape,
     read: Float,
     download: DownloadBadge,
@@ -514,7 +518,8 @@ private fun ChapterRow(
     val style = LocalAppSettings.current.motionStyle
     val done = read >= READ
 
-    var shown by remember { mutableStateOf(style == MotionStyle.Reduced || index > 9) }
+    val plays = remember { style != MotionStyle.Reduced && index <= 9 && entered.add(row.key) }
+    var shown by remember { mutableStateOf(!plays) }
     LaunchedEffect(Unit) {
         if (!shown) {
             delay(index * 40L)
