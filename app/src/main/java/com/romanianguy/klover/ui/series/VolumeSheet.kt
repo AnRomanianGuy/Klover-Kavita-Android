@@ -134,10 +134,18 @@ internal fun VolumeSheet(
     ) -> Int,
     downloads: Map<Int, DownloadEntry>,
     canDownload: Boolean,
+    thumbnailOf: (chapterId: Int, page: Int) -> String?,
     onToggleDownload: (file: ChapterDto, part: PageRange?) -> Unit,
     onDownloadMany: (parts: List<Pair<ChapterDto, PageRange?>>) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    // data saver does not fetch pictures a person did not ask for, so the rows keep their number badge
+    val dataSaver = LocalAppSettings.current.dataSaver
+    fun thumbOf(row: VolumeRow): String? {
+        val page = thumbnailPage(row.file, row.startPage) ?: return null
+        return thumbnailOf(row.file.id, page)?.takeUnless { dataSaver && it.startsWith("http", ignoreCase = true) }
+    }
+
     val files = remember(tile.key) { tile.chapters.sortedBy { it.minNumber } }
     val single = files.singleOrNull()
     val chapterLabel = stringResource(R.string.series_chapter)
@@ -265,6 +273,7 @@ internal fun VolumeSheet(
                                 shape = shape,
                                 read = read,
                                 download = download,
+                                thumbnail = thumbOf(row),
                                 onOpen = {
                                     onDismiss()
                                     if (row.startPage >= 0) onReadFrom(
@@ -527,6 +536,7 @@ private fun ChapterRow(
     shape: Shape,
     read: Float,
     download: DownloadBadge,
+    thumbnail: String?,
     onOpen: () -> Unit,
     onHold: () -> Unit,
 ) {
@@ -575,7 +585,20 @@ private fun ChapterRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            ChapterBadge(number = row.number.ifBlank { (index + 1).toString() }, read = read)
+            val number = row.number.ifBlank { (index + 1).toString() }
+            if (thumbnail != null) {
+                ChapterThumb(
+                    url = thumbnail,
+                    number = number,
+                    // a title that already says the number does not need it twice
+                    showNumber = row.number.isNotBlank() && !row.title.contains(row.number),
+                    progress = read,
+                    done = done,
+                    fallback = { ChapterBadge(number = number, read = read) },
+                )
+            } else {
+                ChapterBadge(number = number, read = read)
+            }
             Column(Modifier.weight(1f)) {
                 Text(
                     row.title,

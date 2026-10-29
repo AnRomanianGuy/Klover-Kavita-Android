@@ -341,6 +341,7 @@ fun SeriesScreen(
             onMarkInner = viewModel::markInner,
             downloads = downloadsByChapter,
             canDownload = (state.series as? Loadable.Ready)?.value != null,
+            thumbnailOf = { chapterId, page -> thumbnailUrl(urls, downloads, chapterId, page) },
             onToggleDownload = { file, part ->
                 val owner = (state.series as? Loadable.Ready)?.value
                 val entry = downloadsByChapter[file.id]

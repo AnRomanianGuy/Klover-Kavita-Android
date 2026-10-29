@@ -55,6 +55,10 @@ test it on my own phones and review every change, but a large share of the code 
 - **Read aloud.** The highlight now follows justified lines exactly, and a tap or long press lands on the word under
   your finger. A sentence no longer ends at Mr., Dr. or an initial, closing quotes stay with their sentence, and
   Japanese and Chinese text is split at 。！？. The marks stay readable on vivid wallpaper colours.
+- **Chapter thumbnails.** The list of chapters in a volume shows a picture for each one: its own cover, or for a chapter
+  inside a comic file the page it starts at. The bar along the bottom shows how far you are, and a read chapter is
+  dimmed with a check. Downloaded chapters keep their pictures offline, books and PDFs keep the number, and Data
+  saver turns the pictures off.
 - **Quiet notifications.** Turn on New chapters in Settings and Klover looks at your Want to read shelf a few times a day
   and says so when a series gets a new chapter: one notice for each, with its cover, stacked into one when there are
   several. Tapping it opens the series. A series that finishes downloading gets a notice too, when Klover is not
@@ -272,7 +276,7 @@ Next, roughly in this order. These are ideas, not promises, and there are no dat
 - [ ] More languages (the UI is English only today)
 - [ ] Bookmarks in the EPUB reader (comics have them already)
 - [x] EPUB tables, SVG images, pictures in text and more of the book's CSS
-- [ ] Chapter thumbnails in the volume sheet
+- [x] Chapter thumbnails in the volume sheet
 - [ ] Downloads and reader settings per account (stats already are)
 - [ ] Retry for reading progress that could not be sent because the connection dropped as a chapter closed
 - [ ] More testing on real foldables and tablets, and on more Kavita versions

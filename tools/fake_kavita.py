@@ -299,6 +299,7 @@ def chapter_dto(s, v, c):
 
 
 LOOSE = 0  # --loose N: chapters that belong to no volume
+INNER = 0  # --inner N: pages are named like ch001_001.png, a chapter every N pages, so a file shows chapters inside it
 
 
 def loose_chapter_dto(s, n):
@@ -768,7 +769,7 @@ class Handler(BaseHTTPRequestHandler):
             cid = g("chapterId")
             s, v, c = decode_chapter(cid)
             dims = [{"width": 1600 if is_wide(s, v, c, i) else 800, "height": 2400 if s == WEBTOON else 4000 if s == TALL_TEST else 1200, "pageNumber": i,
-                     "fileName": f"{i}.png", "isWide": is_wide(s, v, c, i)} for i in range(pages_for(s))]
+                     "fileName": page_name(i), "isWide": is_wide(s, v, c, i)} for i in range(pages_for(s))]
             return self.send(200, {
                 "chapterNumber": str(v * CHAPS + c), "volumeNumber": str(v), "volumeId": s * 100 + v,
                 "seriesName": SERIES_BY_ID[s]["name"], "seriesFormat": SERIES_BY_ID[s]["format"], "seriesId": s, "libraryId": SERIES_BY_ID[s]["libraryId"],
@@ -813,18 +814,27 @@ class Handler(BaseHTTPRequestHandler):
         self.send(404, "")
 
 
+def page_name(i):
+    return f"ch{i // INNER + 1:03d}_{i + 1:03d}.png" if INNER else f"{i}.png"
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=5055)
     ap.add_argument("--token-ttl", type=int, default=0)
     ap.add_argument("--showcase", action="store_true", help="serve original generated artwork and prose (for screenshots and recordings)")
     ap.add_argument("--loose", type=int, default=0, help="chapters that belong to no volume, listed twice like Kavita does")
+    ap.add_argument("--chaps", type=int, default=0, help="files in each volume (default 2); 1 makes a volume one file, which shows the chapters inside it")
+    ap.add_argument("--inner", type=int, default=0, help="name pages like ch001_001.png with a new chapter every N pages")
     ap.add_argument("--font", default="", help="a .ttf file to serve to the style test book as its embedded font")
     ap.add_argument("--delay", type=float, default=0.0, help="seconds to wait before serving each page / picture / PDF")
     args = ap.parse_args()
     Handler.ttl = args.token_ttl
     FONT_FILE = args.font
     LOOSE = args.loose
+    INNER = args.inner
+    if args.chaps:
+        CHAPS = args.chaps
     if args.showcase:
         install_showcase()
     Handler.delay = args.delay
