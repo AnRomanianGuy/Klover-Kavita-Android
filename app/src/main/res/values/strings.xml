@@ -387,7 +387,7 @@
     <string name="profile_remove">Remove this profile</string>
     <string name="profile_sign_out_remove">Sign out and remove this profile</string>
     <string name="profile_remove_title">Remove %s?</string>
-    <string name="profile_remove_body">Its saved sign-in and picture are removed from this device. Its reading history stays, and signing in again brings it back.</string>
+    <string name="profile_remove_body">Its saved sign-in, picture and downloads are removed from this device. Its reading history stays, and signing in again brings it back.</string>
     <string name="profile_remove_confirm">Remove</string>
     <string name="profile_sign_in_again">Sign in again</string>
     <string name="profile_settings_hint">Tap to change the name, ring, shape or picture.</string>

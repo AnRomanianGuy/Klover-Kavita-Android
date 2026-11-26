@@ -16,6 +16,7 @@ import com.romanianguy.klover.data.prefs.SettingsStore
 import com.romanianguy.klover.data.repo.ReaderRepository
 import com.romanianguy.klover.data.repo.TocEntry
 import com.romanianguy.klover.data.repo.flattenToc
+import com.romanianguy.klover.data.session.AccountStorage
 import com.romanianguy.klover.data.session.SessionManager
 import com.romanianguy.klover.data.session.SessionState
 import com.romanianguy.klover.data.stats.ReadingAccuracy
@@ -41,6 +42,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.Callback
@@ -70,14 +73,31 @@ class DownloadManager(
     private val urls: ServerUrls,
     private val sessions: SessionManager,
     private val settings: SettingsStore,
-    private val files: DownloadFiles,
-    private val store: DownloadStore,
+    private val folders: DownloadFolders,
+    private val accounts: AccountStorage,
     private val accuracy: ReadingAccuracy,
     private val measure: (html: String) -> Int,
 ) {
+    // the folder and index of one account; signed out there is none, and nothing is listed or saved
+    private class Bucket(val key: String?, val files: DownloadFiles, val store: DownloadStore)
+
+    private val none = Bucket(null, DownloadFiles(File(folders.base, "none")), DownloadStore(File(folders.base, "none/index.json")))
+
     private val lock = Any()
     private val all = MutableStateFlow<Map<Int, DownloadEntry>>(emptyMap())
     private val jobs = HashMap<Int, Job>()
+
+    // the bucket and the entries in `all` change together, under `lock`
+    @Volatile
+    private var bucket: Bucket = none
+
+    // true while the account is changing: nothing new starts
+    @Volatile
+    private var changing = false
+
+    private val switching = Mutex()
+
+    private val files: DownloadFiles get() = bucket.files
 
     @Volatile
     private var serviceRunning = false
@@ -109,14 +129,19 @@ class DownloadManager(
     val offline: StateFlow<Boolean> = _network.map { !it.online }.stateIn(scope, SharingStarted.Eagerly, false)
 
     init {
-        files.root.mkdirs()
-        // anything in flight when the app stopped starts again
-        all.value = store.load().associateBy { it.chapterId }.mapValues { (_, e) ->
-            if (e.state == DownloadState.Running) e.copy(state = DownloadState.Queued) else e
-        }
+        folders.base.mkdirs()
+        // read now, not later: a reader opened as the app starts must already see the copies on the device
+        val first = load(accounts.key.value)
+        bucket = first.first
+        all.value = first.second
         scope.launch {
-            all.drop(1).debounce(400).collect { runCatching { store.save(it.values.toList()) } }
+            // an older map is skipped: it belongs to the account before a switch, which saved it already
+            all.drop(1).debounce(400).collect { map ->
+                val held = synchronized(lock) { bucket.takeIf { map === all.value } }
+                if (held?.key != null) runCatching { held.store.save(map.values.toList()) }
+            }
         }
+        scope.launch { accounts.key.collect { switchTo(it) } }
         watchNetwork()
         sweepOrphans()
         scope.launch { maxParallel.drop(1).collect { pump() } }
@@ -149,9 +174,57 @@ class DownloadManager(
         }
     }
 
+    // the downloads of an account, with what the folders hold from before accounts handed over to it
+    private fun load(key: String?): Pair<Bucket, Map<Int, DownloadEntry>> {
+        if (key == null) return none to emptyMap()
+        sessions.current?.serverUrl?.let { server -> runCatching { folders.adopt(key, server) } }
+        val next = Bucket(key, folders.files(key), folders.store(key))
+        next.files.root.mkdirs()
+        // anything in flight when the app stopped starts again
+        val entries = next.store.load().associateBy { it.chapterId }.mapValues { (_, e) ->
+            if (e.state == DownloadState.Running) e.copy(state = DownloadState.Queued) else e
+        }
+        return next to entries
+    }
+
+    // another account: what runs stops and is saved with the old one, then the new one's downloads take its place
+    private suspend fun switchTo(key: String?) {
+        switching.withLock {
+            if (bucket.key == key) return
+            try {
+                val running = synchronized(lock) {
+                    changing = true
+                    jobs.values.toList()
+                }
+                requeueRunning()
+                // a job writes to the folder of the account it started under, so it must be done before the folder changes
+                running.forEach { it.join() }
+                val next = withContext(Dispatchers.IO) { load(key) }
+                synchronized(lock) {
+                    if (bucket.key != null) runCatching { bucket.store.save(all.value.values.toList()) }
+                    bucket = next.first
+                    all.value = next.second
+                }
+            } finally {
+                changing = false
+            }
+            sweepOrphans()
+            pump()
+        }
+    }
+
+    // a removed account takes its downloads with it
+    fun forgetAccount(key: String) {
+        scope.launch(Dispatchers.IO) {
+            if (bucket.key == key) switchTo(null)
+            switching.withLock { if (bucket.key != key) folders.delete(key) }
+        }
+    }
+
     // auto marks smart downloads: they never touch a chapter that already has an entry
     fun enqueue(requests: List<DownloadRequest>, auto: Boolean = false) {
         val server = sessions.current?.serverUrl ?: return
+        if (changing || bucket.key != accounts.key.value) return
         val now = System.currentTimeMillis()
         all.update { map ->
             var result = map
@@ -208,9 +281,9 @@ class DownloadManager(
     // free space, counting what Android would clear from caches if it had to
     private fun freeBytes(): Long = try {
         val manager = context.getSystemService(StorageManager::class.java)
-        manager.getAllocatableBytes(manager.getUuidForPath(files.root))
+        manager.getAllocatableBytes(manager.getUuidForPath(folders.base))
     } catch (e: IOException) {
-        files.root.usableSpace
+        folders.base.usableSpace
     }
 
     private suspend fun planAheadNow(info: ChapterInfoDto, chapterId: Int) {
@@ -260,6 +333,7 @@ class DownloadManager(
     }
 
     fun remove(chapterIds: Collection<Int>) {
+        val from = bucket
         val stopping = synchronized(lock) {
             val running = chapterIds.mapNotNull { jobs[it] }
             running.forEach { it.cancel() }
@@ -267,19 +341,23 @@ class DownloadManager(
             running
         }
         scope.launch(Dispatchers.IO) {
-            // wait for the cancelled job to stop writing, and skip chapters that were queued again
+            // wait for the cancelled job to stop writing, and skip chapters that were queued again. After a switch of
+            // account the old folder is checked by the sweep when that account is back
             stopping.forEach { it.join() }
-            chapterIds.filter { it !in all.value }.forEach { files.delete(it) }
+            if (bucket !== from) return@launch
+            chapterIds.filter { it !in all.value }.forEach { from.files.delete(it) }
         }
     }
 
+    // folders no entry knows, left by a crash; only the account in use, and only while it still is
     private fun sweepOrphans() {
         scope.launch(Dispatchers.IO) {
             delay(ORPHAN_SWEEP_DELAY_MS) // not while the app is starting
-            if (!store.isReadable()) return@launch
-            files.root.listFiles()?.filter { it.isDirectory }?.forEach { dir ->
+            val held = bucket
+            if (held.key == null || !held.store.isReadable()) return@launch
+            held.files.root.listFiles()?.filter { it.isDirectory }?.forEach { dir ->
                 val id = dir.name.toIntOrNull() ?: return@forEach
-                if (id !in all.value) dir.deleteRecursively()
+                if (bucket === held && id !in all.value) dir.deleteRecursively()
             }
         }
     }
@@ -292,10 +370,11 @@ class DownloadManager(
             return
         }
         update(chapterId) { copy(ranges = rest) }
+        val from = bucket
         scope.launch(Dispatchers.IO) {
             val keep = pagesOf(rest).toSet()
-            for (page in range.from until range.until) if (page !in keep) files.page(chapterId, page).delete()
-            update(chapterId) { copy(bytes = files.size(chapterId)) }
+            for (page in range.from until range.until) if (page !in keep) from.files.page(chapterId, page).delete()
+            if (bucket === from) update(chapterId) { copy(bytes = from.files.size(chapterId)) }
         }
     }
 
@@ -349,9 +428,12 @@ class DownloadManager(
     }
 
     suspend fun syncPending() {
+        val from = bucket
         val pending = all.value.values.filter { it.isCompleted && it.pendingSync && it.localPagesRead >= 0 }
         for (entry in pending) {
-            val info = files.readInfo(entry.chapterId) ?: continue
+            // the progress goes out under the signed-in account, so it must still be the one these belong to
+            if (bucket !== from) return
+            val info = from.files.readInfo(entry.chapterId) ?: continue
             val ok = runCatching { readerRepo.saveProgress(info, entry.chapterId, entry.localPagesRead) }.isSuccess
             if (ok) update(entry.chapterId) { copy(pendingSync = false) }
         }
@@ -365,7 +447,7 @@ class DownloadManager(
     private fun pump() {
         synchronized(lock) {
             val server = sessions.current?.serverUrl ?: return
-            if (!allowed()) return
+            if (changing || !allowed()) return
             val room = maxParallel.value - jobs.size
             if (room > 0) {
                 val unmetered = _network.value.unmetered

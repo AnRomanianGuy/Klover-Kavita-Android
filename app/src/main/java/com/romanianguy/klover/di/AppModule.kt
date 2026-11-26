@@ -6,9 +6,8 @@ import com.romanianguy.klover.data.chapters.InnerReadMarks
 import com.romanianguy.klover.data.covers.CoverBitmaps
 import com.romanianguy.klover.data.diagnostics.DiagnosticsCollector
 import com.romanianguy.klover.data.diagnostics.ProblemLog
-import com.romanianguy.klover.data.downloads.DownloadFiles
+import com.romanianguy.klover.data.downloads.DownloadFolders
 import com.romanianguy.klover.data.downloads.DownloadManager
-import com.romanianguy.klover.data.downloads.DownloadStore
 import com.romanianguy.klover.data.files.PdfCache
 import com.romanianguy.klover.data.garden.BadgeWatcher
 import com.romanianguy.klover.data.garden.YearRecapNotice
@@ -188,8 +187,7 @@ val appModule = module {
             ),
         )
     }
-    single { DownloadFiles(File(androidContext().filesDir, "downloads")) }
-    single { DownloadStore(File(androidContext().filesDir, "downloads/index.json")) }
+    single { DownloadFolders(File(androidContext().filesDir, "downloads")) }
     single { DownloadManager(androidContext(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), ::sectionTextLength) }
 
     viewModel { LoginViewModel(get(), get()) }

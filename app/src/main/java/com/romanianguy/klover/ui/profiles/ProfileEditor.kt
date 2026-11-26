@@ -58,6 +58,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.romanianguy.klover.R
+import com.romanianguy.klover.data.downloads.DownloadManager
 import com.romanianguy.klover.data.profiles.PROFILE_SHAPES
 import com.romanianguy.klover.data.profiles.PROFILE_TONES
 import com.romanianguy.klover.data.profiles.ProfileStore
@@ -74,10 +75,12 @@ import org.koin.compose.koinInject
 internal fun rememberRemoveProfile(): (SavedProfile) -> Unit {
     val store = koinInject<ProfileStore>()
     val auth = koinInject<AuthRepository>()
+    val downloads = koinInject<DownloadManager>()
     val scope = rememberCoroutineScope()
     return { profile ->
         val inUse = store.activeKey.value == profile.key
         store.remove(profile.key)
+        downloads.forgetAccount(profile.key)
         if (inUse) scope.launch { auth.signOut() }
     }
 }
