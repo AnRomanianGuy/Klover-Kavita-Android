@@ -23,6 +23,13 @@
     <string name="sleep_60">1 hour</string>
     <string name="sleep_section">End of this section</string>
     <string name="read_aloud_voice_missing">This phone has no %1$s voice, so the usual voice reads the book. Add one in the Android text-to-speech settings.</string>
+    <string name="select_copy">Copy</string>
+    <string name="select_look_up">Look up</string>
+    <string name="select_share">Share</string>
+    <string name="select_listen">Listen</string>
+    <string name="select_more">More</string>
+    <string name="select_no_app">No app on this phone can look that up</string>
+    <string name="book_note_go">Go to the note</string>
     <string name="read_aloud_unavailable">No speech engine is available on this device</string>
     <string name="settings_read_aloud">Read aloud</string>
     <string name="settings_read_aloud_speed">Reading speed</string>

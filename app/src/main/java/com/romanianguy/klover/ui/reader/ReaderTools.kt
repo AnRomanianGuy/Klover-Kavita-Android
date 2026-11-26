@@ -56,11 +56,11 @@ class AutoScrollControls(
 )
 
 @Composable
-fun BookmarkButton(viewModel: ReaderViewModel, page: Int) {
+fun BookmarkButton(viewModel: ReaderViewModel, page: Int, span: IntRange? = null) {
     val here by viewModel.bookmarksHere.collectAsStateWithLifecycle()
-    val marked = here.any { it.page == page }
+    val marked = here.any { it.page == page && (span == null || it.place in span) }
     var asking by remember { mutableStateOf(false) }
-    IconButton(onClick = { if (viewModel.toggleBookmark(page)) asking = true }) {
+    IconButton(onClick = { if (viewModel.toggleBookmark(page, span)) asking = true }) {
         AnimatedContent(
             targetState = marked,
             transitionSpec = {
@@ -81,7 +81,7 @@ fun BookmarkButton(viewModel: ReaderViewModel, page: Int) {
         NoteDialog(
             initial = "",
             onSave = { note ->
-                viewModel.setBookmarkNote(page, note)
+                viewModel.setBookmarkNote(page, note, span?.first ?: -1)
                 asking = false
             },
             onSkip = { asking = false },

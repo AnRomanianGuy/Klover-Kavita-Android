@@ -66,8 +66,30 @@ private data class Ctx(
 internal fun parseBookSection(html: String): BookModel {
     val doc = Jsoup.parseBodyFragment(html)
     val css = BookCss.parse(doc.select("style").joinToString("\n") { it.data() })
-    return SectionParser(css.cascade(doc.body()), css.fonts).parse(doc.body())
+    val parsed = SectionParser(css.cascade(doc.body()), css.fonts).parse(doc.body())
+    return BookModel(parsed.blocks, parsed.speech, parsed.fonts, noteTargets(doc.body()))
 }
+
+private const val MAX_NOTES = 400
+private const val MAX_NOTE_CHARS = 900
+private val NOTE_TAGS = setOf("aside", "li", "p", "div", "section", "span", "dd", "blockquote", "td")
+
+// the text a footnote mark can open: short blocks with an id, or the block round an empty anchor with one
+internal fun noteTargets(body: Element): Map<String, String> {
+    val out = LinkedHashMap<String, String>()
+    for (el in body.select("[id]")) {
+        if (out.size >= MAX_NOTES) break
+        var holder: Element? = el
+        if (el.tagName() == "a" || el.text().isBlank()) holder = el.parent()
+        if (holder == null || holder.tagName() !in NOTE_TAGS) continue
+        val text = holder.text().trim()
+        if (text.isNotEmpty() && text.length <= MAX_NOTE_CHARS) out.putIfAbsent(el.id(), text)
+    }
+    return out
+}
+
+// the note an id names in a section that is not the one on show
+internal fun noteIn(html: String, id: String): String? = noteTargets(Jsoup.parseBodyFragment(html).body())[id]
 
 fun sectionTextLength(html: String): Int = parseBookSection(html).speech.length
 
@@ -520,10 +542,21 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
     }?.coerceIn(0.5f, 3f)
 
     private fun linkOf(a: Element): BookLink? {
-        a.attr("kavita-page").toIntOrNull()?.let { return BookLink(section = it, url = null) }
+        val note = looksLikeNoteMark(a)
+        val part = a.attr("kavita-part").ifEmpty { a.attr("kavita-scroll-id") }.removePrefix("#").ifEmpty { null }
+        a.attr("kavita-page").toIntOrNull()?.let { return BookLink(section = it, url = null, anchor = part, note = note) }
         val href = a.attr("href")
-        return if (href.startsWith("http://", true) || href.startsWith("https://", true)) BookLink(section = null, url = href) else null
+        return when {
+            href.startsWith("http://", true) || href.startsWith("https://", true) -> BookLink(section = null, url = href)
+            href.length > 1 && href.startsWith("#") -> BookLink(section = null, url = null, anchor = href.substring(1), note = note)
+            else -> null
+        }
     }
+
+    // a footnote mark is marked up as one, sits in a superscript, or is just a number or a symbol
+    private fun looksLikeNoteMark(a: Element): Boolean =
+        a.attr("epub:type").contains("noteref") || a.attr("role") == "doc-noteref" ||
+            a.parents().any { it.tagName() == "sup" } || NOTE_MARK.matches(a.text().trim())
 
     private class SizeHints(val share: Float?, val width: Float?, val height: Float?)
 
@@ -854,6 +887,7 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
     }
 
     private companion object {
+        val NOTE_MARK = Regex("[\\[(]?[0-9]{1,3}[\\])]?|[*\u2020\u2021\u00a7#]{1,3}")
         // a big first letter stays on its line (it isn't a real drop cap)
         const val MAX_INITIAL = 2.4f
 

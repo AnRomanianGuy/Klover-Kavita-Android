@@ -67,7 +67,7 @@ TAG_OVERRIDES = {WESTERN_TEST: {5}}
 LANGUAGES = {RAW_TEST: "ja"}
 
 STYLE_TITLES = ["Selectors and spacing", "Pictures and SVG", "Tables", "Lists and breaks", "Poems and ruby", "Odds and ends", "Generated text and spans",
-                "Floats, fonts, pictures in lines"]
+                "Floats, fonts, pictures in lines", "Footnotes and notes"]
 # a TrueType file served to the book as its own font (--font PATH); none is kept in the repository
 FONT_FILE = ""
 
@@ -177,6 +177,17 @@ def style_test_html(cid, page, host):
             '<p class="fancy">This paragraph is set in a font the book brings along, whatever the reader font is.</p>'
             f'<p>{WORDS}</p></div>'
         )
+    if page == 8:
+        return (
+            '<div class="chapter"><h1>Footnotes and notes</h1>'
+            f'<p>This sentence has a note<sup><a href="#n1" epub:type="noteref">1</a></sup> and another<a href="#n2">[2]</a> '
+            f'that points further down. {WORDS}</p>'
+            '<p>A link that is not a note: <a href="#contents">back to the contents</a>.</p>'
+            f'<p>{WORDS}{WORDS}</p><p>{WORDS}</p>'
+            '<aside id="n1" epub:type="footnote"><p>1. The first note is short, so it opens in a small sheet over the page.</p></aside>'
+            '<p id="n2">2. The second note is a plain paragraph with an id, found the same way.</p>'
+            '<h2 id="contents">Contents</h2><p>The end.</p></div>'
+        )
     if page == 6:
         return (
             "<style>"
@@ -279,7 +290,7 @@ def pages_for(s):
     if s == WEBTOON:
         return 12
     fmt = SERIES_BY_ID[s]["format"]
-    return 8 if fmt == 4 else (8 if s == STYLE_TEST else 6) if fmt == 3 else PAGES
+    return 8 if fmt == 4 else (9 if s == STYLE_TEST else 6) if fmt == 3 else PAGES
 
 
 def decode_chapter(cid):

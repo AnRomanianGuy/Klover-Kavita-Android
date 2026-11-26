@@ -16,6 +16,8 @@ data class Bookmark(
     val page: Int,
     val note: String = "",
     val at: Long = 0,
+    // for an EPUB, the position in the text of the section; -1 for the others
+    val place: Int = -1,
 )
 
 private const val MAX_BOOKMARKS = 400
@@ -27,6 +29,12 @@ fun toggled(bookmarks: List<Bookmark>, bookmark: Bookmark): List<Bookmark> {
     } else {
         (bookmarks + bookmark).takeLast(MAX_BOOKMARKS)
     }
+}
+
+// a mark in an EPUB belongs to one screen: it counts when its place lies in from..until, and a second tap takes it off
+fun toggledWithin(bookmarks: List<Bookmark>, bookmark: Bookmark, until: Int): List<Bookmark> {
+    val inside = { b: Bookmark -> b.chapterId == bookmark.chapterId && b.page == bookmark.page && b.place in bookmark.place until until }
+    return if (bookmarks.any(inside)) bookmarks.filterNot(inside) else (bookmarks + bookmark).takeLast(MAX_BOOKMARKS)
 }
 
 class Bookmarks(storage: AccountStorage, scope: CoroutineScope) {
@@ -45,8 +53,15 @@ class Bookmarks(storage: AccountStorage, scope: CoroutineScope) {
         return store.data.value.any { it.chapterId == bookmark.chapterId && it.page == bookmark.page }
     }
 
-    fun setNote(chapterId: Int, page: Int, note: String) = store.update { list ->
-        list.map { if (it.chapterId == chapterId && it.page == page) it.copy(note = note.take(300)) else it }
+    fun toggleWithin(bookmark: Bookmark, until: Int): Boolean {
+        store.update { toggledWithin(it, bookmark, until) }
+        return store.data.value.any {
+            it.chapterId == bookmark.chapterId && it.page == bookmark.page && it.place in bookmark.place until until
+        }
+    }
+
+    fun setNote(chapterId: Int, page: Int, note: String, place: Int = -1) = store.update { list ->
+        list.map { if (it.chapterId == chapterId && it.page == page && it.place == place) it.copy(note = note.take(300)) else it }
     }
 
     fun remove(bookmark: Bookmark) = store.update { list -> list - bookmark }

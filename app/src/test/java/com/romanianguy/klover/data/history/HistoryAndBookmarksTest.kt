@@ -67,4 +67,29 @@ class HistoryAndBookmarksTest {
         assertEquals(3, toggled(list, bookmark(6, 3)).size)
         assertFalse(toggled(list, bookmark(5, 3)).any { it.page == 3 && it.chapterId == 5 })
     }
+
+    @Test
+    fun anEpubMarkBelongsToTheScreenItWasMadeOn() {
+        val here = Bookmark(7, 1, "Book", "Chapter", 2, place = 1000)
+        assertEquals(listOf(here), toggledWithin(emptyList(), here, until = 1500))
+        // a mark from before the font changed sits somewhere inside the screen that starts at 1000
+        val older = here.copy(place = 1200)
+        assertTrue(toggledWithin(listOf(older), here, until = 1500).isEmpty())
+    }
+
+    @Test
+    fun anotherScreenOfTheSectionIsAnotherMark() {
+        val first = Bookmark(7, 1, "Book", "Chapter", 2, place = 1000)
+        val second = first.copy(place = 1500)
+        val both = toggledWithin(toggledWithin(emptyList(), first, 1500), second, 2000)
+        assertEquals(2, both.size)
+        assertEquals(listOf(second), toggledWithin(both, first, 1500))
+    }
+
+    @Test
+    fun aMarkWithoutAPlaceKeepsMeaningAPage() {
+        val page = Bookmark(7, 1, "Comic", "Chapter", 4)
+        assertEquals(-1, page.place)
+        assertTrue(toggled(toggled(emptyList(), page), page).isEmpty())
+    }
 }

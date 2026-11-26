@@ -100,7 +100,7 @@ interface BookPageListener {
 
     fun onWordLong(offset: Int)
 
-    fun onLink(section: Int)
+    fun onLink(link: BookLink)
 
     fun onExternalLink(url: String)
 }
@@ -125,6 +125,15 @@ class BookPageController {
     internal var speech: String = ""
     internal val requests = Channel<Int>(Channel.UNLIMITED)
     internal var marked by mutableStateOf(Highlight.None)
+
+    // the stretch of the section's text the reader has picked, null for none
+    var picked by mutableStateOf<IntRange?>(null)
+
+    // the text positions the screen on show covers, from where it starts to where the next screen starts
+    var screenStart by mutableIntStateOf(0)
+        internal set
+    var screenEnd by mutableIntStateOf(0)
+        internal set
 
     // how a turn within a section looks; the reader keeps it current
     internal var turn by mutableStateOf(PageTurn.Slide)
@@ -175,7 +184,7 @@ internal fun BookView(
     var layout by remember(model) { mutableStateOf<BookLayout?>(null) }
     var current by remember(model) { mutableIntStateOf(0) }
     var offset by remember(model) { mutableFloatStateOf(0f) }
-    val place = remember(model) { intArrayOf(-1, 0) } // [anchor, 1 once reported ready]
+    val place = remember(model) { intArrayOf(start.speech, 0) } // [anchor, 1 once reported ready]
     val animation = remember(model) { arrayOfNulls<Job>(1) }
     // finger speed at release (px/s, signed like the drag) so the page carries on at that speed
     val released = remember(model) { floatArrayOf(0f) }
@@ -209,6 +218,8 @@ internal fun BookView(
         probe?.layout = l
         probe?.current = current
         controller.textLeft = if (l.hasText) (model.speech.length - l.firstSpeechOn(current)).coerceAtLeast(0) else 0
+        controller.screenStart = if (l.hasText) l.firstSpeechOn(current) else 0
+        controller.screenEnd = if (l.hasText && current + 1 < l.count) l.firstSpeechOn(current + 1) else model.speech.length
     }
 
     LaunchedEffect(model, style, size, measured) {
@@ -328,7 +339,7 @@ internal fun BookView(
                         if (offset != 0f) return@detectTapGestures
                         val link = hit(l.screens.getOrNull(current), at, slop)?.link
                         when {
-                            link?.section != null -> currentListener.value.onLink(link.section)
+                            link != null && (link.section != null || link.anchor != null) -> currentListener.value.onLink(link)
                             link?.url != null -> currentListener.value.onExternalLink(link.url)
                             else -> {
                                 val f = at.x / size.width
@@ -550,6 +561,7 @@ private fun BookScreen(
                 when (p) {
                     is TextPiece -> clipRect(p.x - pad, p.y, p.x + p.w + pad, p.y + p.h) {
                         val origin = Offset(p.x, p.y - p.top)
+                        controller.picked?.let { paint(p, it.first, it.last + 1, style.word, origin) }
                         if (mark.active) {
                             paint(p, mark.sentenceFrom, mark.sentenceTo, style.selection, origin)
                             paint(p, mark.wordFrom, mark.wordTo, style.word, origin)
@@ -681,7 +693,23 @@ private fun hit(pieces: List<Piece>?, at: Offset, slop: Float): Hit? {
         // only counts when the touch is on its text, not the empty end of the line
         val link = p.block.spans.firstOrNull { it.fmt.link != null && char >= it.start && char < it.end }?.fmt?.link
             ?.takeIf { p.layout.boxOf(char, chars).inflate(slop).contains(local) }
+            ?: smallMarkAt(p, local, slop)
         return Hit(p.block.speechStart + char, link)
+    }
+    return null
+}
+
+// a footnote mark is a character or two high up in the line, so a finger lands beside it: the marks near the touch count
+// with a wider reach than other text
+private fun smallMarkAt(p: TextPiece, local: Offset, slop: Float): BookLink? {
+    val reach = slop * 2
+    for (span in p.block.spans) {
+        val link = span.fmt.link ?: continue
+        if (!link.note) continue
+        for (i in span.start until minOf(span.end, p.charTo)) {
+            if (i < p.charFrom) continue
+            if (p.layout.boxOf(i, p.block.text).inflate(reach).contains(local)) return link
+        }
     }
     return null
 }

@@ -41,7 +41,14 @@ private const val SLOW_LOAD_MS = 500L
 
 // one section as the page shows it: its number, what it parsed to, where it opens and the direction it came in from
 // (1 from the right, -1 from the left, 0 no slide)
-internal class Arrival(val key: Int, val section: Int, val model: BookModel, val start: Float, val direction: Int) {
+internal class Arrival(
+    val key: Int,
+    val section: Int,
+    val model: BookModel,
+    val start: Float,
+    val direction: Int,
+    val speech: Int = -1,
+) {
     val probe = BookProbe()
 }
 
@@ -98,7 +105,9 @@ internal class SectionStage(
         if (showing?.section == section) return
         val old = showing
         val step = if (old == null) 0 else section - old.section
-        val next = Arrival(++arrivalKeys, section, parsed, position.resumeAt, if (step == 1 || step == -1) step else 0)
+        val next = Arrival(
+            ++arrivalKeys, section, parsed, position.resumeAt, if (step == 1 || step == -1) step else 0, position.resumeSpeech,
+        )
         if (old == null || next.direction == 0 || still) {
             showing = next
             arriving = null
@@ -273,7 +282,7 @@ private val QuietListener = object : BookPageListener {
     override fun onTap(zone: Int) = Unit
     override fun onSpeechScreen(index: Int) = Unit
     override fun onWordLong(offset: Int) = Unit
-    override fun onLink(section: Int) = Unit
+    override fun onLink(link: BookLink) = Unit
     override fun onExternalLink(url: String) = Unit
 }
 
@@ -304,7 +313,7 @@ internal fun SectionStageHost(
             BookView(
                 model = slot.model,
                 style = style,
-                start = BookStart(slot.start),
+                start = BookStart(slot.start, slot.speech),
                 controller = if (leaving || parked) stage.idleController else controller,
                 listener = when {
                     leaving || parked -> QuietListener

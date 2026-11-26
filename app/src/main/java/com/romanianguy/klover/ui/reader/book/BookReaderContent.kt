@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
@@ -38,6 +40,8 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -50,6 +54,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -80,6 +85,7 @@ import com.romanianguy.klover.ui.common.PageSheet
 import com.romanianguy.klover.ui.common.reducedMotion
 import com.romanianguy.klover.ui.common.rememberBookInset
 import com.romanianguy.klover.ui.common.rememberNotificationAsker
+import com.romanianguy.klover.ui.reader.BookmarkButton
 import com.romanianguy.klover.ui.reader.BottomControls
 import com.romanianguy.klover.ui.reader.EndOfChapter
 import com.romanianguy.klover.ui.reader.ImmersiveMode
@@ -100,6 +106,7 @@ import com.romanianguy.klover.ui.reader.rememberTabletopMetrics
 import com.romanianguy.klover.ui.reader.volumeKeyPaging
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import org.koin.compose.koinInject
@@ -120,7 +127,7 @@ internal fun BookReaderContent(
     val serverUrl = koinInject<SessionManager>().current?.serverUrl.orEmpty()
     val sections = ready.info.pages.coerceAtLeast(1)
 
-    val position = rememberBookPosition(ready.chapterId, sections, ready.startPage, ready.startFraction)
+    val position = rememberBookPosition(ready.chapterId, sections, ready.startPage, ready.startFraction, ready.startSpeech)
     val feed = rememberSectionFeed(viewModel, position)
     val pendingSection by rememberUpdatedState(position.section)
     DisposableEffect(viewModel) { onDispose { viewModel.saveProgress(pendingSection) } }
@@ -175,6 +182,15 @@ internal fun BookReaderContent(
     var showTools by rememberSaveable { mutableStateOf(false) }
     if (showTools) ReaderToolsSheet(viewModel, null) { showTools = false }
     var showToc by rememberSaveable { mutableStateOf(false) }
+    var note by remember { mutableStateOf<FootNote?>(null) }
+    val scope = rememberCoroutineScope()
+    // the text of a note, from the section on show or from the one it lives in; null when it is not short enough to show here
+    suspend fun noteText(anchor: String, section: Int): String? =
+        if (section == position.section) {
+            model?.notes?.get(anchor)
+        } else {
+            feed.text(section)?.let { html -> withContext(Dispatchers.Default) { noteIn(html, anchor) } }
+        }
 
     var minimized by remember { mutableStateOf(false) }
     var playerTouches by remember { mutableIntStateOf(0) }
@@ -282,10 +298,11 @@ internal fun BookReaderContent(
             private var markAt = 0L
 
             private fun track(index: Int, total: Int) {
+                controller.picked = null
                 position.screen = index
                 position.screens = total
                 position.resumeAt = if (total > 1) index / (total - 1f) else 0f
-                viewModel.savePlace(position.section, position.resumeAt)
+                viewModel.savePlace(position.section, position.resumeAt, controller.screenStart)
                 val now = SystemClock.elapsedRealtime()
                 val left = controller.textLeft
                 if (!wantsPlay && markSection == position.section && index == markIndex + 1 && markLeft > left && markAt > 0) {
@@ -307,7 +324,7 @@ internal fun BookReaderContent(
 
             override fun onWordLong(offset: Int) {
                 if (position.text.isEmpty()) return
-                startReading(wordStartAt(position.text, offset))
+                controller.picked = wordAround(position.text, offset)
             }
 
             override fun onSwipe(direction: Int) = turn(direction)
@@ -322,10 +339,23 @@ internal fun BookReaderContent(
             override fun onTap(zone: Int) {
                 // zone: -1 left edge, 1 right edge, 0 middle. Tap zones off makes every tap a middle tap
                 val effective = if (!prefs.tapZones) 0 else if (prefs.invertTapZones) -zone else zone
-                if (effective == 0) overlayVisible = !overlayVisible else turn(effective)
+                when {
+                    controller.picked != null -> controller.picked = null
+                    effective == 0 -> overlayVisible = !overlayVisible
+                    else -> turn(effective)
+                }
             }
 
-            override fun onLink(section: Int) = position.open(position.section, 0f)
+            override fun onLink(link: BookLink) {
+                scope.launch {
+                    val target = link.section ?: position.section
+                    val text = if (link.note && link.anchor != null) noteText(link.anchor, target) else null
+                    when {
+                        text != null -> note = FootNote(text, target)
+                        link.section != null -> position.open(link.section, 0f)
+                    }
+                }
+            }
             override fun onExternalLink(url: String) {
                 runCatching {
                     context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -428,6 +458,8 @@ internal fun BookReaderContent(
                     actions = {
                         BookActions(
                             viewModel,
+                            page = position.section,
+                            span = controller.screenStart until controller.screenEnd,
                             onTools = { showTools = true },
                             onReadAloud = { if (wantsPlay) stopReading() else startReading() },
                             onContents = { showToc = true },
@@ -456,6 +488,8 @@ internal fun BookReaderContent(
                 actions = {
                     BookActions(
                         viewModel,
+                        page = position.section,
+                        span = controller.screenStart until controller.screenEnd,
                         onTools = { showTools = true },
                         onReadAloud = { if (wantsPlay) stopReading() else startReading() },
                         onContents = { showToc = true },
@@ -554,6 +588,18 @@ internal fun BookReaderContent(
                 )
             }
         }
+        controller.picked?.let { range ->
+            SelectionBar(
+                text = position.text.substring(range.first, (range.last + 1).coerceAtMost(position.text.length)),
+                onWider = { controller.picked = widerThan(position.text, range) },
+                onListen = {
+                    controller.picked = null
+                    startReading(range.first)
+                },
+                onClose = { controller.picked = null },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
     }
 
     if (showSettings) {
@@ -564,6 +610,23 @@ internal fun BookReaderContent(
                 ownLook = ownLook,
                 viewModel = viewModel,
             )
+        }
+    }
+    note?.let { shown ->
+        PageSheet(onDismissRequest = { note = null }) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
+                Text(shown.text, style = MaterialTheme.typography.bodyLarge)
+                if (shown.section != position.section) {
+                    TextButton(
+                        onClick = {
+                            note = null
+                            position.open(shown.section, 0f)
+                            overlayVisible = false
+                        },
+                        modifier = Modifier.padding(top = 8.dp),
+                    ) { Text(stringResource(R.string.book_note_go)) }
+                }
+            }
         }
     }
     if (showToc) {
@@ -704,7 +767,15 @@ private fun NarrationHostEffect(
 }
 
 @Composable
-private fun BookActions(viewModel: ReaderViewModel, onTools: () -> Unit, onReadAloud: () -> Unit, onContents: () -> Unit) {
+private fun BookActions(
+    viewModel: ReaderViewModel,
+    page: Int,
+    span: IntRange,
+    onTools: () -> Unit,
+    onReadAloud: () -> Unit,
+    onContents: () -> Unit,
+) {
+    BookmarkButton(viewModel, page, span)
     ReaderToolsButton(viewModel, onTools)
     IconButton(onClick = onReadAloud) {
         Icon(Icons.Filled.Headphones, contentDescription = stringResource(R.string.read_aloud))
@@ -723,6 +794,9 @@ internal fun screenSuffix(screen: Int, screens: Int): String = if (screens > 1) 
 
 // from the bottom bars up past the footer line, with a gap
 private val FOOTER_CLEARANCE = 22.dp
+
+// what a footnote mark opened, and the section it lives in
+private class FootNote(val text: String, val section: Int)
 
 private const val ALOUD_REFRESH_MS = 5_000L
 

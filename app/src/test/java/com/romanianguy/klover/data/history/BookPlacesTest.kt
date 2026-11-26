@@ -48,4 +48,20 @@ class BookPlacesTest {
         assertEquals(50, list.first().chapterId)
         assertEquals(249, list.last().chapterId)
     }
+
+    @Test
+    fun theTextPositionComesBackOnlyForItsSection() {
+        val places = places()
+        places.set(chapterId = 9, section = 2, fraction = 0.5f, speech = 4200)
+        assertEquals(4200, places.speech(9, 2))
+        assertEquals(-1, places.speech(9, 3))
+        assertEquals(-1, places.speech(8, 2))
+    }
+
+    @Test
+    fun aPlaceSavedBeforeThePositionExistedReadsAsUnknown() {
+        val places = places()
+        places.set(chapterId = 9, section = 1, fraction = 0.4f)
+        assertEquals(-1, places.speech(9, 1))
+    }
 }

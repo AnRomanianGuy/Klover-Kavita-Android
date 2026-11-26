@@ -73,6 +73,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.romanianguy.klover.R
+import com.romanianguy.klover.data.history.BookPlaces
 import com.romanianguy.klover.data.history.Bookmark
 import com.romanianguy.klover.data.history.Bookmarks
 import com.romanianguy.klover.data.history.HistoryEntry
@@ -103,6 +104,7 @@ fun HistoryScreen(
 ) {
     val history = koinInject<ReadingHistory>()
     val bookmarks = koinInject<Bookmarks>()
+    val places = koinInject<BookPlaces>()
     val entries by history.entries.collectAsStateWithLifecycle()
     val flags by bookmarks.items.collectAsStateWithLifecycle()
     val pager = rememberPagerState { 2 }
@@ -168,9 +170,13 @@ fun HistoryScreen(
                     } else {
                         FlagsTab(
                             flags,
-                            onOpen = { onOpen(it.chapterId, it.page) },
+                            onOpen = {
+                                // an EPUB mark opens at its place in the section, which the reader takes from the kept places
+                                if (it.place >= 0) places.set(it.chapterId, it.page, 0f, it.place)
+                                onOpen(it.chapterId, it.page)
+                            },
                             onRemove = bookmarks::remove,
-                            onNote = { flag, note -> bookmarks.setNote(flag.chapterId, flag.page, note) },
+                            onNote = { flag, note -> bookmarks.setNote(flag.chapterId, flag.page, note, flag.place) },
                         )
                     }
                 }
@@ -418,7 +424,7 @@ private fun FlagsTab(
         ),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        items(sorted, key = { "${it.chapterId}-${it.page}" }) { flag ->
+        items(sorted, key = { "${it.chapterId}-${it.page}-${it.place}" }) { flag ->
             val index = sorted.indexOf(flag)
             FlagCard(
                 flag = flag,

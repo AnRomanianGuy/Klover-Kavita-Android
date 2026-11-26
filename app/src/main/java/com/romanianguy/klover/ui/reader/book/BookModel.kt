@@ -29,9 +29,10 @@ data class BookStyle(
     val bookStyles: Boolean = true,
 )
 
-data class BookStart(val fraction: Float)
+data class BookStart(val fraction: Float, val speech: Int = -1)
 
-data class BookLink(val section: Int?, val url: String?)
+// section is where a link inside the book goes, anchor the id it points at, note whether it looks like a footnote mark
+data class BookLink(val section: Int?, val url: String?, val anchor: String? = null, val note: Boolean = false)
 
 internal data class Fmt(
     val bold: Boolean = false,
@@ -122,7 +123,13 @@ internal class TableCell(val block: TextBlock?, val span: Int, val header: Boole
 
 internal class TableBlock(val rows: List<List<TableCell>>) : BookBlock
 
-internal class BookModel(val blocks: List<BookBlock>, val speech: String, val fonts: List<EmbeddedFont> = emptyList()) {
+internal class BookModel(
+    val blocks: List<BookBlock>,
+    val speech: String,
+    val fonts: List<EmbeddedFont> = emptyList(),
+    // text of the short blocks that have an id, which is what a footnote mark points at
+    val notes: Map<String, String> = emptyMap(),
+) {
     val images: List<String> = pictureSources(blocks)
 }
 

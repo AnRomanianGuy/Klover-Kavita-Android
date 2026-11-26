@@ -99,6 +99,7 @@ data class ReaderData(
     val startPage: Int,
     // where in the start section an EPUB was left, as a share of its screens
     val startFraction: Float = 0f,
+    val startSpeech: Int = -1,
     // the language Kavita has for an EPUB series, empty when unknown
     val language: String = "",
     val nextChapterId: Int?,
@@ -126,20 +127,21 @@ class ReaderViewModel(
         .map { list -> list.filter { it.chapterId == args.chapterId } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    fun toggleBookmark(page: Int): Boolean {
+    // span is the stretch of text on the screen for an EPUB, null for the others
+    fun toggleBookmark(page: Int, span: IntRange? = null): Boolean {
         val info = (_data.value as? Loadable.Ready)?.value?.info ?: return false
-        return bookmarks.toggle(
-            Bookmark(
-                args.chapterId, info.seriesId, info.seriesName.orEmpty(), titleOf(info), page, "", System.currentTimeMillis(),
-            ),
+        val mark = Bookmark(
+            args.chapterId, info.seriesId, info.seriesName.orEmpty(), titleOf(info), page, "", System.currentTimeMillis(),
+            place = span?.first ?: -1,
         )
+        return if (span == null) bookmarks.toggle(mark) else bookmarks.toggleWithin(mark, span.last + 1)
     }
 
     fun setAutoScrollSpeed(speed: Int) {
         viewModelScope.launch { settings.set(PrefKeys.AUTO_SCROLL_SPEED, speed) }
     }
 
-    fun setBookmarkNote(page: Int, note: String) = bookmarks.setNote(args.chapterId, page, note)
+    fun setBookmarkNote(page: Int, note: String, place: Int = -1) = bookmarks.setNote(args.chapterId, page, note, place)
 
     private fun titleOf(info: ChapterInfoDto): String =
         info.chapterTitle?.takeIf { it.isNotBlank() } ?: info.title?.takeIf { it.isNotBlank() }
@@ -554,9 +556,10 @@ class ReaderViewModel(
                     }
                     val opened = args.startPage.takeIf { it in 0 until info.pages }
                     val start = opened ?: resumeIndex(savedPagesRead, info.pages)
-                    // a chapter opened at a chosen section or already finished starts at the top of it
-                    val resumed = opened == null && format == ContentFormat.Epub && savedPagesRead in 1 until info.pages
+                    // a finished chapter starts at the top, a section picked by hand (a bookmark, say) at the place kept in it
+                    val resumed = format == ContentFormat.Epub && (opened != null || savedPagesRead in 1 until info.pages)
                     val startFraction = if (resumed) places.fraction(chapterId, start) else 0f
+                    val startSpeech = if (resumed) places.speech(chapterId, start) else -1
                     lastSavedPage = savedPagesRead
                     lastNoted = savedPagesRead
                     openedAtPage = if (savedPagesRead >= info.pages) 0 else savedPagesRead
@@ -577,6 +580,7 @@ class ReaderViewModel(
                         format = format,
                         startPage = start,
                         startFraction = startFraction,
+                        startSpeech = startSpeech,
                         language = if (format == ContentFormat.Epub) metadata.await()?.language.orEmpty() else "",
                         nextChapterId = next.await(),
                         previousChapterId = prev.await(),
@@ -637,9 +641,9 @@ class ReaderViewModel(
     }
 
     // where an EPUB is inside its section, so the next open comes back to that screen and not the top of the section
-    fun savePlace(section: Int, fraction: Float) {
+    fun savePlace(section: Int, fraction: Float, speech: Int) {
         if (prefs.value.incognito) return
-        places.set(chapterId, section, fraction)
+        places.set(chapterId, section, fraction, speech)
     }
 
     private fun expectedReadSeconds(ready: ReaderData): Float? {

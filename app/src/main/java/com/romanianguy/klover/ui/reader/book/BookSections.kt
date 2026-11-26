@@ -24,6 +24,9 @@ internal class BookPosition(val sections: Int, private val sectionState: Mutable
     // where the next section opens, as a share of its screens (1 = the last one, when going back)
     var resumeAt = 0f
 
+    // a position in the text of the section to open at instead of resumeAt, -1 for none
+    var resumeSpeech = -1
+
     // the text of the section on show as the page has it, so a spoken position maps to a screen
     var text by mutableStateOf("")
     var textReady by mutableStateOf(false)
@@ -32,16 +35,28 @@ internal class BookPosition(val sections: Int, private val sectionState: Mutable
 
     fun open(target: Int, fraction: Float) {
         resumeAt = fraction
+        resumeSpeech = -1
         section = target.coerceIn(0, sections - 1)
     }
 }
 
 @Composable
-internal fun rememberBookPosition(chapterId: Int, sections: Int, startSection: Int, startFraction: Float): BookPosition {
+internal fun rememberBookPosition(
+    chapterId: Int,
+    sections: Int,
+    startSection: Int,
+    startFraction: Float,
+    startSpeech: Int,
+): BookPosition {
     val start = startSection.coerceIn(0, sections - 1)
     val section = rememberSaveable(chapterId) { mutableIntStateOf(start) }
     return remember(chapterId, sections) {
-        BookPosition(sections, section).also { if (section.intValue == start) it.resumeAt = startFraction }
+        BookPosition(sections, section).also {
+            if (section.intValue == start) {
+                it.resumeAt = startFraction
+                it.resumeSpeech = startSpeech
+            }
+        }
     }
 }
 

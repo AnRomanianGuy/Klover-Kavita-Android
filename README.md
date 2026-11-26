@@ -55,6 +55,10 @@ test it on my own phones and review every change, but a large share of the code 
   Kavita only keeps the section, so the place inside it is kept on the phone.
 - **Downloads per account.** Each account keeps its own downloads, and downloads from before move to the account for their
   server. Removing a profile removes its downloads.
+- **Bookmarks, footnotes and selecting text in EPUB.** The book's top bar has a bookmark button. A mark belongs to the screen
+  it was made on and opens there, even after you change the font. A footnote mark opens its note in a small sheet instead of
+  jumping away. A long press picks a word, More widens it to the sentence and then the paragraph, and you can copy it, look
+  it up with any app on the phone that handles text, share it or have it read aloud from there.
 - **A softer touch.** A press shows a flat tint the moment your finger lands and fades after it lifts, switches and choices
   tick with haptics (one switch in Settings), and screens slide in and out, with a swipe back that follows your finger.
 - **Page tools for manga and comics.** Trim the white borders round each page so the art is bigger, turn grey scans
@@ -69,8 +73,8 @@ test it on my own phones and review every change, but a large share of the code 
   to long ones. Once the app knows you, the estimate is the same as before.
 - **Smoother turns between sections.** The page slides into the next section and keeps the speed of your swipe. Held
   like a book, the page leaf follows your finger over the end of a section.
-- **Read aloud.** The highlight now follows justified lines exactly, and a tap or long press lands on the word under
-  your finger. A sentence no longer ends at Mr., Dr. or an initial, closing quotes stay with their sentence, and
+- **Read aloud.** The highlight now follows justified lines exactly, and the Listen button on a picked word starts
+  from that word. A sentence no longer ends at Mr., Dr. or an initial, closing quotes stay with their sentence, and
   Japanese and Chinese text is split at 。！？. The marks stay readable on vivid wallpaper colours.
 - **Real volume covers.** When a volume has no cover in Kavita, or its cover is only a black and white page of the manga,
   Klover can show the volume's real cover from MangaDex instead. Settings, Reader has three levels: Off, Pages only (the
@@ -297,7 +301,7 @@ Next, roughly in this order. These are ideas, not promises, and there are no dat
 - [ ] Reading lists and collections
 - [ ] Search inside a book, and your own highlights and notes in EPUB
 - [x] Embedded fonts in EPUB (TrueType and OpenType)
-- [ ] Footnote pop-ups in EPUB
+- [x] Footnote pop-ups in EPUB
 - [ ] Comic guided view: panel by panel zoom
 - [x] Manga tools: trim white borders, auto contrast and a touch-up, and detection of direction and webtoon style
 - [ ] A dyslexia-friendly font and an accessibility pass (TalkBack labels, larger touch targets)
@@ -312,7 +316,8 @@ Next, roughly in this order. These are ideas, not promises, and there are no dat
 - [ ] IzzyOnDroid
 - [x] A "report a problem" button in About, where you read the report and choose what to share
 - [ ] More languages (the UI is English only today)
-- [ ] Bookmarks in the EPUB reader (comics have them already)
+- [x] Bookmarks in the EPUB reader
+- [x] Select text in a book: copy, look up, share
 - [x] EPUB tables, SVG images, pictures in text and more of the book's CSS
 - [x] Chapter thumbnails in the volume sheet
 - [x] Volume covers from MangaDex when Kavita's is only a page
