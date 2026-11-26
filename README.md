@@ -40,6 +40,23 @@ test it on my own phones and review every change, but a large share of the code 
   and books can bring their own TrueType and OpenType fonts. Text added with `::before` and `::after` and big first
   letters work, table cells can span rows, a table inside a table keeps its text, and letter-spaced text stays spaced
   when it is justified.
+- **More ways to set up the EPUB reader.** The side, top and bottom margins are sliders. You can pick the text weight and
+  the letter spacing, add your own font file (TTF or OTF), and make a page colour of your own. A switch in the reader gives
+  one series a look of its own. Page turns can slide, fade or be instant, and brightness and a warm tint are in the sheet.
+  Hyphenation, indents and paragraph spacing, which were only in Settings, are in the reader sheet too.
+- **An info bar.** A quiet line at the bottom of the reader with the title, how far along you are, the battery and the
+  clock. Books, PDFs, comics and webtoons each have their own, in Settings, Reader and in each reader's sheet, and it is
+  off until you turn it on. On comics, PDFs and webtoons it sits on a small frosted patch and hides while you zoom, and on
+  a webtoon while you scroll.
+- **Read aloud in the language of the book.** Klover tells the language from the text of each section (Romanian,
+  English, French, German, Spanish, Italian, Portuguese or Dutch), then from the language Kavita has for the series, and
+  you can pick the voice language yourself. When the phone has no voice for it, Klover says so and uses the usual one.
+- **Your place inside a section.** Reopening an EPUB goes back to the page you were on, not the start of the section.
+  Kavita only keeps the section, so the place inside it is kept on the phone.
+- **Downloads per account.** Each account keeps its own downloads, and downloads from before move to the account for their
+  server. Removing a profile removes its downloads.
+- **A softer touch.** A press shows a flat tint the moment your finger lands and fades after it lifts, switches and choices
+  tick with haptics (one switch in Settings), and screens slide in and out, with a swipe back that follows your finger.
 - **Page tools for manga and comics.** Trim the white borders round each page so the art is bigger, turn grey scans
   white and faded ink black with Auto contrast, and touch up contrast and brightness with sliders. They are remembered
   per series, the first two can be on by default for new series in Settings, and webtoon strips get the sliders only.
@@ -134,14 +151,18 @@ Notes for older versions are on the [Releases page](https://github.com/AnRomania
   per series), single or double page. Webtoon mode for tall strips, with optional auto-scroll. Direction and webtoon mode
   are picked per series from its tags, language and page shapes. Trim white borders, auto contrast and a contrast and
   brightness touch-up, remembered per series.
-- EPUB is laid out by the app itself, not a WebView: paged columns, text size, line spacing, margins, justification,
-  hyphenation, three typefaces, and the App, Paper, Sepia, Dark and Black page colours. It follows much of the book's own
+- EPUB is laid out by the app itself, not a WebView: paged columns, text size, line spacing, letter spacing, text weight,
+  side, top and bottom margins, justification, hyphenation, three typefaces or your own font file, and the App, Paper,
+  Sepia, Dark, Black and your own page colours, for every book or for one series. It follows much of the book's own
   CSS (alignment, indents, margins, colours, small caps, tables, SVG pictures, floated pictures and pictures inside a line
   of text, embedded TrueType and OpenType fonts), with a switch to turn that off.
-- Read aloud for EPUB with the system voice. It highlights the sentence and the word, follows along on the page, and keeps
-  going with the screen off, with media controls on the lock screen and headset buttons. Speed and sleep timer included.
+- Read aloud for EPUB with the system voice, in the language of the book. It highlights the sentence and the word, follows
+  along on the page, and keeps going with the screen off, with media controls on the lock screen and headset buttons. Speed
+  and sleep timer included.
 - PDF through Android's renderer, re-rendered at screen resolution when you zoom.
 - Slide, fade, instant or book-flip page turns. Bookmarks with notes, and a history of finished chapters.
+- An optional info bar with the title, progress, battery and clock, one for each kind of reader, and a warm tint for
+  reading at night.
 - Progress is sent to Kavita as you read. Marks made while the server is unreachable are kept and sent later.
 
 **Foldables**
@@ -155,6 +176,7 @@ Notes for older versions are on the [Releases page](https://github.com/AnRomania
   pause and resume, and optional delete after reading.
 - Smart downloads fetch the next few chapters while you read, on Wi-Fi only.
 - Downloaded files open in the normal readers with no connection, and the position is sent when the server is back.
+- Downloads belong to the account that made them.
 
 **Reading stats**
 - A time-left estimate that learns how fast you read each kind of content and shows a range until it is accurate.
@@ -294,7 +316,9 @@ Next, roughly in this order. These are ideas, not promises, and there are no dat
 - [x] EPUB tables, SVG images, pictures in text and more of the book's CSS
 - [x] Chapter thumbnails in the volume sheet
 - [x] Volume covers from MangaDex when Kavita's is only a page
-- [ ] Downloads and reader settings per account (stats already are)
+- [x] Downloads and reader settings per account (stats already were)
+- [x] More ways to set up the EPUB reader: your own fonts and page colours, margins, and a look for one series
+- [x] An info bar in every reader
 - [ ] Retry for reading progress that could not be sent because the connection dropped as a chapter closed
 - [ ] More testing on real foldables and tablets, and on more Kavita versions
 - [ ] More than one server: sign in to several Kavita servers, and maybe other kinds of server later, and show their
@@ -330,8 +354,14 @@ If something here matters to you, say so in an issue. That is how I decide what 
 - **Widgets use the system wallpaper colours**, not the colours or shapes you pick in Klover.
 - **Time left is rough** until it has learned your pace, which is why it shows a range.
 - **Resume position can differ by one page from Kavita's web reader** when you switch between them mid-chapter.
-- **Downloads are per device and keyed by chapter on one server**, so two servers with overlapping chapter numbers on one
-  phone can clash.
+- **Downloads are per account on the device.** Two accounts that use the same server each keep their own copy of a chapter,
+  and the same chapter number on two different servers can still clash.
+- **Your own EPUB font shows only the weights in its file.** A plain font ignores Light and Medium and the system draws the
+  bold. Fonts are not in a backup, so a restored setting falls back to the built-in typeface. There is no word spacing.
+- **Read aloud tells the language from the text for eight languages.** Another language is used only when Kavita has it
+  for the series. The voices were checked on an emulator, without sound.
+- **The info bar is not shown in the half-open laptop layout**, and the warm tint is a colour laid over the page, not a
+  blue light filter.
 - **A progress save can be lost** if you close a chapter that is not downloaded at the moment the connection drops.
 - **The launch screen colour follows the system theme**, so it can be the wrong shade if the in-app theme differs.
 - **Material 3 is a beta dependency**, so small changes may be needed when the stable release lands.
