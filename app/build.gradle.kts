@@ -55,10 +55,11 @@ android {
         release {
             // same -PkloverSuffix switch, to measure real startup without replacing the real app
             providers.gradleProperty("kloverSuffix").orNull?.let { applicationIdSuffix = it }
-            signingConfig = if (providers.gradleProperty("kloverFdroid").isPresent) {
-                null
-            } else {
-                signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+            signingConfig = when {
+                providers.gradleProperty("kloverFdroid").isPresent -> null
+                // a side-by-side copy is signed like the debug build, so the debug and the optimized run can update each other
+                providers.gradleProperty("kloverSuffix").isPresent -> signingConfigs.getByName("debug")
+                else -> signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             }
             // shrinks the app and every library; limiting it to androidx / kotlin left all of Material Components (1,400 classes) in.
             // what reflection needs is kept by keepRules/rules.keep and the libraries' consumer rules
