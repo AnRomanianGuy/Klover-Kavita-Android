@@ -127,10 +127,18 @@ class BookPageController {
     internal var marked by mutableStateOf(Highlight.None)
 
     // the stretch of the section's text the reader has picked, null for none
-    var picked by mutableStateOf<IntRange?>(null)
+    private var pickedState by mutableStateOf<IntRange?>(null)
 
-    // 0 to 1, a little past 1 while it bounces: how far the picked highlight has swollen in
+    // how much of the picked highlight is drawn, 0 to 1, from its start. It starts again at 0 in the same frame a pick is
+    // made, so the full highlight is never seen for a frame before it grows
     var pickSwell by mutableFloatStateOf(1f)
+
+    var picked: IntRange?
+        get() = pickedState
+        set(value) {
+            if (pickedState == null && value != null) pickSwell = 0f
+            pickedState = value
+        }
 
     // the text positions the screen on show covers, from where it starts to where the next screen starts
     var screenStart by mutableIntStateOf(0)
@@ -627,14 +635,11 @@ private fun DrawScope.paint(
                 text.getLineRight(line)
             }
             if (right <= left) continue
-            // the mark grows from the middle of each line and fades in, then settles at its size
-            val width = (right - left) * (SWELL_FROM + (1f - SWELL_FROM) * swell)
-            val top = text.getLineTop(line)
-            val height = text.getLineBottom(line) - top + 1f
+            // the mark runs out from its first letter to its last, along the line
             drawRect(
-                if (swell < 1f) color.copy(alpha = color.alpha * swell.coerceAtLeast(0f)) else color,
-                topLeft = Offset((left + right - width) / 2f, top + height * (1f - swell.coerceIn(0.5f, 1.2f)) / 2f),
-                size = Size(width, height * swell.coerceIn(0.5f, 1.2f)),
+                color,
+                topLeft = Offset(left, text.getLineTop(line)),
+                size = Size((right - left) * swell.coerceIn(0f, 1f), text.getLineBottom(line) - text.getLineTop(line) + 1f),
             )
         }
     }
@@ -721,9 +726,6 @@ private fun smallMarkAt(p: TextPiece, local: Offset, slop: Float): BookLink? {
     }
     return null
 }
-
-// how wide the picked mark starts, as a share of its width
-private const val SWELL_FROM = 0.55f
 
 private const val IMAGE_SIZE_WAIT_MS = 2_000L
 private const val FLING = 900f

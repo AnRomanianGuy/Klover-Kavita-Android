@@ -603,14 +603,13 @@ internal fun BookReaderContent(
         LaunchedEffect(picked != null) {
             if (picked == null) return@LaunchedEffect
             haptics.select()
-            // the mark swells in as the bar springs up, with the same spring
-            val glow = Animatable(0f)
+            // the mark runs out along the text as the bar springs up; it stays inside the word, so it never rings past its end
+            val glow = Animatable(controller.pickSwell)
             val spec: AnimationSpec<Float> = when (motionStyle) {
-                MotionStyle.Bouncy -> spring(dampingRatio = 0.5f, stiffness = 360f)
+                MotionStyle.Bouncy -> spring(dampingRatio = 0.85f, stiffness = 420f)
                 MotionStyle.Calm -> spring(dampingRatio = 1f, stiffness = 320f)
                 MotionStyle.Reduced -> tween(100)
             }
-            controller.pickSwell = 0f
             glow.animateTo(1f, spec) { controller.pickSwell = value }
             controller.pickSwell = 1f
         }
