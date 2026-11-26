@@ -1,5 +1,6 @@
 package com.romanianguy.klover.ui.theme
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
@@ -21,6 +22,7 @@ import com.romanianguy.klover.data.prefs.AppSettings
 import com.romanianguy.klover.data.prefs.MotionStyle
 import com.romanianguy.klover.data.prefs.ThemeMode
 import com.romanianguy.klover.ui.common.LocalAppSettings
+import com.romanianguy.klover.ui.common.PressHighlight
 import com.romanianguy.klover.ui.events.ProvideActiveEvent
 
 @Composable
@@ -61,7 +63,9 @@ fun KloverTheme(
             shapes = shapes,
             motionScheme = if (settings.motionStyle == MotionStyle.Bouncy) MotionScheme.expressive() else MotionScheme.standard(),
             typography = typography,
-            content = { ProvideActiveEvent(content) },
+            content = {
+                CompositionLocalProvider(LocalIndication provides PressHighlight) { ProvideActiveEvent(content) }
+            },
         )
     }
 }

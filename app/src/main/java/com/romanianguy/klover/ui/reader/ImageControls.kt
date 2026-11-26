@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -18,6 +17,7 @@ import com.romanianguy.klover.data.prefs.AppSettings
 import com.romanianguy.klover.data.prefs.BRIGHTNESS_RANGE
 import com.romanianguy.klover.data.prefs.CONTRAST_RANGE
 import com.romanianguy.klover.ui.common.KloverSlider
+import com.romanianguy.klover.ui.common.KloverSwitch
 
 // what the page image section of the reader settings needs: the current look, how to change it and how to put it back
 internal class ImageControls(
@@ -75,7 +75,7 @@ private fun ImageSwitch(title: Int, hint: Int, checked: Boolean, onChange: (Bool
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Switch(checked = checked, onCheckedChange = onChange)
+        KloverSwitch(checked = checked, onCheckedChange = onChange)
     }
 }
 

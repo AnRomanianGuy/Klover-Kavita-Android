@@ -46,7 +46,6 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.toShape
@@ -74,6 +73,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.romanianguy.klover.R
 import com.romanianguy.klover.data.prefs.MotionStyle
+import com.romanianguy.klover.ui.common.KloverSwitch
 import com.romanianguy.klover.ui.common.LocalAppSettings
 import com.romanianguy.klover.ui.common.PageSheet
 import kotlinx.coroutines.delay
@@ -145,7 +145,7 @@ private fun ReportSheet(report: ReportUi, viewModel: AboutViewModel) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    Switch(checked = report.includeServer, onCheckedChange = { viewModel.openReport(it) })
+                    KloverSwitch(checked = report.includeServer, onCheckedChange = { viewModel.openReport(it) })
                 }
             }
             ReportText(text, report.refreshing, Modifier.rise(3))

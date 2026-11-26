@@ -49,6 +49,7 @@ fun ChoiceToggleButton(
     // the button you pick squashes a little and springs back past its size, so the choice lands with a bounce
     val pop = remember { Animatable(1f) }
     val bouncy = LocalAppSettings.current.motionStyle == MotionStyle.Bouncy
+    val haptics = rememberTouchHaptics()
     var firstComposition by remember { mutableStateOf(true) }
     LaunchedEffect(selected) {
         if (firstComposition) {
@@ -62,7 +63,10 @@ fun ChoiceToggleButton(
     }
     ToggleButton(
         checked = selected,
-        onCheckedChange = { onClick() },
+        onCheckedChange = {
+            haptics.select()
+            onClick()
+        },
         modifier = modifier
             .graphicsLayer {
                 scaleX = pop.value
@@ -130,6 +134,7 @@ fun <T> ConnectedChoiceGroup(
     enabled: Boolean = true,
     label: @Composable (T) -> Unit,
 ) {
+    val haptics = rememberTouchHaptics()
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
@@ -142,7 +147,10 @@ fun <T> ConnectedChoiceGroup(
             }
             ToggleButton(
                 checked = option == selected,
-                onCheckedChange = { onSelect(option) },
+                onCheckedChange = {
+                    haptics.select()
+                    onSelect(option)
+                },
                 enabled = enabled,
                 modifier = Modifier
                     .weight(1f)

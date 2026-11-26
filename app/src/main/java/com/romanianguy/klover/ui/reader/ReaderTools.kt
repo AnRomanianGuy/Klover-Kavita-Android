@@ -31,7 +31,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -46,6 +45,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.romanianguy.klover.R
+import com.romanianguy.klover.ui.common.KloverSwitch
 import com.romanianguy.klover.ui.common.PageSheet
 
 class AutoScrollControls(
@@ -193,7 +193,7 @@ fun ReaderToolsSheet(viewModel: ReaderViewModel, autoScroll: AutoScrollControls?
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Switch(
+                        KloverSwitch(
                             checked = autoScroll.on,
                             onCheckedChange = { autoScroll.onToggle(it); if (it) onDismiss() },
                         )

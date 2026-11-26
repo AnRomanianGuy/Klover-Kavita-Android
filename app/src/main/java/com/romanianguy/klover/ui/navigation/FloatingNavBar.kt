@@ -7,6 +7,7 @@ import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
@@ -22,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -35,6 +37,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.romanianguy.klover.data.prefs.NavLabels
 import com.romanianguy.klover.ui.common.LocalAppSettings
+import com.romanianguy.klover.ui.common.pressScale
 
 // space the bar takes at the bottom, scrolling screens pad by it; zero without a floating bar
 val LocalFloatingBarInset = compositionLocalOf { 0.dp }
@@ -74,16 +77,20 @@ private fun RowScope.NavItem(
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "nav-item-container",
     )
+    val source = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
         shape = CircleShape,
         color = container,
         contentColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
         else MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.semantics {
-            role = Role.Tab
-            this.selected = selected
-        },
+        interactionSource = source,
+        modifier = Modifier
+            .pressScale(source)
+            .semantics {
+                role = Role.Tab
+                this.selected = selected
+            },
     ) {
         Row(
             modifier = Modifier

@@ -16,7 +16,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.romanianguy.klover.R
 import com.romanianguy.klover.data.garden.YearRecap
+import com.romanianguy.klover.ui.common.KloverSwitch
 import com.romanianguy.klover.ui.common.LocalAppSettings
 import com.romanianguy.klover.ui.common.PageSheet
 import com.romanianguy.klover.ui.common.shareImage
@@ -95,7 +95,7 @@ fun YearRecapSheet(recap: YearRecap, onDismiss: () -> Unit) {
             if (recap.topSeries.isNotEmpty()) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.year_show_series), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                    Switch(checked = showSeries, onCheckedChange = { showSeries = it })
+                    KloverSwitch(checked = showSeries, onCheckedChange = { showSeries = it })
                 }
             }
             Button(

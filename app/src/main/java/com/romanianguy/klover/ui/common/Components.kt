@@ -80,7 +80,10 @@ fun Modifier.bouncyClickable(
     val settings = LocalAppSettings.current
     val charging = holdToExpand && onLongClick != null
     val source = interactionSource ?: remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
+    val down by source.collectIsPressedAsState()
+    // a charging card follows the finger exactly, any other keeps its dip for a beat so a quick tap shows
+    val held = rememberMinimumPress(down)
+    val pressed = if (charging) down else held
     // read in the graphics layer, reading it here would recompose the card every frame of the press
     val scale = animateFloatAsState(
         targetValue = when {

@@ -64,6 +64,7 @@ import com.romanianguy.klover.data.profiles.ProfileStore
 import com.romanianguy.klover.data.update.UpdateChecker
 import com.romanianguy.klover.ui.common.LocalAppSettings
 import com.romanianguy.klover.ui.common.LocalOpenTransition
+import com.romanianguy.klover.ui.common.reducedMotion
 import com.romanianguy.klover.ui.common.rememberBookHinge
 import com.romanianguy.klover.ui.downloads.DownloadsScreen
 import com.romanianguy.klover.ui.events.SeasonalDecor
@@ -88,7 +89,10 @@ import com.romanianguy.klover.ui.navigation.SettingsKey
 import com.romanianguy.klover.ui.navigation.StatsKey
 import com.romanianguy.klover.ui.navigation.TopLevelDestination
 import com.romanianguy.klover.ui.navigation.WantToReadKey
+import com.romanianguy.klover.ui.navigation.backTransition
+import com.romanianguy.klover.ui.navigation.forwardTransition
 import com.romanianguy.klover.ui.navigation.rememberAppNavigator
+import com.romanianguy.klover.ui.navigation.swipeBackTransition
 import com.romanianguy.klover.ui.profiles.LocalProfilePicker
 import com.romanianguy.klover.ui.reader.ReaderScreen
 import com.romanianguy.klover.ui.series.SeriesScreen
@@ -280,10 +284,14 @@ private fun SelectSeriesPlaceholder() {
 @Composable
 private fun AppNavDisplay(navigator: AppNavigator, bookMode: Boolean, openSeries: (Int) -> Unit, goBack: () -> Unit) {
     val listDetailStrategy = rememberListDetailSceneStrategy<NavKey>()
+    val reduced = LocalAppSettings.current.reducedMotion()
     NavDisplay(
         backStack = navigator.backStack,
         // every tab root is in the list, so NavDisplay always intercepts Back; at the Home root we close the app
         onBack = goBack,
+        transitionSpec = { navigator.forwardTransition(this, reduced) },
+        popTransitionSpec = { navigator.backTransition(this, reduced) },
+        predictivePopTransitionSpec = { edge -> navigator.swipeBackTransition(this, edge) },
         sceneStrategies = if (bookMode) emptyList() else listOf(listDetailStrategy),
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
