@@ -78,7 +78,8 @@ class SeriesReaderPrefsTest {
     fun whatTheSeriesLooksLikeBeatsTheLibraryDirection() {
         val ltr = ContentGuess(direction = ReadingDirection.LeftToRight)
         assertEquals(ReadingDirection.LeftToRight, effectiveReaderSettings(general, SeriesReaderPrefs(), 0, ltr).readingDirection)
-        assertEquals(ReadingDirection.RightToLeft, effectiveReaderSettings(general, SeriesReaderPrefs(), 0, ContentGuess()).readingDirection)
+        val guessed = effectiveReaderSettings(general, SeriesReaderPrefs(), 0, ContentGuess())
+        assertEquals(ReadingDirection.RightToLeft, guessed.readingDirection)
     }
 
     @Test
@@ -167,5 +168,44 @@ class SeriesReaderPrefsTest {
         assertEquals(general.readingStyle, untouched.readingStyle)
         assertEquals(general.doubleTapZoom, untouched.doubleTapZoom)
         assertFalse(untouched.readingStyle == ReadingStyle.Webtoon)
+    }
+
+    @Test
+    fun aSeriesBookLookIsWrittenReadBackAndWinsOverTheGeneralOne() {
+        val look = mapOf(PrefKeys.FONT_SCALE.name to "1.4", PrefKeys.BOOK_FONT.name to "Mono", PrefKeys.BOOK_FONT_FILE.name to "")
+        val prefs = SeriesReaderPrefs(direction = ReadingDirection.LeftToRight, book = look)
+        assertFalse(prefs.isEmpty)
+        assertEquals(prefs, SeriesReaderPrefs.decode(prefs.encode()))
+        val own = effectiveReaderSettings(general, prefs, 0)
+        assertEquals(1.4f, own.bookFontScale, 0f)
+        assertEquals(BookFont.Mono, own.bookFont)
+        assertEquals(general.bookLineSpacing, own.bookLineSpacing, 0f)
+    }
+
+    @Test
+    fun aBookLookOnlyEverHoldsTheLookSettings() {
+        val decoded = SeriesReaderPrefs.decode("-,-,-,-,-,-,-,-,book_font_scale=1.3;book_justify=0;nonsense")
+        assertEquals(mapOf("book_font_scale" to "1.3"), decoded.book)
+    }
+
+    @Test
+    fun startingASeriesLookFromTheCurrentOneChangesNothing() {
+        val custom = general.copy(bookFontScale = 1.3f, bookMarginDp = 40, bookWeight = BookWeight.Light, bookFontFile = "Lora.ttf")
+        assertEquals(custom, custom.withBookLook(bookLookOf(custom)))
+        assertEquals(general, general.withBookLook(emptyMap()))
+    }
+
+    @Test
+    fun aBookLookThatDoesNotParseOrIsOutOfRangeIsHandledGently() {
+        val own = general.withBookLook(mapOf(PrefKeys.FONT_SCALE.name to "huge", PrefKeys.BOOK_MARGIN_DP.name to "900"))
+        assertEquals(general.bookFontScale, own.bookFontScale, 0f)
+        assertEquals(72, own.bookMarginDp)
+    }
+
+    @Test
+    fun forgettingTheBookLookKeepsTheOtherChoices() {
+        val prefs = SeriesReaderPrefs(trim = true, book = mapOf(PrefKeys.FONT_SCALE.name to "1.2"))
+        assertEquals(SeriesReaderPrefs(trim = true), prefs.withoutBook())
+        assertTrue(SeriesReaderPrefs(book = mapOf(PrefKeys.FONT_SCALE.name to "1.2")).withoutBook().isEmpty)
     }
 }

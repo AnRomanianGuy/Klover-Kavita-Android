@@ -80,6 +80,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -87,6 +88,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
@@ -101,6 +104,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.romanianguy.klover.R
 import com.romanianguy.klover.data.chapters.innerChapterAt
+import com.romanianguy.klover.data.prefs.InfoBarKind
 import com.romanianguy.klover.data.prefs.PrefKeys
 import com.romanianguy.klover.data.stats.PaceKind
 import com.romanianguy.klover.data.stats.stripAspects
@@ -108,6 +112,7 @@ import com.romanianguy.klover.data.stats.stripUnits
 import com.romanianguy.klover.ui.common.PageSheet
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
@@ -198,6 +203,22 @@ internal fun WebtoonReaderContent(
         orientation = prefs.readerOrientation,
     )
 
+    // the info bar is out of the way while the page moves, back a moment after it stops
+    var still by remember { mutableStateOf(true) }
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.isScrollInProgress }.collectLatest { moving ->
+            if (moving) {
+                still = false
+            } else {
+                delay(STILL_DELAY_MS)
+                still = true
+            }
+        }
+    }
+    // what is behind the info bar, kept only while the bar shows so scrolling does not draw the strip twice
+    val backdrop = rememberGraphicsLayer()
+    val bar = prefs.infoWebtoon
+    val frosted = bar.any && still && !overlayVisible
     val zoom = remember { StripZoom() }
     val innerFirst = innerChapterAt(chapters, firstVisible)
     val innerLast = lastVisible?.let { innerChapterAt(chapters, it) }
@@ -229,7 +250,15 @@ internal fun WebtoonReaderContent(
                     zoom,
                     doubleTapScale = prefs.doubleTapZoom.scale,
                     isScrolling = { listState.isScrollInProgress },
-                ) { overlayVisible = !overlayVisible },
+                ) { overlayVisible = !overlayVisible }
+                .drawWithContent {
+                    if (frosted) {
+                        backdrop.record { this@drawWithContent.drawContent() }
+                        drawLayer(backdrop)
+                    } else {
+                        drawContent()
+                    }
+                },
             contentAlignment = Alignment.TopCenter,
         ) {
             LazyColumn(
@@ -255,9 +284,25 @@ internal fun WebtoonReaderContent(
 
         PageNumberBadge(
             text = label,
-            visible = prefs.showPageNumber && !overlayVisible,
+            visible = prefs.showPageNumber && !overlayVisible && !bar.any,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
+        if (bar.any) {
+            AnimatedVisibility(
+                visible = !overlayVisible && still,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                enter = fadeIn(),
+                exit = fadeOut(),
+            ) {
+                FooterPill(
+                    bar = bar,
+                    title = ready.info.seriesName.orEmpty(),
+                    page = if (prefs.showPageNumber) "${firstVisible + 1} / $count" else "",
+                    progress = lastVisible?.let { (it + 1f) / count.coerceAtLeast(1) } ?: 0f,
+                    backdrop = backdrop,
+                )
+            }
+        }
 
         AnimatedVisibility(
             visible = overlayVisible,
@@ -351,6 +396,9 @@ internal fun WebtoonReaderContent(
                 remembered = !viewModel.seriesPrefs.collectAsStateWithLifecycle().value.isEmpty,
                 onForget = viewModel::forgetSeriesPrefs,
                 image = imageControls(viewModel, prefs, source),
+                prefs = prefs,
+                infoKind = InfoBarKind.Webtoon,
+                onInfoBar = { key, value -> viewModel.setPref(key, value) },
             )
         }
     }
@@ -358,6 +406,7 @@ internal fun WebtoonReaderContent(
 }
 
 private const val MAX_STRIP_ZOOM = 3.5f
+private const val STILL_DELAY_MS = 900L
 private const val DOUBLE_TAP_STRIP_ZOOM = 2f
 
 @Stable

@@ -24,10 +24,9 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.romanianguy.klover.R
-import com.romanianguy.klover.data.prefs.BookFont
+import com.romanianguy.klover.data.prefs.AppSettings
 import com.romanianguy.klover.data.prefs.BookTheme
 
 // selection is the sentence being read aloud, word the word in it; both sit under the text
@@ -37,14 +36,18 @@ private fun BookPalette(background: Color, text: Color, link: Color, selection: 
     BookPalette(background, text, link, selection, link.copy(alpha = 0.4f).compositeOver(selection))
 
 @Composable
-fun BookTheme.palette(): BookPalette = when (this) {
+fun BookTheme.palette(prefs: AppSettings): BookPalette = when (this) {
     BookTheme.App -> MaterialTheme.colorScheme.let { appPalette(it.surface, it.onSurface, it.primary) }
 
     BookTheme.Paper -> BookPalette(Color(0xFFFAF7F0), Color(0xFF1C1B18), Color(0xFF1A5FB4), Color(0xFFCFE0F7))
     BookTheme.Sepia -> BookPalette(Color(0xFFF1E4C8), Color(0xFF4A3520), Color(0xFF8A4B14), Color(0xFFE2C48F))
     BookTheme.Dark -> BookPalette(Color(0xFF1B1B1F), Color(0xFFD9D9DE), Color(0xFF8AB4F8), Color(0xFF3B4A66))
     BookTheme.Black -> BookPalette(Color.Black, Color(0xFFC6C6CA), Color(0xFF8AB4F8), Color(0xFF2B3A55))
+    BookTheme.Custom -> appPalette(Color(prefs.bookCustomBackground), Color(prefs.bookCustomText), Color(prefs.bookCustomLink))
 }
+
+@Composable
+fun AppSettings.bookPalette(): BookPalette = bookTheme.palette(this)
 
 private const val MIN_WORD_CONTRAST = 4f
 
@@ -66,30 +69,26 @@ internal fun appPalette(background: Color, text: Color, accent: Color): BookPale
     return BookPalette(background, text, accent, sentence, word)
 }
 
-fun BookFont.composeFamily(): FontFamily = when (this) {
-    BookFont.Serif -> FontFamily.Serif
-    BookFont.Sans -> FontFamily.SansSerif
-    BookFont.Mono -> FontFamily.Monospace
-}
-
 private fun BookTheme.labelRes(): Int = when (this) {
     BookTheme.App -> R.string.book_theme_app
     BookTheme.Paper -> R.string.book_theme_paper
     BookTheme.Sepia -> R.string.book_theme_sepia
     BookTheme.Dark -> R.string.book_theme_dark
     BookTheme.Black -> R.string.book_theme_black
+    BookTheme.Custom -> R.string.book_theme_custom
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun BookThemePicker(selected: BookTheme, onSelect: (BookTheme) -> Unit, modifier: Modifier = Modifier) {
+internal fun BookThemePicker(prefs: AppSettings, onSelect: (BookTheme) -> Unit, modifier: Modifier = Modifier) {
+    val selected = prefs.bookTheme
     FlowRow(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         BookTheme.entries.forEach { theme ->
-            val palette = theme.palette()
+            val palette = theme.palette(prefs)
             val isSelected = selected == theme
             val ring by animateColorAsState(
                 if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,

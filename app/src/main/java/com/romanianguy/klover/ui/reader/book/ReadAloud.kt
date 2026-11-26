@@ -244,6 +244,9 @@ class NarrationHost(
     val subtitle: (section: Int) -> String,
     val loadSpeech: suspend (section: Int) -> String,
     val onAdvanced: (section: Int) -> Unit,
+    // the voice language the reader asked for (empty: follow the book) and the language Kavita has for it
+    val asked: String = "",
+    val bookLanguage: String = "",
 )
 
 // the voice. It keeps going when the reader is not drawn (screen off, another app in front): it moves on from section
@@ -266,6 +269,10 @@ class ReadAloud(context: Context) {
         private set
 
     var failed by mutableStateOf(false)
+        private set
+
+    // a language the book is in but the phone has no voice for, so the reader can be told once
+    var missingVoice by mutableStateOf<String?>(null)
         private set
 
     var active by mutableStateOf(false)
@@ -299,12 +306,19 @@ class ReadAloud(context: Context) {
     private var ready = false
     private var waiting: (() -> Unit)? = null
 
+    // the language the voice is set to for this book; a section it cannot tell keeps it
+    private var voiceLanguage: String? = null
     private var text = ""
     private var chunks: List<SpeechChunk> = emptyList()
     private var generation = 0
     private var offset = 0
     private var advancing: Job? = null
     private var sleeping: Job? = null
+
+    // the voice language was changed in the settings: say the sentence again in it
+    fun refreshVoice() {
+        if (speaking) playAt(section, text, offset)
+    }
 
     fun setSpeed(value: Float) {
         if (speed == value) return
@@ -458,6 +472,10 @@ class ReadAloud(context: Context) {
         tts?.stop()
     }
 
+    fun voiceMissingShown() {
+        missingVoice = null
+    }
+
     fun shutdown() {
         advancing?.cancel()
         sleeping?.cancel()
@@ -527,9 +545,7 @@ class ReadAloud(context: Context) {
                 main.post {
                     if (status == TextToSpeech.SUCCESS) {
                         tts?.let { engine ->
-                            engine.language = Locale.getDefault()
-                                .takeIf { engine.isLanguageAvailable(it) >= TextToSpeech.LANG_AVAILABLE }
-                                ?: Locale.US
+                            engine.language = phoneVoice(engine)
                             engine.setSpeechRate(speed)
                             engine.setAudioAttributes(
                                 AudioAttributes.Builder()
@@ -555,8 +571,26 @@ class ReadAloud(context: Context) {
         }
     }
 
+    private fun phoneVoice(engine: TextToSpeech): Locale =
+        Locale.getDefault().takeIf { engine.isLanguageAvailable(it) >= TextToSpeech.LANG_AVAILABLE } ?: Locale.US
+
+    // the voice speaks the language of the text; one the phone has no voice for is read in the phone's own, once told
+    private fun chooseVoice(engine: TextToSpeech) {
+        val info = host
+        val wanted = chooseSpeechLanguage(info?.asked.orEmpty(), info?.bookLanguage, text, voiceLanguage)
+        voiceLanguage = wanted
+        val locale = wanted?.let { Locale.forLanguageTag(it) }
+        engine.language = if (locale != null && engine.isLanguageAvailable(locale) >= TextToSpeech.LANG_AVAILABLE) {
+            locale
+        } else {
+            if (wanted != null && missingVoice != wanted) missingVoice = wanted
+            phoneVoice(engine)
+        }
+    }
+
     private fun startSpeaking() {
         val engine = tts ?: return
+        chooseVoice(engine)
         generation++
         val mine = generation
         engine.stop()

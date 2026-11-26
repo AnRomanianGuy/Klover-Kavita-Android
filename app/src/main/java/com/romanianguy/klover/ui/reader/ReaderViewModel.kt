@@ -10,6 +10,7 @@ import com.romanianguy.klover.data.chapters.numberedTitle
 import com.romanianguy.klover.data.downloads.DownloadManager
 import com.romanianguy.klover.data.downloads.LocalResource
 import com.romanianguy.klover.data.garden.wasReadProperly
+import com.romanianguy.klover.data.history.BookPlaces
 import com.romanianguy.klover.data.history.Bookmark
 import com.romanianguy.klover.data.history.Bookmarks
 import com.romanianguy.klover.data.history.HistoryEntry
@@ -22,6 +23,8 @@ import com.romanianguy.klover.data.model.ChapterInfoDto
 import com.romanianguy.klover.data.model.ContentFormat
 import com.romanianguy.klover.data.model.LibraryKind
 import com.romanianguy.klover.data.prefs.AppSettings
+import com.romanianguy.klover.data.prefs.BOOK_SCALE_RANGE
+import com.romanianguy.klover.data.prefs.ContentGuess
 import com.romanianguy.klover.data.prefs.DoubleTapZoom
 import com.romanianguy.klover.data.prefs.PageMode
 import com.romanianguy.klover.data.prefs.PrefKeys
@@ -30,7 +33,8 @@ import com.romanianguy.klover.data.prefs.ReadingStyle
 import com.romanianguy.klover.data.prefs.SeriesReaderPrefs
 import com.romanianguy.klover.data.prefs.SeriesReaderStore
 import com.romanianguy.klover.data.prefs.SettingsStore
-import com.romanianguy.klover.data.prefs.ContentGuess
+import com.romanianguy.klover.data.prefs.bookLookKeys
+import com.romanianguy.klover.data.prefs.bookLookOf
 import com.romanianguy.klover.data.prefs.detectContent
 import com.romanianguy.klover.data.prefs.effectiveReaderSettings
 import com.romanianguy.klover.data.repo.ReaderRepository
@@ -93,6 +97,10 @@ data class ReaderData(
     val info: ChapterInfoDto,
     val format: ContentFormat,
     val startPage: Int,
+    // where in the start section an EPUB was left, as a share of its screens
+    val startFraction: Float = 0f,
+    // the language Kavita has for an EPUB series, empty when unknown
+    val language: String = "",
     val nextChapterId: Int?,
     val previousChapterId: Int?,
     val chapters: List<InnerChapter> = emptyList(),
@@ -112,6 +120,7 @@ class ReaderViewModel(
     private val lastRead: LastReadStore,
     private val history: ReadingHistory,
     private val bookmarks: Bookmarks,
+    private val places: BookPlaces,
 ) : ViewModel() {
     val bookmarksHere: StateFlow<List<Bookmark>> = bookmarks.items
         .map { list -> list.filter { it.chapterId == args.chapterId } }
@@ -519,7 +528,11 @@ class ReaderViewModel(
                     strips = stripAspects(info.pageDimensions)
                     val format = ContentFormat.from(info.seriesFormat)
                     val metadata = async {
-                        if (format.isPaged) withTimeoutOrNull(METADATA_WAIT_MS) { repo.seriesMetadata(info.seriesId) } else null
+                        if (format.isPaged || format == ContentFormat.Epub) {
+                            withTimeoutOrNull(METADATA_WAIT_MS) { repo.seriesMetadata(info.seriesId) }
+                        } else {
+                            null
+                        }
                     }
 
                     suspend fun <T> reachable(block: suspend () -> T?): T? =
@@ -539,7 +552,11 @@ class ReaderViewModel(
                         local != null && local.localPagesRead >= 0 && (local.pendingSync || serverRead == null) -> local.localPagesRead
                         else -> serverRead ?: 0
                     }
-                    val start = args.startPage.takeIf { it in 0 until info.pages } ?: resumeIndex(savedPagesRead, info.pages)
+                    val opened = args.startPage.takeIf { it in 0 until info.pages }
+                    val start = opened ?: resumeIndex(savedPagesRead, info.pages)
+                    // a chapter opened at a chosen section or already finished starts at the top of it
+                    val resumed = opened == null && format == ContentFormat.Epub && savedPagesRead in 1 until info.pages
+                    val startFraction = if (resumed) places.fraction(chapterId, start) else 0f
                     lastSavedPage = savedPagesRead
                     lastNoted = savedPagesRead
                     openedAtPage = if (savedPagesRead >= info.pages) 0 else savedPagesRead
@@ -559,6 +576,8 @@ class ReaderViewModel(
                         info = info,
                         format = format,
                         startPage = start,
+                        startFraction = startFraction,
+                        language = if (format == ContentFormat.Epub) metadata.await()?.language.orEmpty() else "",
                         nextChapterId = next.await(),
                         previousChapterId = prev.await(),
                         chapters = detectInnerChapters(info),
@@ -617,6 +636,12 @@ class ReaderViewModel(
         }
     }
 
+    // where an EPUB is inside its section, so the next open comes back to that screen and not the top of the section
+    fun savePlace(section: Int, fraction: Float) {
+        if (prefs.value.incognito) return
+        places.set(chapterId, section, fraction)
+    }
+
     private fun expectedReadSeconds(ready: ReaderData): Float? {
         val kind = paceKindFor(ready.format)
         // a habitual flicker drags their own pace down, so floor it at half the default
@@ -632,6 +657,7 @@ class ReaderViewModel(
     }
 
     override fun onCleared() {
+        places.flush()
         downloads.sweepRead()
     }
 
@@ -648,18 +674,27 @@ class ReaderViewModel(
 
     fun localBookResource(rawQuery: String?): LocalResource? = downloads.bookResource(chapterId, rawQuery)
 
-    fun setBookFontScale(scale: Float) {
-        viewModelScope.launch { settings.setBookFontScale(scale) }
-    }
+    fun setBookFontScale(scale: Float) = setPref(PrefKeys.FONT_SCALE, scale.coerceIn(BOOK_SCALE_RANGE))
+
+    // a series with a book look of its own keeps changes to the look there, so the general one stays as it was
+    private fun ownsBookLook(key: Preferences.Key<*>) = key.name in bookLookKeys && seriesPrefs.value.book.isNotEmpty()
 
     fun <T> setPref(key: Preferences.Key<T>, value: T) {
-        viewModelScope.launch { settings.set(key, value) }
+        if (ownsBookLook(key)) {
+            remember { it.copy(book = it.book + (key.name to value.toString())) }
+        } else {
+            viewModelScope.launch { settings.set(key, value) }
+        }
     }
+
+    // on starts the series' look from the one it has now; off goes back to the general look
+    fun setOwnBookLook(on: Boolean) = remember { it.copy(book = if (on) bookLookOf(prefs.value) else emptyMap()) }
 
     fun <E : Enum<E>> setPrefEnum(key: Preferences.Key<String>, value: E) {
         when {
             key == PrefKeys.READING_STYLE && value is ReadingStyle -> remember { it.copy(style = value) }
             key == PrefKeys.DOUBLE_TAP_ZOOM && value is DoubleTapZoom -> remember { it.copy(zoom = value) }
+            ownsBookLook(key) -> remember { it.copy(book = it.book + (key.name to value.name)) }
             else -> viewModelScope.launch { settings.setEnum(key, value) }
         }
     }

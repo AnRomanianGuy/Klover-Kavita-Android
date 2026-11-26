@@ -60,11 +60,13 @@ fun SpreadPager(
     tapEdge: Float = 0.3f,
     preloadScreens: Int = 2,
     doubleTapScale: Float = 2.5f,
+    onZoomed: (Boolean) -> Unit = {},
 ) {
     val rtl = direction == ReadingDirection.RightToLeft
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var currentZoomed by remember { mutableStateOf(false) }
+    LaunchedEffect(currentZoomed) { onZoomed(currentZoomed) }
     val turn = effectiveTurn(pageTurn, layout)
     val flipping = turn == PageTurn.Flip && layout.dual
     val position = { pagerState.currentPage + pagerState.currentPageOffsetFraction }

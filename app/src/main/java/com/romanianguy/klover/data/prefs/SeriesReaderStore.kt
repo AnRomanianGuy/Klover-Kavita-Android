@@ -30,18 +30,23 @@ data class SeriesReaderPrefs(
     // percent, 0 is the page as it is
     val contrast: Int? = null,
     val brightness: Int? = null,
+    // the book look this series has of its own: pref name to value, see bookLookKeys
+    val book: Map<String, String> = emptyMap(),
 ) {
     val isEmpty: Boolean
         get() = direction == null && pageMode == null && style == null && zoom == null &&
-            trim == null && autoContrast == null && contrast == null && brightness == null
+            trim == null && autoContrast == null && contrast == null && brightness == null && book.isEmpty()
 
     // the touch-up is only the image settings, so they can be reset without touching the rest
     fun withoutImage() = copy(trim = null, autoContrast = null, contrast = null, brightness = null)
 
+    fun withoutBook() = copy(book = emptyMap())
+
     fun encode(): String = (
         listOf(direction, pageMode, style, zoom).map { it?.name ?: "-" } +
             listOf(trim, autoContrast).map { if (it == null) "-" else if (it) "1" else "0" } +
-            listOf(contrast, brightness).map { it?.toString() ?: "-" }
+            listOf(contrast, brightness).map { it?.toString() ?: "-" } +
+            listOfNotNull(book.takeIf { it.isNotEmpty() }?.entries?.joinToString(";") { "${it.key}=${it.value}" })
         ).joinToString(",")
 
     companion object {
@@ -64,9 +69,61 @@ data class SeriesReaderPrefs(
                 autoContrast = flag(5),
                 contrast = parts.getOrNull(6)?.toIntOrNull()?.coerceIn(-CONTRAST_RANGE, CONTRAST_RANGE),
                 brightness = parts.getOrNull(7)?.toIntOrNull()?.coerceIn(-BRIGHTNESS_RANGE, BRIGHTNESS_RANGE),
+                book = parts.getOrNull(8).orEmpty().split(";").mapNotNull { pair ->
+                    pair.split("=", limit = 2).takeIf { it.size == 2 && it[0] in bookLookKeys }?.let { it[0] to it[1] }
+                }.toMap(),
             )
         }
     }
+}
+
+// the settings a series can look different in: what the text looks like, not how it behaves
+val bookLookKeys: Set<String> = setOf(
+    PrefKeys.FONT_SCALE.name, PrefKeys.BOOK_LINE_SPACING.name, PrefKeys.BOOK_LETTER_SPACING.name,
+    PrefKeys.BOOK_MARGIN_DP.name, PrefKeys.BOOK_TOP_PAD.name, PrefKeys.BOOK_BOTTOM_PAD.name,
+    PrefKeys.BOOK_FONT.name, PrefKeys.BOOK_FONT_FILE.name, PrefKeys.BOOK_WEIGHT.name, PrefKeys.BOOK_THEME.name,
+    PrefKeys.BOOK_CUSTOM_BACKGROUND.name, PrefKeys.BOOK_CUSTOM_TEXT.name, PrefKeys.BOOK_CUSTOM_LINK.name,
+)
+
+// the book look as it is now, to start a series' own from
+fun bookLookOf(s: AppSettings): Map<String, String> = mapOf(
+    PrefKeys.FONT_SCALE.name to s.bookFontScale.toString(),
+    PrefKeys.BOOK_LINE_SPACING.name to s.bookLineSpacing.toString(),
+    PrefKeys.BOOK_LETTER_SPACING.name to s.bookLetterSpacing.toString(),
+    PrefKeys.BOOK_MARGIN_DP.name to s.bookMarginDp.toString(),
+    PrefKeys.BOOK_TOP_PAD.name to s.bookTopPadDp.toString(),
+    PrefKeys.BOOK_BOTTOM_PAD.name to s.bookBottomPadDp.toString(),
+    PrefKeys.BOOK_FONT.name to s.bookFont.name,
+    PrefKeys.BOOK_FONT_FILE.name to s.bookFontFile,
+    PrefKeys.BOOK_WEIGHT.name to s.bookWeight.name,
+    PrefKeys.BOOK_THEME.name to s.bookTheme.name,
+    PrefKeys.BOOK_CUSTOM_BACKGROUND.name to s.bookCustomBackground.toString(),
+    PrefKeys.BOOK_CUSTOM_TEXT.name to s.bookCustomText.toString(),
+    PrefKeys.BOOK_CUSTOM_LINK.name to s.bookCustomLink.toString(),
+)
+
+// what a series says about its book look wins over the general settings; anything it lacks or that does not parse stays general
+fun AppSettings.withBookLook(look: Map<String, String>): AppSettings {
+    if (look.isEmpty()) return this
+    fun float(key: Preferences.Key<Float>, range: ClosedFloatingPointRange<Float>) =
+        look[key.name]?.toFloatOrNull()?.coerceIn(range)
+    fun int(key: Preferences.Key<Int>, range: IntRange) = look[key.name]?.toIntOrNull()?.coerceIn(range)
+    fun color(key: Preferences.Key<Int>) = look[key.name]?.toIntOrNull()
+    return copy(
+        bookFontScale = float(PrefKeys.FONT_SCALE, BOOK_SCALE_RANGE) ?: bookFontScale,
+        bookLineSpacing = float(PrefKeys.BOOK_LINE_SPACING, BOOK_LINE_RANGE) ?: bookLineSpacing,
+        bookLetterSpacing = float(PrefKeys.BOOK_LETTER_SPACING, BOOK_LETTER_SPACING_RANGE) ?: bookLetterSpacing,
+        bookMarginDp = int(PrefKeys.BOOK_MARGIN_DP, BOOK_MARGIN_RANGE) ?: bookMarginDp,
+        bookTopPadDp = int(PrefKeys.BOOK_TOP_PAD, BOOK_PAD_RANGE) ?: bookTopPadDp,
+        bookBottomPadDp = int(PrefKeys.BOOK_BOTTOM_PAD, BOOK_PAD_RANGE) ?: bookBottomPadDp,
+        bookFont = BookFont.entries.firstOrNull { it.name == look[PrefKeys.BOOK_FONT.name] } ?: bookFont,
+        bookFontFile = look[PrefKeys.BOOK_FONT_FILE.name] ?: bookFontFile,
+        bookWeight = BookWeight.entries.firstOrNull { it.name == look[PrefKeys.BOOK_WEIGHT.name] } ?: bookWeight,
+        bookTheme = BookTheme.entries.firstOrNull { it.name == look[PrefKeys.BOOK_THEME.name] } ?: bookTheme,
+        bookCustomBackground = color(PrefKeys.BOOK_CUSTOM_BACKGROUND) ?: bookCustomBackground,
+        bookCustomText = color(PrefKeys.BOOK_CUSTOM_TEXT) ?: bookCustomText,
+        bookCustomLink = color(PrefKeys.BOOK_CUSTOM_LINK) ?: bookCustomLink,
+    )
 }
 
 const val CONTRAST_RANGE = 50
@@ -98,7 +155,7 @@ fun effectiveReaderSettings(
     imageAutoContrast = series.autoContrast ?: global.imageAutoContrast,
     imageContrast = series.contrast ?: 0,
     imageBrightness = series.brightness ?: 0,
-)
+).withBookLook(series.book)
 
 internal fun seriesKey(account: String, seriesId: Int) = stringPreferencesKey("series_${account}_$seriesId")
 

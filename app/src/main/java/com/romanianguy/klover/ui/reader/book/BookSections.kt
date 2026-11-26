@@ -37,9 +37,12 @@ internal class BookPosition(val sections: Int, private val sectionState: Mutable
 }
 
 @Composable
-internal fun rememberBookPosition(chapterId: Int, sections: Int, startSection: Int): BookPosition {
-    val section = rememberSaveable(chapterId) { mutableIntStateOf(startSection.coerceIn(0, sections - 1)) }
-    return remember(chapterId, sections) { BookPosition(sections, section) }
+internal fun rememberBookPosition(chapterId: Int, sections: Int, startSection: Int, startFraction: Float): BookPosition {
+    val start = startSection.coerceIn(0, sections - 1)
+    val section = rememberSaveable(chapterId) { mutableIntStateOf(start) }
+    return remember(chapterId, sections) {
+        BookPosition(sections, section).also { if (section.intValue == start) it.resumeAt = startFraction }
+    }
 }
 
 // the text of the book's sections as the server sends it. The sections next to the one being read are fetched ahead, so

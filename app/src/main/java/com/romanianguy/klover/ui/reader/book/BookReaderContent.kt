@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -83,8 +84,10 @@ import com.romanianguy.klover.ui.reader.BottomControls
 import com.romanianguy.klover.ui.reader.EndOfChapter
 import com.romanianguy.klover.ui.reader.ImmersiveMode
 import com.romanianguy.klover.ui.reader.LeftScope
+import com.romanianguy.klover.ui.reader.PageNumberBadge
 import com.romanianguy.klover.ui.reader.ReadAloudLeft
 import com.romanianguy.klover.ui.reader.ReaderData
+import com.romanianguy.klover.ui.reader.ReaderFooter
 import com.romanianguy.klover.ui.reader.ReaderForecast
 import com.romanianguy.klover.ui.reader.ReaderInsightsLine
 import com.romanianguy.klover.ui.reader.ReaderTitle
@@ -117,7 +120,7 @@ internal fun BookReaderContent(
     val serverUrl = koinInject<SessionManager>().current?.serverUrl.orEmpty()
     val sections = ready.info.pages.coerceAtLeast(1)
 
-    val position = rememberBookPosition(ready.chapterId, sections, ready.startPage)
+    val position = rememberBookPosition(ready.chapterId, sections, ready.startPage, ready.startFraction)
     val feed = rememberSectionFeed(viewModel, position)
     val pendingSection by rememberUpdatedState(position.section)
     DisposableEffect(viewModel) { onDispose { viewModel.saveProgress(pendingSection) } }
@@ -134,6 +137,7 @@ internal fun BookReaderContent(
     val sleepMinutes by readAloud::sleepMinutes // 0 off, -1 end of section
     val askNotifications = rememberNotificationAsker()
     LaunchedEffect(prefs.ttsSpeed) { readAloud.setSpeed(prefs.ttsSpeed) }
+    LaunchedEffect(prefs.ttsLanguage) { readAloud.refreshVoice() }
     fun screenFraction(index: Int) = if (position.screens > 1) index / position.screens.toFloat() else 0f
     fun startReading(fromOffset: Int? = null) {
         askNotifications()
@@ -155,14 +159,17 @@ internal fun BookReaderContent(
 
     // held like a book, a turn into another section is a page turn too
     val bookTurn = layout.dual && tabletop == null && (layout.hinge != null || prefs.pageTurn == PageTurn.Flip)
+    SideEffect { controller.turn = prefs.pageTurn }
     val stage = rememberSectionStage(
-        position, feed, model, viewModel, controller, bookTurn, LocalAppSettings.current.reducedMotion(),
+        position, feed, model, viewModel, controller, bookTurn,
+        LocalAppSettings.current.reducedMotion() || prefs.pageTurn == PageTurn.Instant,
     )
     val client = koinInject<OkHttpClient>()
     val images = remember(serverUrl, viewModel, client) {
         BookImages(serverUrl, client, context.cacheDir) { query -> viewModel.localBookResource(query) }
     }
 
+    val ownLook = viewModel.seriesPrefs.collectAsStateWithLifecycle().value.book.isNotEmpty()
     var overlayVisible by rememberSaveable { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showTools by rememberSaveable { mutableStateOf(false) }
@@ -278,6 +285,7 @@ internal fun BookReaderContent(
                 position.screen = index
                 position.screens = total
                 position.resumeAt = if (total > 1) index / (total - 1f) else 0f
+                viewModel.savePlace(position.section, position.resumeAt)
                 val now = SystemClock.elapsedRealtime()
                 val left = controller.textLeft
                 if (!wantsPlay && markSection == position.section && index == markIndex + 1 && markLeft > left && markAt > 0) {
@@ -362,6 +370,43 @@ internal fun BookReaderContent(
         val bookHinge = if (layout.dual && tabletop == null) layout.hinge else null
         if (bookHinge != null) BookSpine(bookHinge)
 
+        val bar = prefs.infoBook
+        val footerOn = bar.any && tabletop == null
+        // the footer sits on the stable bar height, so what shares the bottom edge with it has to as well
+        val barsBottom = WindowInsets.systemBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding()
+        val footerBottom = barsBottom + 6.dp
+        val aboveFooter = barsBottom + FOOTER_CLEARANCE
+        AnimatedVisibility(
+            visible = footerOn && !overlayVisible,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = fadeIn(),
+            exit = fadeOut(),
+        ) {
+            ReaderFooter(
+                bar = bar,
+                title = ready.info.seriesName.orEmpty(),
+                page = if (prefs.showPageNumber && !wantsPlay && !atEnd) positionLabel(position, sections) else "",
+                atFold = bookHinge != null,
+                progress = bookProgress,
+                color = style.text,
+                sidePadDp = style.sidePadDp,
+                modifier = Modifier.padding(bottom = footerBottom),
+            )
+        }
+
+        // out of the way of the read-aloud player and the end-of-chapter button, which sit in the same place
+        val badgeInset = rememberBookInset(bookHinge)
+        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+            Spacer(Modifier.width(badgeInset))
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                PageNumberBadge(
+                    text = positionLabel(position, sections),
+                    // with the footer on, the page sits in its line instead
+                    visible = prefs.showPageNumber && !overlayVisible && tabletop == null && !wantsPlay && !atEnd && !footerOn,
+                )
+            }
+        }
+
         if (tabletop != null) {
             Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(tabletop.panelHeight)) {
                 TabletopPanel(
@@ -432,7 +477,11 @@ internal fun BookReaderContent(
             val motion = MaterialTheme.motionScheme
             val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             val dockBottom by animateDpAsState(
-                if (overlayVisible) 8.dp else 16.dp + navBottom,
+                when {
+                    overlayVisible -> 8.dp
+                    footerOn -> aboveFooter
+                    else -> 16.dp + navBottom
+                },
                 motion.defaultSpatialSpec(),
                 label = "dock-bottom",
             )
@@ -479,9 +528,13 @@ internal fun BookReaderContent(
                         EndOfChapter(
                             nextChapterId = ready.nextChapterId,
                             onOpenNext = onOpenChapter,
-                            modifier = Modifier
-                                .padding(bottom = pillGap)
-                                .padding(WindowInsets.navigationBars.asPaddingValues()),
+                            modifier = if (footerOn && !overlayVisible) {
+                                Modifier.padding(bottom = aboveFooter)
+                            } else {
+                                Modifier
+                                    .padding(bottom = pillGap)
+                                    .padding(WindowInsets.navigationBars.asPaddingValues())
+                            },
                         )
                     }
                 }
@@ -508,6 +561,7 @@ internal fun BookReaderContent(
             BookSettingsSheet(
                 prefs = prefs,
                 dualActive = layout.dual,
+                ownLook = ownLook,
                 viewModel = viewModel,
             )
         }
@@ -601,6 +655,11 @@ private fun ReadAloudEffects(position: BookPosition, readAloud: ReadAloud, contr
             controller.highlight(-1, -1, -1, -1)
         }
     }
+    LaunchedEffect(readAloud.missingVoice) {
+        val language = readAloud.missingVoice ?: return@LaunchedEffect
+        readAloud.voiceMissingShown()
+        Toast.makeText(context, context.getString(R.string.read_aloud_voice_missing, languageName(language)), Toast.LENGTH_LONG).show()
+    }
     LaunchedEffect(readAloud.failed) {
         if (readAloud.failed) {
             readAloud.end()
@@ -633,6 +692,8 @@ private fun NarrationHostEffect(
             },
             loadSpeech = { index -> withContext(Dispatchers.Default) { parseBookSection(viewModel.bookSection(index)).speech } },
             onAdvanced = { index -> viewModel.saveProgress(index) },
+            asked = prefs.ttsLanguage,
+            bookLanguage = ready.language,
         )
     }
     // the voice moved to another section while the screen was off: catch the page up
@@ -659,6 +720,9 @@ private fun positionLabel(position: BookPosition, sections: Int): String =
 
 // "  ·  2 / 5" once the section is longer than one screen
 internal fun screenSuffix(screen: Int, screens: Int): String = if (screens > 1) "  ·  ${screen + 1} / $screens" else ""
+
+// from the bottom bars up past the footer line, with a gap
+private val FOOTER_CLEARANCE = 22.dp
 
 private const val ALOUD_REFRESH_MS = 5_000L
 

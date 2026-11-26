@@ -17,6 +17,9 @@ data class BookStyle(
     val word: Color,
     val fontFamily: FontFamily = FontFamily.Serif,
     val lineHeight: Float = 1.6f,
+    val fontWeight: Int = 400,
+    // extra space between letters, in ems
+    val letterSpacing: Float = 0f,
     val justify: Boolean = true,
     val tapEdge: Float = 0.25f,
     val paragraphGap: Float? = null,

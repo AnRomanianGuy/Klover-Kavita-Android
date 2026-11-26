@@ -25,14 +25,14 @@ class SettingsMappingTest {
             this[PrefKeys.ACCENT] = Accent.Rose.name
             this[PrefKeys.AMOLED] = true
             this[PrefKeys.PAGE_TURN] = PageTurn.Fade.name
-            this[PrefKeys.BOOK_MARGINS] = BookMargins.Wide.name
+            this[PrefKeys.BOOK_MARGIN_DP] = 40
             this[PrefKeys.INVERT_TAP_ZONES] = true
         }
         val settings = prefs.toAppSettings()
         assertEquals(Accent.Rose, settings.accent)
         assertTrue(settings.amoled)
         assertEquals(PageTurn.Fade, settings.pageTurn)
-        assertEquals(BookMargins.Wide, settings.bookMargins)
+        assertEquals(40, settings.bookMarginDp)
         assertTrue(settings.invertTapZones)
     }
 
@@ -53,9 +53,69 @@ class SettingsMappingTest {
     }
 
     @Test
+    fun marginsThatWereNamedStepsKeepTheirSize() {
+        assertEquals(16, preferencesOf(PrefKeys.BOOK_MARGINS to "Narrow").toAppSettings().bookMarginDp)
+        assertEquals(28, preferencesOf(PrefKeys.BOOK_MARGINS to "Normal").toAppSettings().bookMarginDp)
+        assertEquals(48, preferencesOf(PrefKeys.BOOK_MARGINS to "Wide").toAppSettings().bookMarginDp)
+        assertEquals(20, preferencesOf(PrefKeys.BOOK_MARGINS to "Wide", PrefKeys.BOOK_MARGIN_DP to 20).toAppSettings().bookMarginDp)
+    }
+
+    @Test
+    fun bookLayoutNumbersAreClamped() {
+        val prefs = preferencesOf(
+            PrefKeys.BOOK_MARGIN_DP to 500,
+            PrefKeys.BOOK_TOP_PAD to -4,
+            PrefKeys.BOOK_BOTTOM_PAD to 900,
+            PrefKeys.BOOK_LETTER_SPACING to 3f,
+        )
+        val settings = prefs.toAppSettings()
+        assertEquals(72, settings.bookMarginDp)
+        assertEquals(0, settings.bookTopPadDp)
+        assertEquals(80, settings.bookBottomPadDp)
+        assertEquals(0.12f, settings.bookLetterSpacing, 0f)
+    }
+
+    @Test
     fun upgradedInstallsThatTurnedDynamicColorOffKeepAFixedAccent() {
         val prefs = preferencesOf(PrefKeys.DYNAMIC_LEGACY to false)
         assertEquals(Accent.Clover, prefs.toAppSettings().accent)
         assertEquals(Accent.Wallpaper, preferencesOf(PrefKeys.DYNAMIC_LEGACY to true).toAppSettings().accent)
+    }
+
+    @Test
+    fun anInfoBarSurvivesItsMask() {
+        for (mask in 0..15) assertEquals(mask, InfoBar.of(mask).toMask())
+        assertEquals(InfoBar(title = true, clock = true), InfoBar.of(9))
+        assertTrue(!InfoBar().any)
+    }
+
+    @Test
+    fun eachKindOfReaderKeepsItsOwnInfoBar() {
+        val prefs = preferencesOf(PrefKeys.INFO_BAR_BOOK to 15, PrefKeys.INFO_BAR_WEBTOON to 2)
+        val settings = prefs.toAppSettings()
+        assertEquals(InfoBar(true, true, true, true), settings.infoBar(InfoBarKind.Book))
+        assertEquals(InfoBar(progress = true), settings.infoBar(InfoBarKind.Webtoon))
+        assertTrue(!settings.infoBar(InfoBarKind.Pdf).any)
+        assertTrue(!settings.infoBar(InfoBarKind.Pages).any)
+    }
+
+    @Test
+    fun theFirstSharedInfoBarCarriesOverToEveryKindUntilItIsChanged() {
+        val prefs = mutablePreferencesOf().apply {
+            this[PrefKeys.LEGACY_FOOTER_CLOCK] = true
+            this[PrefKeys.LEGACY_FOOTER_TITLE] = true
+            this[PrefKeys.INFO_BAR_PDF] = 0
+        }
+        val settings = prefs.toAppSettings()
+        val shared = InfoBar(title = true, clock = true)
+        assertEquals(shared, settings.infoBar(InfoBarKind.Book))
+        assertEquals(shared, settings.infoBar(InfoBarKind.Pages))
+        assertEquals(shared, settings.infoBar(InfoBarKind.Webtoon))
+        assertTrue(!settings.infoBar(InfoBarKind.Pdf).any)
+    }
+
+    @Test
+    fun everyKindHasItsOwnPreferenceKey() {
+        assertEquals(InfoBarKind.entries.size, InfoBarKind.entries.map { infoBarKey(it).name }.toSet().size)
     }
 }

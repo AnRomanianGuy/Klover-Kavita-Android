@@ -1,0 +1,51 @@
+package com.romanianguy.klover.data.history
+
+import com.romanianguy.klover.data.session.SingleFile
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.nio.file.Files
+
+class BookPlacesTest {
+    private fun places() = BookPlaces(
+        SingleFile(Files.createTempFile("places", ".json").toFile()),
+        CoroutineScope(Job() + Dispatchers.Unconfined),
+    )
+
+    @Test
+    fun aChapterComesBackToTheScreenItWasLeftOn() {
+        val places = places()
+        places.set(chapterId = 9, section = 1, fraction = 0.4f)
+        assertEquals(0.4f, places.fraction(9, 1), 0f)
+    }
+
+    @Test
+    fun aPlaceInAnotherSectionDoesNotApply() {
+        val places = places()
+        places.set(9, section = 1, fraction = 0.4f)
+        assertEquals(0f, places.fraction(9, 2), 0f)
+        assertEquals(0f, places.fraction(10, 1), 0f)
+    }
+
+    @Test
+    fun theLatestPlaceReplacesTheOldOneAndOtherChaptersStay() {
+        val places = places()
+        places.set(9, 1, 0.4f)
+        places.set(5, 3, 0.9f)
+        places.set(9, 2, 0.1f)
+        assertEquals(0f, places.fraction(9, 1), 0f)
+        assertEquals(0.1f, places.fraction(9, 2), 0f)
+        assertEquals(0.9f, places.fraction(5, 3), 0f)
+    }
+
+    @Test
+    fun theOldestPlacesAreDroppedPastTheLimit() {
+        var list = emptyList<BookPlace>()
+        repeat(250) { list = placed(list, BookPlace(it, 0, 0.5f)) }
+        assertEquals(200, list.size)
+        assertEquals(50, list.first().chapterId)
+        assertEquals(249, list.last().chapterId)
+    }
+}

@@ -25,15 +25,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.romanianguy.klover.BuildConfig
 import com.romanianguy.klover.R
 import com.romanianguy.klover.data.prefs.AppSettings
-import com.romanianguy.klover.data.prefs.BookFont
-import com.romanianguy.klover.data.prefs.BookMargins
+import com.romanianguy.klover.data.prefs.BOOK_LETTER_SPACING_RANGE
+import com.romanianguy.klover.data.prefs.BOOK_MARGIN_RANGE
+import com.romanianguy.klover.data.prefs.BOOK_PAD_RANGE
+import com.romanianguy.klover.data.prefs.BookWeight
 import com.romanianguy.klover.data.prefs.DoubleTapZoom
+import com.romanianguy.klover.data.prefs.InfoBarKind
 import com.romanianguy.klover.data.prefs.MangaDexCovers
 import com.romanianguy.klover.data.prefs.PageMode
 import com.romanianguy.klover.data.prefs.PageTurn
@@ -47,15 +51,19 @@ import com.romanianguy.klover.data.prefs.TapZoneSize
 import com.romanianguy.klover.ui.common.ConnectedChoiceGroup
 import com.romanianguy.klover.ui.common.KloverSlider
 import com.romanianguy.klover.ui.common.reveal
-import com.romanianguy.klover.ui.reader.book.BookThemePicker
-import com.romanianguy.klover.ui.reader.book.composeFamily
-import com.romanianguy.klover.ui.reader.book.palette
+import com.romanianguy.klover.ui.reader.InfoBarChips
+import com.romanianguy.klover.ui.reader.book.BookFontPicker
+import com.romanianguy.klover.ui.reader.book.BookThemeSection
+import com.romanianguy.klover.ui.reader.book.VoiceLanguagePicker
+import com.romanianguy.klover.ui.reader.book.bookPalette
+import com.romanianguy.klover.ui.reader.book.rememberBookFamily
 
 @Composable
 internal fun ReaderTab(settings: AppSettings, vm: SettingsViewModel) {
     PagesGroup(settings, vm)
     FoldablesGroup(settings, vm)
     BehaviorGroup(settings, vm)
+    InfoBarGroup(settings, vm)
     ReadAloudGroup(settings, vm)
     BooksGroup(settings, vm)
 }
@@ -154,6 +162,27 @@ private fun FoldablesGroup(settings: AppSettings, vm: SettingsViewModel) {
 }
 
 @Composable
+private fun InfoBarGroup(settings: AppSettings, vm: SettingsViewModel) {
+    SettingsGroup(R.string.reader_footer, Modifier.reveal(2)) {
+        Text(
+            stringResource(R.string.reader_footer_hint),
+            Modifier.padding(horizontal = 16.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        val kinds = listOf(
+            InfoBarKind.Book to R.string.reader_footer_kind_book,
+            InfoBarKind.Pdf to R.string.reader_footer_kind_pdf,
+            InfoBarKind.Pages to R.string.reader_footer_kind_pages,
+            InfoBarKind.Webtoon to R.string.reader_footer_kind_webtoon,
+        )
+        for ((kind, label) in kinds) {
+            ChoiceSetting(label) { InfoBarChips(kind, settings, { key, value -> vm.set(key, value) }) }
+        }
+    }
+}
+
+@Composable
 private fun BehaviorGroup(settings: AppSettings, vm: SettingsViewModel) {
     val systemLabel = stringResource(R.string.reader_brightness_system)
     SettingsGroup(R.string.settings_reader_behavior, Modifier.reveal(2)) {
@@ -229,6 +258,7 @@ private fun BehaviorGroup(settings: AppSettings, vm: SettingsViewModel) {
         SliderSetting(
             R.string.reader_brightness, settings.readerBrightness, 0f..1f, PrefKeys.READER_BRIGHTNESS, vm,
         ) { if (it < 0.05f) systemLabel else "${(it * 100).toInt()}%" }
+        SliderSetting(R.string.reader_warmth, settings.readerWarmth, 0f..1f, PrefKeys.READER_WARMTH, vm) { "${(it * 100).toInt()}%" }
         ChoiceSetting(R.string.reader_orientation) {
             ConnectedChoiceGroup(
                 ReaderOrientation.entries,
@@ -267,6 +297,9 @@ private fun ReadAloudGroup(settings: AppSettings, vm: SettingsViewModel) {
             PrefKeys.TTS_SPEED,
             vm,
         ) { "%.2fx".format(it) }
+        ChoiceSetting(R.string.read_aloud_language) {
+            VoiceLanguagePicker(settings.ttsLanguage, onSelect = { vm.set(PrefKeys.TTS_LANGUAGE, it) })
+        }
         SwitchSetting(
             title = R.string.settings_read_aloud_follow,
             hint = R.string.settings_read_aloud_follow_hint,
@@ -299,16 +332,24 @@ private fun BooksGroup(settings: AppSettings, vm: SettingsViewModel) {
             PrefKeys.BOOK_LINE_SPACING,
             vm,
         ) { "%.1f".format(it) }
+        SliderSetting(
+            R.string.book_letter_spacing,
+            settings.bookLetterSpacing,
+            BOOK_LETTER_SPACING_RANGE,
+            PrefKeys.BOOK_LETTER_SPACING,
+            vm,
+        ) { "%.2f em".format(it) }
         ChoiceSetting(R.string.book_font) {
-            ConnectedChoiceGroup(BookFont.entries, settings.bookFont, { vm.setEnum(PrefKeys.BOOK_FONT, it) }) {
+            BookFontPicker(settings, onSet = { key, value -> vm.set(key, value) })
+        }
+        ChoiceSetting(R.string.book_weight) {
+            ConnectedChoiceGroup(BookWeight.entries, settings.bookWeight, { vm.setEnum(PrefKeys.BOOK_WEIGHT, it) }) {
                 Text(stringResource(it.labelRes()), maxLines = 1)
             }
         }
-        ChoiceSetting(R.string.book_margins) {
-            ConnectedChoiceGroup(BookMargins.entries, settings.bookMargins, { vm.setEnum(PrefKeys.BOOK_MARGINS, it) }) {
-                Text(stringResource(it.labelRes()), maxLines = 1)
-            }
-        }
+        IntSliderSetting(R.string.book_margins, settings.bookMarginDp, BOOK_MARGIN_RANGE, PrefKeys.BOOK_MARGIN_DP, vm)
+        IntSliderSetting(R.string.book_margin_top, settings.bookTopPadDp, BOOK_PAD_RANGE, PrefKeys.BOOK_TOP_PAD, vm)
+        IntSliderSetting(R.string.book_margin_bottom, settings.bookBottomPadDp, BOOK_PAD_RANGE, PrefKeys.BOOK_BOTTOM_PAD, vm)
         SwitchSetting(
             R.string.book_justify,
             checked = settings.bookJustify,
@@ -339,8 +380,17 @@ private fun BooksGroup(settings: AppSettings, vm: SettingsViewModel) {
                 Text(stringResource(it.labelRes()), maxLines = 1)
             }
         }
+        ChoiceSetting(R.string.reader_page_turn) {
+            ConnectedChoiceGroup(PageTurn.entries, settings.pageTurn, { vm.setEnum(PrefKeys.PAGE_TURN, it) }) {
+                Text(stringResource(it.labelRes()), maxLines = 1)
+            }
+        }
         ChoiceSetting(R.string.book_theme) {
-            BookThemePicker(settings.bookTheme, onSelect = { vm.setEnum(PrefKeys.BOOK_THEME, it) })
+            BookThemeSection(
+                settings,
+                onTheme = { vm.setEnum(PrefKeys.BOOK_THEME, it) },
+                onColor = { key, argb -> vm.set(key, argb) },
+            )
         }
     }
 }
@@ -375,7 +425,8 @@ internal fun HueSetting(hue: Float, onChange: (Float) -> Unit) {
 
 @Composable
 private fun BookPreview(settings: AppSettings) {
-    val palette = settings.bookTheme.palette()
+    val palette = settings.bookPalette()
+    val family = rememberBookFamily(settings)
     val base = 16.sp
     Surface(
         modifier = Modifier
@@ -387,9 +438,11 @@ private fun BookPreview(settings: AppSettings) {
     ) {
         Text(
             text = stringResource(R.string.book_preview),
-            modifier = Modifier.padding(horizontal = (settings.bookMargins.sidePadDp).dp, vertical = 16.dp),
+            modifier = Modifier.padding(horizontal = settings.bookMarginDp.dp, vertical = 16.dp),
             color = palette.text,
-            fontFamily = settings.bookFont.composeFamily(),
+            fontFamily = family,
+            fontWeight = FontWeight(settings.bookWeight.value),
+            letterSpacing = (base * settings.bookFontScale * settings.bookLetterSpacing),
             fontSize = base * settings.bookFontScale,
             lineHeight = base * settings.bookFontScale * settings.bookLineSpacing,
             textAlign = if (settings.bookJustify) TextAlign.Justify else TextAlign.Start,

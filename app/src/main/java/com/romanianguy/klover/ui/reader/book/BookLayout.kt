@@ -216,6 +216,8 @@ private fun TextBlock.textStyle(style: BookStyle, baseSp: Float): TextStyle {
         color = style.text,
         fontSize = size.sp,
         fontFamily = style.fontFamily,
+        fontWeight = FontWeight(style.fontWeight),
+        letterSpacing = if (style.letterSpacing > 0f) (size * style.letterSpacing).sp else TextUnit.Unspecified,
         lineHeight = (size * style.lineHeight).sp,
         lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
         textAlign = align,

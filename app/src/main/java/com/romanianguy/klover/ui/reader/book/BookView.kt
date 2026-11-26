@@ -27,6 +27,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -56,6 +57,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.romanianguy.klover.data.prefs.PageTurn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -124,6 +126,9 @@ class BookPageController {
     internal val requests = Channel<Int>(Channel.UNLIMITED)
     internal var marked by mutableStateOf(Highlight.None)
 
+    // how a turn within a section looks; the reader keeps it current
+    internal var turn by mutableStateOf(PageTurn.Slide)
+
     var textLeft by mutableIntStateOf(0)
         internal set
 
@@ -160,6 +165,7 @@ internal fun BookView(
     val currentListener = rememberUpdatedState(listener)
     val currentStyle = rememberUpdatedState(style)
     val flips = fold != null && style.columns == 2
+    val page = animatedPageColor(style.background)
     val spring = spring<Float>(dampingRatio = 1f, stiffness = if (flips) 260f else 600f)
 
     var size by remember { mutableStateOf(IntSize.Zero) }
@@ -253,7 +259,7 @@ internal fun BookView(
             if (offset != 0f) animate(offset, 0f, animationSpec = spring) { v, _ -> offset = v }
             return
         }
-        if (abs(to - current) == 1 && width > 0f) {
+        if (abs(to - current) == 1 && width > 0f && controller.turn != PageTurn.Instant) {
             val target = -(to - current) * width
             // release speed if it points the way the page is going; taps and keys start from rest
             val speed = released[0].takeIf { it * (target - offset) > 0f } ?: 0f
@@ -308,7 +314,7 @@ internal fun BookView(
 
     Box(
         modifier
-            .background(style.background)
+            .drawBehind { drawRect(page.value) }
             .onSizeChanged { size = it }
             // a waiting view has no touch handling at all, or it would steal the touches from the page under it
             .then(if (!interactive) Modifier else Modifier.pointerInput(model) {
@@ -399,7 +405,16 @@ internal fun BookView(
                             style = style,
                             controller = controller,
                             images = images,
-                            modifier = Modifier.graphicsLayer { translationX = offset + (i - current) * size.width },
+                            modifier = Modifier.graphicsLayer {
+                                if (controller.turn == PageTurn.Fade) {
+                                    // the pages stay put: the one leaving fades out as the one arriving fades in
+                                    val arriving = if (offset < 0f) current + 1 else current - 1
+                                    val t = if (arriving in 0 until l.count) (abs(offset) / this.size.width).coerceIn(0f, 1f) else 0f
+                                    alpha = if (i == current) 1f - t else if (i == arriving) t else 0f
+                                } else {
+                                    translationX = offset + (i - current) * this.size.width
+                                }
+                            },
                         )
                     }
                 }
@@ -526,6 +541,7 @@ private fun BookScreen(
     modifier: Modifier,
 ) {
     val density = LocalDensity.current
+    val textColor = animatedPageColor(style.text)
     Box(modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize()) {
             val mark = controller.marked
@@ -538,7 +554,7 @@ private fun BookScreen(
                             paint(p, mark.sentenceFrom, mark.sentenceTo, style.selection, origin)
                             paint(p, mark.wordFrom, mark.wordTo, style.word, origin)
                         }
-                        drawText(p.layout, topLeft = origin)
+                        drawText(p.layout, color = textColor.value, topLeft = origin)
                     }
 
                     is RulePiece -> drawLine(

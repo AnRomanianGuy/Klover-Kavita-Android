@@ -44,9 +44,14 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import com.romanianguy.klover.data.prefs.InfoBarKind
+import com.romanianguy.klover.data.prefs.infoBar
 import com.romanianguy.klover.ui.common.KloverSlider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -82,6 +87,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.romanianguy.klover.R
@@ -90,6 +96,7 @@ import com.romanianguy.klover.data.files.PdfCache
 import com.romanianguy.klover.data.model.ChapterInfoDto
 import com.romanianguy.klover.data.model.ContentFormat
 import com.romanianguy.klover.data.network.ServerUrls
+import com.romanianguy.klover.data.prefs.AppSettings
 import com.romanianguy.klover.data.prefs.DoubleTapZoom
 import com.romanianguy.klover.data.prefs.PageMode
 import com.romanianguy.klover.data.prefs.PageTurn
@@ -100,6 +107,7 @@ import com.romanianguy.klover.data.prefs.ReadingDirection
 import com.romanianguy.klover.data.prefs.ReadingStyle
 import com.romanianguy.klover.ui.common.ConnectedChoiceGroup
 import com.romanianguy.klover.ui.common.ErrorState
+import com.romanianguy.klover.ui.common.KloverSwitch
 import com.romanianguy.klover.ui.common.Loadable
 import com.romanianguy.klover.ui.common.LoadingState
 import com.romanianguy.klover.ui.common.LocalAppSettings
@@ -107,7 +115,8 @@ import com.romanianguy.klover.ui.common.PageSheet
 import com.romanianguy.klover.ui.common.loadable
 import com.romanianguy.klover.ui.common.rememberBookInset
 import com.romanianguy.klover.ui.reader.book.BookReaderContent
-import com.romanianguy.klover.ui.reader.book.palette
+import com.romanianguy.klover.ui.reader.book.animatedPageColor
+import com.romanianguy.klover.ui.reader.book.bookPalette
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
@@ -115,6 +124,9 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import kotlin.math.roundToInt
+
+private val WARMTH_COLOR = Color(0xFFFF8A1F)
+private const val MAX_WARMTH_ALPHA = 0.32f
 
 @Composable
 fun ReaderScreen(
@@ -146,12 +158,12 @@ fun ReaderScreen(
         }
     }
     val isBook = (data as? Loadable.Ready)?.value?.format == ContentFormat.Epub
-    val background = if (isBook) prefs.bookTheme.palette().background else prefs.readerBackground.color()
+    val background = animatedPageColor(if (isBook) prefs.bookPalette().background else prefs.readerBackground.color())
 
     Box(
         modifier
             .fillMaxSize()
-            .background(background)
+            .drawBehind { drawRect(background.value) }
             // watches touches without consuming them: slow reading isn't a pause
             .pointerInput(viewModel) {
                 awaitPointerEventScope {
@@ -187,6 +199,10 @@ fun ReaderScreen(
                     BackHandler(onBack = onBack)
                 }
             }
+        }
+        // lays over everything, touches go through
+        if (prefs.readerWarmth > 0f) {
+            Box(Modifier.fillMaxSize().background(WARMTH_COLOR.copy(alpha = prefs.readerWarmth * MAX_WARMTH_ALPHA)))
         }
         StreakCelebrationHost(viewModel, Modifier.align(Alignment.BottomCenter))
         SleepTimerHost(viewModel, onBack)
@@ -276,6 +292,7 @@ private fun PagesReaderContent(
     val tabletop = rememberTabletopMetrics(layout.tabletop)
     val rtl = prefs.readingDirection == ReadingDirection.RightToLeft
     val info = ready.info
+    val infoKind = if (ready.format == ContentFormat.Pdf) InfoBarKind.Pdf else InfoBarKind.Pages
     val scope = rememberCoroutineScope()
 
     val chapters by viewModel.chapters.collectAsStateWithLifecycle()
@@ -360,7 +377,27 @@ private fun PagesReaderContent(
                 onNext = { scope.launch { turnPage(pagerState, spreads.size, +1, prefs.pageTurn) } },
             ),
     ) {
-        Box(if (tabletop != null) Modifier.fillMaxWidth().height(tabletop.pageHeight) else Modifier.fillMaxSize()) {
+        // what is behind the info bar, kept only while the bar shows so turning pages does not draw them twice
+        val backdrop = rememberGraphicsLayer()
+        var zoomedIn by remember { mutableStateOf(false) }
+        val bar = prefs.infoBar(infoKind)
+        val frosted = bar.any && tabletop == null && !overlayVisible && !zoomedIn
+        Box(
+            if (tabletop != null) {
+                Modifier.fillMaxWidth().height(tabletop.pageHeight)
+            } else {
+                Modifier
+                    .fillMaxSize()
+                    .drawWithContent {
+                        if (frosted) {
+                            backdrop.record { this@drawWithContent.drawContent() }
+                            drawLayer(backdrop)
+                        } else {
+                            drawContent()
+                        }
+                    }
+            },
+        ) {
         SpreadPager(
             pagerState = pagerState,
             spreads = spreads,
@@ -374,6 +411,7 @@ private fun PagesReaderContent(
             tapEdge = prefs.tapZoneSize.edge,
             preloadScreens = prefs.preloadScreens,
             doubleTapScale = prefs.doubleTapZoom.scale,
+            onZoomed = { zoomedIn = it },
         )
         }
 
@@ -405,9 +443,25 @@ private fun PagesReaderContent(
 
         PageNumberBadge(
             text = spreads.getOrNull(pagerState.currentPage)?.let { pageLabel(it, source.pageCount) }.orEmpty(),
-            visible = prefs.showPageNumber && !overlayVisible && tabletop == null,
+            visible = prefs.showPageNumber && !overlayVisible && tabletop == null && !bar.any,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
+        if (bar.any && tabletop == null) {
+            AnimatedVisibility(
+                visible = !overlayVisible && !zoomedIn,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                enter = fadeIn(),
+                exit = fadeOut(),
+            ) {
+                FooterPill(
+                    bar = bar,
+                    title = info.seriesName.orEmpty(),
+                    page = if (prefs.showPageNumber) pageText else "",
+                    progress = lastPage?.let { (it + 1f) / source.pageCount.coerceAtLeast(1) } ?: 0f,
+                    backdrop = backdrop,
+                )
+            }
+        }
 
         AnimatedVisibility(
             visible = overlayVisible && tabletop == null,
@@ -523,6 +577,9 @@ private fun PagesReaderContent(
                 remembered = !viewModel.seriesPrefs.collectAsStateWithLifecycle().value.isEmpty,
                 onForget = viewModel::forgetSeriesPrefs,
                 image = imageControls(viewModel, prefs, source),
+                prefs = prefs,
+                infoKind = infoKind,
+                onInfoBar = { key, value -> viewModel.setPref(key, value) },
             )
         }
     }
@@ -712,6 +769,9 @@ internal fun ReaderSettingsSheet(
     remembered: Boolean,
     onForget: () -> Unit,
     image: ImageControls?,
+    prefs: AppSettings,
+    infoKind: InfoBarKind,
+    onInfoBar: (Preferences.Key<Int>, Int) -> Unit,
 ) {
     Column(
         Modifier
@@ -745,6 +805,7 @@ internal fun ReaderSettingsSheet(
             )
             DoubleTapZoomChoice(zoom, onZoom)
             image?.let { ImageSection(it, paged = false) }
+            InfoBar(infoKind, prefs, onInfoBar)
             return@Column
         }
 
@@ -779,11 +840,18 @@ internal fun ReaderSettingsSheet(
                 Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyLarge,
             )
-            Switch(checked = coverAlone, onCheckedChange = onCoverAlone)
+            KloverSwitch(checked = coverAlone, onCheckedChange = onCoverAlone)
         }
         DoubleTapZoomChoice(zoom, onZoom)
         image?.let { ImageSection(it, paged = true) }
+        InfoBar(infoKind, prefs, onInfoBar)
     }
+}
+
+@Composable
+private fun InfoBar(kind: InfoBarKind, prefs: AppSettings, onChange: (Preferences.Key<Int>, Int) -> Unit) {
+    Text(stringResource(R.string.reader_footer), style = MaterialTheme.typography.titleSmall)
+    InfoBarChips(kind, prefs, onChange)
 }
 
 @Composable

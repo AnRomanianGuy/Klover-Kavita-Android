@@ -163,7 +163,8 @@ class DiagnosticsCollector(
             "Comics: ${s.readingDirection}, ${s.readingStyle}, detect ${s.autoDirection.state()}, pages ${s.pageMode}, " +
                 "background ${s.readerBackground}, turn ${s.pageTurn}, orientation ${s.readerOrientation}, preload ${s.preloadScreens}, " +
                 "trim ${s.imageTrim.state()}, auto contrast ${s.imageAutoContrast.state()}",
-            "Books: ${s.bookFont} ${s.bookFontScale}x, theme ${s.bookTheme}, spacing ${s.bookLineSpacing}, margins ${s.bookMargins}, " +
+            "Books: ${s.bookFont}${if (s.bookFontFile.isEmpty()) "" else " (imported font)"} ${s.bookFontScale}x, " +
+                "weight ${s.bookWeight}, theme ${s.bookTheme}, spacing ${s.bookLineSpacing}, margins ${s.bookMarginDp}, " +
                 "justify ${s.bookJustify.state()}, hyphenate ${s.bookHyphenate.state()}, book styles ${s.bookStyles.state()}, " +
                 "tabletop ${s.tabletopMode.state()}, read aloud ${s.ttsSpeed}x",
             "Other: downloads wifi only ${s.downloadWifiOnly.state()}, ${s.downloadParallel} at once, " +

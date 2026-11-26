@@ -5,7 +5,7 @@ import com.romanianguy.klover.R
 import com.romanianguy.klover.data.prefs.Accent
 import com.romanianguy.klover.data.prefs.AppFont
 import com.romanianguy.klover.data.prefs.BookFont
-import com.romanianguy.klover.data.prefs.BookMargins
+import com.romanianguy.klover.data.prefs.BookWeight
 import com.romanianguy.klover.data.prefs.ContrastLevel
 import com.romanianguy.klover.data.prefs.CornerStyle
 import com.romanianguy.klover.data.prefs.CoverSize
@@ -155,8 +155,9 @@ internal fun BookFont.labelRes() = when (this) {
     BookFont.Mono -> R.string.book_font_mono
 }
 
-internal fun BookMargins.labelRes() = when (this) {
-    BookMargins.Narrow -> R.string.book_margins_narrow
-    BookMargins.Normal -> R.string.book_margins_normal
-    BookMargins.Wide -> R.string.book_margins_wide
+internal fun BookWeight.labelRes() = when (this) {
+    BookWeight.Light -> R.string.book_weight_light
+    BookWeight.Regular -> R.string.book_weight_regular
+    BookWeight.Medium -> R.string.book_weight_medium
+    BookWeight.Bold -> R.string.book_weight_bold
 }

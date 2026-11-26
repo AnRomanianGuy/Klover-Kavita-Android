@@ -22,7 +22,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.Preferences
+import com.romanianguy.klover.R
 import com.romanianguy.klover.ui.common.KloverSlider
+import com.romanianguy.klover.ui.common.rememberTouchHaptics
+import kotlin.math.roundToInt
 
 @Composable
 internal fun rowColors() = ListItemDefaults.colors(containerColor = Color.Transparent)
@@ -68,8 +71,17 @@ internal fun SwitchSetting(
     hint: Int? = null,
     enabled: Boolean = true,
 ) {
+    val haptics = rememberTouchHaptics()
     ListItem(
-        modifier = Modifier.toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange),
+        modifier = Modifier.toggleable(
+            checked,
+            enabled = enabled,
+            role = Role.Switch,
+            onValueChange = {
+                haptics.toggle(it)
+                onChange(it)
+            },
+        ),
         content = { Text(stringResource(title)) },
         supportingContent = hint?.let { { Text(stringResource(it)) } },
         trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
@@ -98,6 +110,29 @@ internal fun SliderSetting(
             onValueChange = { dragging = it },
             onValueChangeFinished = { vm.set(key, dragging) },
             valueRange = range,
+        )
+    }
+}
+
+@Composable
+internal fun IntSliderSetting(
+    title: Int,
+    value: Int,
+    range: IntRange,
+    key: Preferences.Key<Int>,
+    vm: SettingsViewModel,
+) {
+    var dragging by remember(value) { mutableFloatStateOf(value.toFloat()) }
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+        Text(
+            "${stringResource(title)} - ${stringResource(R.string.book_margin_value, dragging.roundToInt())}",
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        KloverSlider(
+            value = dragging,
+            onValueChange = { dragging = it },
+            onValueChangeFinished = { vm.set(key, dragging.roundToInt()) },
+            valueRange = range.first.toFloat()..range.last.toFloat(),
         )
     }
 }

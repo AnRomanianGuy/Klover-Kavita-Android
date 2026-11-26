@@ -91,9 +91,34 @@ enum class MangaDexCovers { Off, Pages, Always }
 
 enum class BookFont { Serif, Sans, Mono }
 
-enum class BookTheme { App, Paper, Sepia, Dark, Black }
+enum class BookTheme { App, Paper, Sepia, Dark, Black, Custom }
 
-enum class BookMargins(val sidePadDp: Int) { Narrow(16), Normal(28), Wide(48) }
+// each kind of reader keeps its own info bar
+enum class InfoBarKind { Book, Pdf, Pages, Webtoon }
+
+// what one reader's info bar shows
+data class InfoBar(
+    val title: Boolean = false,
+    val progress: Boolean = false,
+    val battery: Boolean = false,
+    val clock: Boolean = false,
+) {
+    val any: Boolean get() = title || progress || battery || clock
+
+    fun toMask(): Int = (if (title) 1 else 0) or (if (progress) 2 else 0) or (if (battery) 4 else 0) or (if (clock) 8 else 0)
+
+    companion object {
+        fun of(mask: Int) = InfoBar(mask and 1 != 0, mask and 2 != 0, mask and 4 != 0, mask and 8 != 0)
+    }
+}
+
+enum class BookWeight(val value: Int) { Light(300), Regular(400), Medium(500), Bold(700) }
+
+val BOOK_MARGIN_RANGE = 8..72
+val BOOK_PAD_RANGE = 0..80
+val BOOK_SCALE_RANGE = 0.7f..2.2f
+val BOOK_LINE_RANGE = 1.2f..2.2f
+val BOOK_LETTER_SPACING_RANGE = 0f..0.12f
 
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.System,
@@ -143,6 +168,8 @@ data class AppSettings(
     val immersive: Boolean = true,
     val volumeKeys: Boolean = false,
     val readerBrightness: Float = 0f,
+    // how much amber is laid over the page, 0 is none
+    val readerWarmth: Float = 0f,
     val readerOrientation: ReaderOrientation = ReaderOrientation.Auto,
     val preloadScreens: Int = 2,
     val doubleTapZoom: DoubleTapZoom = DoubleTapZoom.Normal,
@@ -150,19 +177,34 @@ data class AppSettings(
     val bookFontScale: Float = 1f,
     val bookFont: BookFont = BookFont.Serif,
     val bookLineSpacing: Float = 1.6f,
-    val bookMargins: BookMargins = BookMargins.Normal,
+    val bookMarginDp: Int = 28,
+    val bookTopPadDp: Int = 20,
+    val bookBottomPadDp: Int = 28,
+    val bookWeight: BookWeight = BookWeight.Regular,
+    val bookLetterSpacing: Float = 0f,
+    // name of an imported font file; empty uses bookFont
+    val bookFontFile: String = "",
     val bookJustify: Boolean = true,
     val bookTheme: BookTheme = BookTheme.App,
+    val bookCustomBackground: Int = 0xFF1F2430.toInt(),
+    val bookCustomText: Int = 0xFFDDE1EA.toInt(),
+    val bookCustomLink: Int = 0xFF8AB4F8.toInt(),
     val tabletopMode: Boolean = true,
     val ttsSpeed: Float = 1f,
     val ttsFollow: Boolean = true,
     val ttsAutoNext: Boolean = true,
+    // language code of the voice, empty to follow the book
+    val ttsLanguage: String = "",
     val homeStats: Boolean = true,
     val incognito: Boolean = false,
     val bookParagraphs: ParagraphSpacing = ParagraphSpacing.Book,
     val bookIndent: Boolean = false,
     val bookHyphenate: Boolean = true,
     val bookStyles: Boolean = true,
+    val infoBook: InfoBar = InfoBar(),
+    val infoPdf: InfoBar = InfoBar(),
+    val infoPages: InfoBar = InfoBar(),
+    val infoWebtoon: InfoBar = InfoBar(),
     val seasonalEvents: Boolean = true,
     val updateCheck: Boolean = true,
 
@@ -246,6 +288,7 @@ object PrefKeys {
     val IMMERSIVE = booleanPreferencesKey("immersive")
     val VOLUME_KEYS = booleanPreferencesKey("volume_keys")
     val READER_BRIGHTNESS = floatPreferencesKey("reader_brightness")
+    val READER_WARMTH = floatPreferencesKey("reader_warmth")
     val READER_ORIENTATION = stringPreferencesKey("reader_orientation")
     val PRELOAD_SCREENS = intPreferencesKey("preload_screens")
     val DOUBLE_TAP_ZOOM = stringPreferencesKey("double_tap_zoom")
@@ -253,6 +296,15 @@ object PrefKeys {
     val BOOK_INDENT = booleanPreferencesKey("book_indent")
     val BOOK_HYPHENATE = booleanPreferencesKey("book_hyphenate")
     val BOOK_STYLES = booleanPreferencesKey("book_styles")
+    // the first info bar was one shared set of switches; kept to carry it over to the four below
+    val LEGACY_FOOTER_TITLE = booleanPreferencesKey("book_footer_title")
+    val LEGACY_FOOTER_PROGRESS = booleanPreferencesKey("book_footer_progress")
+    val LEGACY_FOOTER_CLOCK = booleanPreferencesKey("book_footer_clock")
+    val LEGACY_FOOTER_BATTERY = booleanPreferencesKey("book_footer_battery")
+    val INFO_BAR_BOOK = intPreferencesKey("info_bar_book")
+    val INFO_BAR_PDF = intPreferencesKey("info_bar_pdf")
+    val INFO_BAR_PAGES = intPreferencesKey("info_bar_pages")
+    val INFO_BAR_WEBTOON = intPreferencesKey("info_bar_webtoon")
     val SEASONAL_EVENTS = booleanPreferencesKey("seasonal_events")
     val UPDATE_CHECK = booleanPreferencesKey("update_check")
 
@@ -260,12 +312,22 @@ object PrefKeys {
     val BOOK_FONT = stringPreferencesKey("book_font")
     val BOOK_LINE_SPACING = floatPreferencesKey("book_line_spacing")
     val BOOK_MARGINS = stringPreferencesKey("book_margins")
+    val BOOK_MARGIN_DP = intPreferencesKey("book_margin_dp")
+    val BOOK_TOP_PAD = intPreferencesKey("book_top_pad")
+    val BOOK_BOTTOM_PAD = intPreferencesKey("book_bottom_pad")
+    val BOOK_WEIGHT = stringPreferencesKey("book_weight")
+    val BOOK_LETTER_SPACING = floatPreferencesKey("book_letter_spacing")
+    val BOOK_FONT_FILE = stringPreferencesKey("book_font_file")
     val BOOK_JUSTIFY = booleanPreferencesKey("book_justify")
     val BOOK_THEME = stringPreferencesKey("book_theme")
+    val BOOK_CUSTOM_BACKGROUND = intPreferencesKey("book_custom_background")
+    val BOOK_CUSTOM_TEXT = intPreferencesKey("book_custom_text")
+    val BOOK_CUSTOM_LINK = intPreferencesKey("book_custom_link")
     val TABLETOP_MODE = booleanPreferencesKey("tabletop_mode")
     val TTS_SPEED = floatPreferencesKey("tts_speed")
     val TTS_FOLLOW = booleanPreferencesKey("tts_follow")
     val TTS_AUTO_NEXT = booleanPreferencesKey("tts_auto_next")
+    val TTS_LANGUAGE = stringPreferencesKey("tts_language")
     val HOME_STATS = booleanPreferencesKey("home_stats")
     val INCOGNITO = booleanPreferencesKey("incognito")
 
@@ -281,6 +343,18 @@ internal fun Preferences.toAppSettings(): AppSettings {
     val defaults = AppSettings()
     // old installs only had a "dynamic color" switch
     val legacyAccent = if (this[PrefKeys.DYNAMIC_LEGACY] == false) Accent.Clover else Accent.Wallpaper
+    // margins used to be three named steps
+    val legacyMargin = when (this[PrefKeys.BOOK_MARGINS]) {
+        "Narrow" -> 16
+        "Wide" -> 48
+        else -> defaults.bookMarginDp
+    }
+    val legacyInfoBar = InfoBar(
+        title = this[PrefKeys.LEGACY_FOOTER_TITLE] ?: false,
+        progress = this[PrefKeys.LEGACY_FOOTER_PROGRESS] ?: false,
+        battery = this[PrefKeys.LEGACY_FOOTER_BATTERY] ?: false,
+        clock = this[PrefKeys.LEGACY_FOOTER_CLOCK] ?: false,
+    ).toMask()
     return AppSettings(
         themeMode = enumOf(PrefKeys.THEME, defaults.themeMode),
         accent = enumOf(PrefKeys.ACCENT, legacyAccent),
@@ -324,26 +398,40 @@ internal fun Preferences.toAppSettings(): AppSettings {
         immersive = this[PrefKeys.IMMERSIVE] ?: defaults.immersive,
         volumeKeys = this[PrefKeys.VOLUME_KEYS] ?: defaults.volumeKeys,
         readerBrightness = (this[PrefKeys.READER_BRIGHTNESS] ?: defaults.readerBrightness).coerceIn(0f, 1f),
+        readerWarmth = (this[PrefKeys.READER_WARMTH] ?: defaults.readerWarmth).coerceIn(0f, 1f),
         readerOrientation = enumOf(PrefKeys.READER_ORIENTATION, defaults.readerOrientation),
         preloadScreens = (this[PrefKeys.PRELOAD_SCREENS] ?: defaults.preloadScreens).coerceIn(1, 4),
         doubleTapZoom = enumOf(PrefKeys.DOUBLE_TAP_ZOOM, defaults.doubleTapZoom),
 
-        bookFontScale = (this[PrefKeys.FONT_SCALE] ?: defaults.bookFontScale).coerceIn(0.7f, 2.2f),
+        bookFontScale = (this[PrefKeys.FONT_SCALE] ?: defaults.bookFontScale).coerceIn(BOOK_SCALE_RANGE),
         bookFont = enumOf(PrefKeys.BOOK_FONT, defaults.bookFont),
-        bookLineSpacing = (this[PrefKeys.BOOK_LINE_SPACING] ?: defaults.bookLineSpacing).coerceIn(1.2f, 2.2f),
-        bookMargins = enumOf(PrefKeys.BOOK_MARGINS, defaults.bookMargins),
+        bookLineSpacing = (this[PrefKeys.BOOK_LINE_SPACING] ?: defaults.bookLineSpacing).coerceIn(BOOK_LINE_RANGE),
+        bookMarginDp = (this[PrefKeys.BOOK_MARGIN_DP] ?: legacyMargin).coerceIn(BOOK_MARGIN_RANGE),
+        bookTopPadDp = (this[PrefKeys.BOOK_TOP_PAD] ?: defaults.bookTopPadDp).coerceIn(BOOK_PAD_RANGE),
+        bookBottomPadDp = (this[PrefKeys.BOOK_BOTTOM_PAD] ?: defaults.bookBottomPadDp).coerceIn(BOOK_PAD_RANGE),
+        bookWeight = enumOf(PrefKeys.BOOK_WEIGHT, defaults.bookWeight),
+        bookLetterSpacing = (this[PrefKeys.BOOK_LETTER_SPACING] ?: defaults.bookLetterSpacing).coerceIn(BOOK_LETTER_SPACING_RANGE),
+        bookFontFile = this[PrefKeys.BOOK_FONT_FILE].orEmpty(),
         bookJustify = this[PrefKeys.BOOK_JUSTIFY] ?: defaults.bookJustify,
         bookTheme = enumOf(PrefKeys.BOOK_THEME, defaults.bookTheme),
+        bookCustomBackground = this[PrefKeys.BOOK_CUSTOM_BACKGROUND] ?: defaults.bookCustomBackground,
+        bookCustomText = this[PrefKeys.BOOK_CUSTOM_TEXT] ?: defaults.bookCustomText,
+        bookCustomLink = this[PrefKeys.BOOK_CUSTOM_LINK] ?: defaults.bookCustomLink,
         tabletopMode = this[PrefKeys.TABLETOP_MODE] ?: defaults.tabletopMode,
         ttsSpeed = (this[PrefKeys.TTS_SPEED] ?: defaults.ttsSpeed).coerceIn(0.6f, 2f),
         ttsFollow = this[PrefKeys.TTS_FOLLOW] ?: defaults.ttsFollow,
         ttsAutoNext = this[PrefKeys.TTS_AUTO_NEXT] ?: defaults.ttsAutoNext,
+        ttsLanguage = this[PrefKeys.TTS_LANGUAGE].orEmpty(),
         homeStats = this[PrefKeys.HOME_STATS] ?: defaults.homeStats,
         incognito = this[PrefKeys.INCOGNITO] ?: defaults.incognito,
         bookParagraphs = enumOf(PrefKeys.BOOK_PARAGRAPHS, defaults.bookParagraphs),
         bookIndent = this[PrefKeys.BOOK_INDENT] ?: defaults.bookIndent,
         bookHyphenate = this[PrefKeys.BOOK_HYPHENATE] ?: defaults.bookHyphenate,
         bookStyles = this[PrefKeys.BOOK_STYLES] ?: defaults.bookStyles,
+        infoBook = InfoBar.of(this[PrefKeys.INFO_BAR_BOOK] ?: legacyInfoBar),
+        infoPdf = InfoBar.of(this[PrefKeys.INFO_BAR_PDF] ?: legacyInfoBar),
+        infoPages = InfoBar.of(this[PrefKeys.INFO_BAR_PAGES] ?: legacyInfoBar),
+        infoWebtoon = InfoBar.of(this[PrefKeys.INFO_BAR_WEBTOON] ?: legacyInfoBar),
         seasonalEvents = this[PrefKeys.SEASONAL_EVENTS] ?: defaults.seasonalEvents,
         // a build for a store that does the updating has no announcement at all
         updateCheck = BuildConfig.UPDATE_CHECK && (this[PrefKeys.UPDATE_CHECK] ?: defaults.updateCheck),
@@ -463,5 +551,19 @@ class SettingsStore(
 
     suspend fun setPageMode(mode: PageMode) = setEnum(PrefKeys.PAGE_MODE, mode)
 
-    suspend fun setBookFontScale(scale: Float) = set(PrefKeys.FONT_SCALE, scale.coerceIn(0.7f, 2.2f))
+    suspend fun setBookFontScale(scale: Float) = set(PrefKeys.FONT_SCALE, scale.coerceIn(BOOK_SCALE_RANGE))
+}
+
+fun AppSettings.infoBar(kind: InfoBarKind): InfoBar = when (kind) {
+    InfoBarKind.Book -> infoBook
+    InfoBarKind.Pdf -> infoPdf
+    InfoBarKind.Pages -> infoPages
+    InfoBarKind.Webtoon -> infoWebtoon
+}
+
+fun infoBarKey(kind: InfoBarKind): Preferences.Key<Int> = when (kind) {
+    InfoBarKind.Book -> PrefKeys.INFO_BAR_BOOK
+    InfoBarKind.Pdf -> PrefKeys.INFO_BAR_PDF
+    InfoBarKind.Pages -> PrefKeys.INFO_BAR_PAGES
+    InfoBarKind.Webtoon -> PrefKeys.INFO_BAR_WEBTOON
 }
