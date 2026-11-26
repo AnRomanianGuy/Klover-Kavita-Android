@@ -5,8 +5,11 @@ import android.os.SystemClock
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -73,6 +76,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.romanianguy.klover.R
 import com.romanianguy.klover.data.network.ServerUrls
 import com.romanianguy.klover.data.prefs.AppSettings
+import com.romanianguy.klover.data.prefs.MotionStyle
 import com.romanianguy.klover.data.prefs.PageTurn
 import com.romanianguy.klover.data.prefs.PrefKeys
 import com.romanianguy.klover.data.session.SessionManager
@@ -85,6 +89,7 @@ import com.romanianguy.klover.ui.common.PageSheet
 import com.romanianguy.klover.ui.common.reducedMotion
 import com.romanianguy.klover.ui.common.rememberBookInset
 import com.romanianguy.klover.ui.common.rememberNotificationAsker
+import com.romanianguy.klover.ui.common.rememberTouchHaptics
 import com.romanianguy.klover.ui.reader.BookmarkButton
 import com.romanianguy.klover.ui.reader.BottomControls
 import com.romanianguy.klover.ui.reader.EndOfChapter
@@ -588,18 +593,41 @@ internal fun BookReaderContent(
                 )
             }
         }
-        controller.picked?.let { range ->
-            SelectionBar(
-                text = position.text.substring(range.first, (range.last + 1).coerceAtMost(position.text.length)),
-                onWider = { controller.picked = widerThan(position.text, range) },
-                onListen = {
-                    controller.picked = null
-                    startReading(range.first)
-                },
-                onClose = { controller.picked = null },
-                modifier = Modifier.align(Alignment.BottomCenter),
-            )
+        // the last pick stays for the bar to show while it closes
+        val picked = controller.picked
+        var lastPick by remember { mutableStateOf(0 until 0) }
+        SideEffect { if (picked != null) lastPick = picked }
+        val range = picked ?: lastPick
+        val haptics = rememberTouchHaptics()
+        val motionStyle = LocalAppSettings.current.motionStyle
+        LaunchedEffect(picked != null) {
+            if (picked == null) return@LaunchedEffect
+            haptics.select()
+            // the mark swells in as the bar springs up, with the same spring
+            val glow = Animatable(0f)
+            val spec: AnimationSpec<Float> = when (motionStyle) {
+                MotionStyle.Bouncy -> spring(dampingRatio = 0.5f, stiffness = 360f)
+                MotionStyle.Calm -> spring(dampingRatio = 1f, stiffness = 320f)
+                MotionStyle.Reduced -> tween(100)
+            }
+            controller.pickSwell = 0f
+            glow.animateTo(1f, spec) { controller.pickSwell = value }
+            controller.pickSwell = 1f
         }
+        SelectionBar(
+            visible = picked != null,
+            text = position.text.substring(
+                range.first.coerceAtMost(position.text.length),
+                (range.last + 1).coerceAtMost(position.text.length),
+            ),
+            onWider = { controller.picked = widerThan(position.text, range) },
+            onListen = {
+                controller.picked = null
+                startReading(range.first)
+            },
+            onClose = { controller.picked = null },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
     }
 
     if (showSettings) {

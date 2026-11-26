@@ -129,6 +129,9 @@ class BookPageController {
     // the stretch of the section's text the reader has picked, null for none
     var picked by mutableStateOf<IntRange?>(null)
 
+    // 0 to 1, a little past 1 while it bounces: how far the picked highlight has swollen in
+    var pickSwell by mutableFloatStateOf(1f)
+
     // the text positions the screen on show covers, from where it starts to where the next screen starts
     var screenStart by mutableIntStateOf(0)
         internal set
@@ -561,7 +564,7 @@ private fun BookScreen(
                 when (p) {
                     is TextPiece -> clipRect(p.x - pad, p.y, p.x + p.w + pad, p.y + p.h) {
                         val origin = Offset(p.x, p.y - p.top)
-                        controller.picked?.let { paint(p, it.first, it.last + 1, style.word, origin) }
+                        controller.picked?.let { paint(p, it.first, it.last + 1, style.word, origin, controller.pickSwell) }
                         if (mark.active) {
                             paint(p, mark.sentenceFrom, mark.sentenceTo, style.selection, origin)
                             paint(p, mark.wordFrom, mark.wordTo, style.word, origin)
@@ -600,6 +603,7 @@ private fun DrawScope.paint(
     to: Int,
     color: Color,
     origin: Offset,
+    swell: Float = 1f,
 ) {
     if (from < 0) return
     val a = max(from, p.speechFrom) - p.block.speechStart
@@ -623,10 +627,14 @@ private fun DrawScope.paint(
                 text.getLineRight(line)
             }
             if (right <= left) continue
+            // the mark grows from the middle of each line and fades in, then settles at its size
+            val width = (right - left) * (SWELL_FROM + (1f - SWELL_FROM) * swell)
+            val top = text.getLineTop(line)
+            val height = text.getLineBottom(line) - top + 1f
             drawRect(
-                color,
-                topLeft = Offset(left, text.getLineTop(line)),
-                size = Size(right - left, text.getLineBottom(line) - text.getLineTop(line) + 1f),
+                if (swell < 1f) color.copy(alpha = color.alpha * swell.coerceAtLeast(0f)) else color,
+                topLeft = Offset((left + right - width) / 2f, top + height * (1f - swell.coerceIn(0.5f, 1.2f)) / 2f),
+                size = Size(width, height * swell.coerceIn(0.5f, 1.2f)),
             )
         }
     }
@@ -713,6 +721,9 @@ private fun smallMarkAt(p: TextPiece, local: Offset, slop: Float): BookLink? {
     }
     return null
 }
+
+// how wide the picked mark starts, as a share of its width
+private const val SWELL_FROM = 0.55f
 
 private const val IMAGE_SIZE_WAIT_MS = 2_000L
 private const val FLING = 900f
