@@ -38,6 +38,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -52,6 +53,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -60,6 +62,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -75,6 +78,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.romanianguy.klover.R
+import com.romanianguy.klover.data.history.anchoredIn
 import com.romanianguy.klover.data.network.ServerUrls
 import com.romanianguy.klover.data.prefs.AppSettings
 import com.romanianguy.klover.data.prefs.MotionStyle
@@ -87,6 +91,7 @@ import com.romanianguy.klover.ui.common.BookSpine
 import com.romanianguy.klover.ui.common.Loadable
 import com.romanianguy.klover.ui.common.LocalAppSettings
 import com.romanianguy.klover.ui.common.PageSheet
+import com.romanianguy.klover.ui.common.loadable
 import com.romanianguy.klover.ui.common.reducedMotion
 import com.romanianguy.klover.ui.common.rememberBookInset
 import com.romanianguy.klover.ui.common.rememberNotificationAsker
@@ -112,6 +117,7 @@ import com.romanianguy.klover.ui.reader.rememberTabletopMetrics
 import com.romanianguy.klover.ui.reader.volumeKeyPaging
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -187,7 +193,43 @@ internal fun BookReaderContent(
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showTools by rememberSaveable { mutableStateOf(false) }
     if (showTools) ReaderToolsSheet(viewModel, null) { showTools = false }
-    var showToc by rememberSaveable { mutableStateOf(false) }
+    // which tab of the contents, search and notes sheet is open, -1 for none
+    var sheetTab by rememberSaveable { mutableIntStateOf(-1) }
+    val search = remember(ready.chapterId, sections) {
+        BookSearch(sections) { n ->
+            (loadable { withContext(Dispatchers.Default) { parseBookSection(viewModel.bookSection(n)).speech } } as? Loadable.Ready)?.value
+        }
+    }
+    LaunchedEffect(search) {
+        snapshotFlow { search.query }.collectLatest { typed ->
+            delay(SEARCH_PAUSE_MS)
+            search.search(typed)
+        }
+    }
+    val highlightsHere by viewModel.highlightsHere.collectAsStateWithLifecycle()
+    var editing by remember { mutableStateOf<Editing?>(null) }
+    // the highlights that stand in the section on show, each with where it stands now
+    val marked by remember {
+        derivedStateOf {
+            val text = position.text
+            if (!position.textReady || text.isEmpty()) {
+                emptyList()
+            } else {
+                highlightsHere.filter { it.section == position.section }.mapNotNull { h -> h.anchoredIn(text)?.let { h to it } }
+            }
+        }
+    }
+    LaunchedEffect(marked) {
+        controller.highlights = marked.map { (h, r) -> Marked(r.first, r.last + 1, highlightColor(h.color), h.note.isNotBlank()) }
+    }
+    // the matches of the search are marked on the page while one of them is being looked at
+    LaunchedEffect(search.current, search.hits.size, position.section) {
+        val on = search.current >= 0
+        controller.found = if (on) search.hitsIn(position.section).map { it.from until it.until } else emptyList()
+        controller.foundNow = search.hits.getOrNull(search.current)?.takeIf { on && it.section == position.section }
+            ?.let { it.from until it.until }
+    }
+
     var note by remember { mutableStateOf<FootNote?>(null) }
     val scope = rememberCoroutineScope()
     // the text of a note, from the section on show or from the one it lives in; null when it is not short enough to show here
@@ -216,6 +258,33 @@ internal fun BookReaderContent(
         brightness = prefs.readerBrightness,
         orientation = prefs.readerOrientation,
     )
+
+    // to a place in the text of a section: a screen of this one, or the section that holds it
+    fun goToText(section: Int, offset: Int) {
+        overlayVisible = false
+        if (section == position.section) {
+            controller.goToSpeech(offset)
+        } else {
+            position.open(section, 0f)
+            position.resumeSpeech = offset
+        }
+    }
+
+    fun showHit(index: Int) {
+        val hit = search.hits.getOrNull(index) ?: return
+        search.current = index
+        sheetTab = -1
+        goToText(hit.section, hit.from)
+    }
+
+    fun markPicked(range: IntRange, color: Int, askNote: Boolean) {
+        val from = range.first.coerceIn(0, position.text.length)
+        val until = (range.last + 1).coerceIn(0, position.text.length)
+        controller.picked = null
+        if (until <= from || position.text.substring(from, until).isBlank()) return
+        val made = viewModel.addHighlight(position.section, from, until, position.text.substring(from, until), color)
+        if (made != null && askNote) editing = Editing(made.id, true)
+    }
 
     fun turn(delta: Int) {
         if (stage.busy) return
@@ -331,6 +400,14 @@ internal fun BookReaderContent(
             override fun onWordLong(offset: Int) {
                 if (position.text.isEmpty()) return
                 controller.picked = wordAround(position.text, offset)
+            }
+
+            // a tap on a highlight opens it (the newest of any that overlap)
+            override fun onTextTap(offset: Int): Boolean {
+                if (controller.picked != null) return false
+                val tapped = marked.lastOrNull { (_, r) -> offset in r } ?: return false
+                editing = Editing(tapped.first.id, false)
+                return true
             }
 
             override fun onSwipe(direction: Int) = turn(direction)
@@ -468,7 +545,8 @@ internal fun BookReaderContent(
                             span = controller.screenStart until controller.screenEnd,
                             onTools = { showTools = true },
                             onReadAloud = { if (wantsPlay) stopReading() else startReading() },
-                            onContents = { showToc = true },
+                            onContents = { sheetTab = TAB_CONTENTS },
+                            onSearch = { sheetTab = TAB_SEARCH },
                         )
                     },
                 )
@@ -498,7 +576,8 @@ internal fun BookReaderContent(
                         span = controller.screenStart until controller.screenEnd,
                         onTools = { showTools = true },
                         onReadAloud = { if (wantsPlay) stopReading() else startReading() },
-                        onContents = { showToc = true },
+                        onContents = { sheetTab = TAB_CONTENTS },
+                        onSearch = { sheetTab = TAB_SEARCH },
                     )
                     IconButton(onClick = { showSettings = true }) {
                         Icon(Icons.Filled.Tune, contentDescription = stringResource(R.string.reader_settings))
@@ -637,7 +716,18 @@ internal fun BookReaderContent(
                 controller.picked = null
                 startReading(range.first)
             },
+            onHighlight = { color -> markPicked(range, color, false) },
+            onNote = { markPicked(range, 0, true) },
             onClose = { controller.picked = null },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+        SearchStepper(
+            visible = search.current >= 0 && picked == null && search.hits.isNotEmpty(),
+            index = search.current.coerceAtLeast(0),
+            total = search.hits.size,
+            onPrevious = { showHit(search.neighbour(-1)) },
+            onNext = { showHit(search.neighbour(1)) },
+            onClose = { search.current = -1 },
             modifier = Modifier.align(Alignment.BottomCenter),
         )
     }
@@ -669,17 +759,49 @@ internal fun BookReaderContent(
             }
         }
     }
-    if (showToc) {
-        PageSheet(onDismissRequest = { showToc = false }) {
-            TableOfContents(
-                load = viewModel::bookToc,
+    if (sheetTab >= 0) {
+        PageSheet(onDismissRequest = { sheetTab = -1 }) {
+            BookSheet(
+                tab = sheetTab,
+                onTab = { sheetTab = it },
+                loadContents = viewModel::bookToc,
                 currentSection = position.section,
-                onSelect = {
-                    showToc = false
+                onSection = {
+                    sheetTab = -1
                     position.open(it, 0f)
                     overlayVisible = false
                 },
+                search = search,
+                onHit = ::showHit,
+                sections = sections,
+                marks = highlightsHere.sortedWith(compareBy({ it.section }, { it.from })),
+                onMark = {
+                    sheetTab = -1
+                    goToText(it.section, it.from)
+                },
+                onRemove = { viewModel.removeHighlight(it.id) },
+                onShareMarks = {
+                    val header = context.getString(R.string.book_notes_header, ready.info.seriesName.orEmpty(), titleOfBook(ready))
+                    shareText(context, marksAsText(header, highlightsHere))
+                },
             )
+        }
+    }
+    editing?.let { open ->
+        val mark = highlightsHere.firstOrNull { it.id == open.id }
+        if (mark != null) {
+            PageSheet(onDismissRequest = { editing = null }) {
+                HighlightEditor(
+                    mark = mark,
+                    askNote = open.askNote,
+                    onColour = { viewModel.recolorHighlight(mark.id, it) },
+                    onNote = { viewModel.setHighlightNote(mark.id, it) },
+                    onRemove = {
+                        viewModel.removeHighlight(mark.id)
+                        editing = null
+                    },
+                )
+            }
         }
     }
 }
@@ -814,8 +936,12 @@ private fun BookActions(
     onTools: () -> Unit,
     onReadAloud: () -> Unit,
     onContents: () -> Unit,
+    onSearch: () -> Unit,
 ) {
     BookmarkButton(viewModel, page, span)
+    IconButton(onClick = onSearch) {
+        Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.book_search))
+    }
     ReaderToolsButton(viewModel, onTools)
     IconButton(onClick = onReadAloud) {
         Icon(Icons.Filled.Headphones, contentDescription = stringResource(R.string.read_aloud))
@@ -837,6 +963,14 @@ private val FOOTER_CLEARANCE = 22.dp
 
 // what a footnote mark opened, and the section it lives in
 private class FootNote(val text: String, val section: Int)
+
+// the highlight open in its sheet, and whether the note box opens with it
+private class Editing(val id: Long, val askNote: Boolean)
+
+private fun titleOfBook(ready: ReaderData): String =
+    ready.info.title?.takeIf { it.isNotBlank() } ?: ready.info.chapterTitle.orEmpty()
+
+private const val SEARCH_PAUSE_MS = 350L
 
 private const val ALOUD_REFRESH_MS = 5_000L
 

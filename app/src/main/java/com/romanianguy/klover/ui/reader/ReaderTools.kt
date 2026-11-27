@@ -90,23 +90,30 @@ fun BookmarkButton(viewModel: ReaderViewModel, page: Int, span: IntRange? = null
 }
 
 @Composable
-fun NoteDialog(initial: String, onSave: (String) -> Unit, onSkip: () -> Unit) {
+fun NoteDialog(
+    initial: String,
+    onSave: (String) -> Unit,
+    onSkip: () -> Unit,
+    title: String = stringResource(R.string.reader_bookmark_note_title),
+    hint: String = stringResource(R.string.reader_bookmark_note_hint),
+    skip: String = stringResource(R.string.reader_bookmark_skip),
+) {
     var text by remember { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onSkip,
-        title = { Text(stringResource(R.string.reader_bookmark_note_title)) },
+        title = { Text(title) },
         text = {
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it.take(300) },
-                placeholder = { Text(stringResource(R.string.reader_bookmark_note_hint)) },
+                placeholder = { Text(hint) },
                 minLines = 2,
                 maxLines = 5,
                 modifier = Modifier.fillMaxWidth(),
             )
         },
         confirmButton = { TextButton(onClick = { onSave(text.trim()) }) { Text(stringResource(R.string.action_save)) } },
-        dismissButton = { TextButton(onClick = onSkip) { Text(stringResource(R.string.reader_bookmark_skip)) } },
+        dismissButton = { TextButton(onClick = onSkip) { Text(skip) } },
     )
 }
 

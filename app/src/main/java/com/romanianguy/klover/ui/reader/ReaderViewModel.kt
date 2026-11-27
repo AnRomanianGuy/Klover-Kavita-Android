@@ -10,9 +10,12 @@ import com.romanianguy.klover.data.chapters.numberedTitle
 import com.romanianguy.klover.data.downloads.DownloadManager
 import com.romanianguy.klover.data.downloads.LocalResource
 import com.romanianguy.klover.data.garden.wasReadProperly
+import com.romanianguy.klover.data.history.BookHighlight
 import com.romanianguy.klover.data.history.BookPlaces
 import com.romanianguy.klover.data.history.Bookmark
 import com.romanianguy.klover.data.history.Bookmarks
+import com.romanianguy.klover.data.history.Highlights
+import com.romanianguy.klover.data.history.shortened
 import com.romanianguy.klover.data.history.HistoryEntry
 import com.romanianguy.klover.data.history.LastRead
 import com.romanianguy.klover.data.history.LastReadStore
@@ -122,6 +125,7 @@ class ReaderViewModel(
     private val history: ReadingHistory,
     private val bookmarks: Bookmarks,
     private val places: BookPlaces,
+    private val highlights: Highlights,
 ) : ViewModel() {
     val bookmarksHere: StateFlow<List<Bookmark>> = bookmarks.items
         .map { list -> list.filter { it.chapterId == args.chapterId } }
@@ -136,6 +140,27 @@ class ReaderViewModel(
         )
         return if (span == null) bookmarks.toggle(mark) else bookmarks.toggleWithin(mark, span.last + 1)
     }
+
+    val highlightsHere: StateFlow<List<BookHighlight>> = highlights.items
+        .map { list -> list.filter { it.chapterId == args.chapterId } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    fun addHighlight(section: Int, from: Int, until: Int, text: String, color: Int): BookHighlight? {
+        val info = (_data.value as? Loadable.Ready)?.value?.info ?: return null
+        val now = System.currentTimeMillis()
+        val made = BookHighlight(
+            now, args.chapterId, info.seriesId, info.seriesName.orEmpty(), titleOf(info), section, from, until,
+            shortened(text), color, "", now,
+        )
+        highlights.add(made)
+        return made
+    }
+
+    fun recolorHighlight(id: Long, color: Int) = highlights.recolor(id, color)
+
+    fun setHighlightNote(id: Long, note: String) = highlights.setNote(id, note)
+
+    fun removeHighlight(id: Long) = highlights.remove(id)
 
     fun setAutoScrollSpeed(speed: Int) {
         viewModelScope.launch { settings.set(PrefKeys.AUTO_SCROLL_SPEED, speed) }
@@ -662,6 +687,7 @@ class ReaderViewModel(
 
     override fun onCleared() {
         places.flush()
+        highlights.flush()
         downloads.sweepRead()
     }
 

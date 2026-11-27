@@ -13,6 +13,7 @@ import com.romanianguy.klover.data.garden.BadgeWatcher
 import com.romanianguy.klover.data.garden.YearRecapNotice
 import com.romanianguy.klover.data.history.BookPlaces
 import com.romanianguy.klover.data.history.Bookmarks
+import com.romanianguy.klover.data.history.Highlights
 import com.romanianguy.klover.data.history.LastReadStore
 import com.romanianguy.klover.data.history.ReadingHistory
 import com.romanianguy.klover.data.lookup.ChapterLookup
@@ -160,6 +161,7 @@ val appModule = module {
     single { ReadingHistory(get(), get()) }
     single { Bookmarks(get(), get()) }
     single { BookPlaces(get(), get()) }
+    single { Highlights(get(), get()) }
     single { CustomFonts(File(androidContext().filesDir, "fonts")) }
     single {
         BadgeWatcher(
@@ -187,7 +189,7 @@ val appModule = module {
             appVersion = BuildConfig.VERSION_NAME,
             ensure = listOf(
                 get<ReadingStats>(), get<LastReadStore>(), get<ReadingHistory>(), get<Bookmarks>(), get<BadgeWatcher>(),
-                get<ReadingPace>(), get<ReadingAccuracy>(), get<InnerReadMarks>(), get<BookPlaces>(),
+                get<ReadingPace>(), get<ReadingAccuracy>(), get<InnerReadMarks>(), get<BookPlaces>(), get<Highlights>(),
             ),
         )
     }
@@ -199,7 +201,10 @@ val appModule = module {
     viewModel { params -> LibraryViewModel(get(), params.getOrNull<Boolean>() ?: false, get(), get()) }
     viewModel { params -> SeriesViewModel(params.get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { params ->
-        ReaderViewModel(params.get<ReaderArgs>(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get())
+        ReaderViewModel(
+            params.get<ReaderArgs>(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
+            get(),
+        )
     }
     viewModel { DownloadsViewModel(get(), get()) }
     viewModel { AboutViewModel(get(), get(), get(), get(), get()) }

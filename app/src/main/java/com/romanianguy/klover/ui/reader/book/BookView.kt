@@ -100,6 +100,9 @@ interface BookPageListener {
 
     fun onWordLong(offset: Int)
 
+    // a tap on text in the middle of the page; true when the reader took it (it opened a highlight), so the tap does no more
+    fun onTextTap(offset: Int): Boolean = false
+
     fun onLink(link: BookLink)
 
     fun onExternalLink(url: String)
@@ -113,6 +116,9 @@ internal class Highlight(val sentenceFrom: Int, val sentenceTo: Int, val wordFro
     }
 }
 
+// a stretch of the section's text kept marked in a colour (a highlight), with a line under it when it carries a note
+internal data class Marked(val from: Int, val until: Int, val color: Color, val noted: Boolean)
+
 internal class BookProbe {
     var layout: BookLayout? = null
     var current: Int = 0
@@ -125,6 +131,12 @@ class BookPageController {
     internal var speech: String = ""
     internal val requests = Channel<Int>(Channel.UNLIMITED)
     internal var marked by mutableStateOf(Highlight.None)
+    internal val speechRequests = Channel<Int>(Channel.UNLIMITED)
+
+    // the highlights in the section on show, and the matches of a search with the one being looked at
+    internal var highlights by mutableStateOf<List<Marked>>(emptyList())
+    internal var found by mutableStateOf<List<IntRange>>(emptyList())
+    internal var foundNow by mutableStateOf<IntRange?>(null)
 
     // the stretch of the section's text the reader has picked, null for none
     private var pickedState by mutableStateOf<IntRange?>(null)
@@ -169,6 +181,11 @@ class BookPageController {
     }
 
     fun speechText(): String = speech
+
+    // turns to the screen the text position is on
+    fun goToSpeech(offset: Int) {
+        speechRequests.trySend(offset)
+    }
 
     fun highlight(sentenceStart: Int, sentenceEnd: Int, wordStart: Int, wordEnd: Int) {
         marked = if (sentenceStart < 0) Highlight.None else Highlight(sentenceStart, sentenceEnd, wordStart, wordEnd)
@@ -314,6 +331,15 @@ internal fun BookView(
     }
 
     LaunchedEffect(controller, model) {
+        for (offset in controller.speechRequests) {
+            val l = layout ?: continue
+            val job = scope.launch { moveTo(l.screenOfSpeech(offset)) }
+            animation[0] = job
+            job.join()
+        }
+    }
+
+    LaunchedEffect(controller, model) {
         snapshotFlow { controller.marked }.collect { mark ->
             val l = layout ?: return@collect
             if (!mark.active) return@collect
@@ -360,15 +386,16 @@ internal fun BookView(
                     onTap = { at ->
                         val l = layout ?: return@detectTapGestures
                         if (offset != 0f) return@detectTapGestures
-                        val link = hit(l.screens.getOrNull(current), at, slop)?.link
+                        val touched = hit(l.screens.getOrNull(current), at, slop)
+                        val link = touched?.link
+                        val f = at.x / size.width
+                        val edge = currentStyle.value.tapEdge
+                        val zone = if (f < edge) -1 else if (f > 1f - edge) 1 else 0
                         when {
                             link != null && (link.section != null || link.anchor != null) -> currentListener.value.onLink(link)
                             link?.url != null -> currentListener.value.onExternalLink(link.url)
-                            else -> {
-                                val f = at.x / size.width
-                                val edge = currentStyle.value.tapEdge
-                                currentListener.value.onTap(if (f < edge) -1 else if (f > 1f - edge) 1 else 0)
-                            }
+                            touched != null && zone == 0 && currentListener.value.onTextTap(touched.speech) -> Unit
+                            else -> currentListener.value.onTap(zone)
                         }
                     },
                 )
@@ -619,6 +646,11 @@ private fun BookScreen(
 
 // the picked text and the sentence and word being read aloud, under the text
 private fun DrawScope.marks(p: TextPiece, mark: Highlight, controller: BookPageController, style: BookStyle, origin: Offset) {
+    for (h in controller.highlights) {
+        paint(p, h.from, h.until, h.color, origin, underline = h.noted)
+    }
+    for (r in controller.found) paint(p, r.first, r.last + 1, style.selection, origin)
+    controller.foundNow?.let { paint(p, it.first, it.last + 1, style.word, origin) }
     controller.drawn?.let {
         paint(p, it.first, it.last + 1, style.word, origin, controller.pickSwell, controller.retreating)
     }
@@ -636,6 +668,7 @@ private fun DrawScope.paint(
     origin: Offset,
     swell: Float = 1f,
     fromEnd: Boolean = false,
+    underline: Boolean = false,
 ) {
     if (from < 0) return
     val a = max(from, p.speechFrom) - p.block.speechStart
@@ -666,6 +699,13 @@ private fun DrawScope.paint(
                 topLeft = Offset(if (fromEnd) right - width else left, text.getLineTop(line)),
                 size = Size(width, text.getLineBottom(line) - text.getLineTop(line) + 1f),
             )
+            if (underline) {
+                drawRect(
+                    color.copy(alpha = 1f),
+                    topLeft = Offset(left, text.getLineBottom(line) - 1f),
+                    size = Size(right - left, 2f),
+                )
+            }
         }
     }
 }
