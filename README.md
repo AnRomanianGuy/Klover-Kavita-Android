@@ -350,11 +350,12 @@ If something here matters to you, say so in an issue. That is how I decide what 
 
 ## Known issues
 
-- **The place inside an EPUB section is not checked against a real Kavita.** Klover sends it as the path of the element on
-  screen (like `//BODY/DIV[1]/P[3]`, or the element's id), in the form Kavita's web reader is believed to use. It was tested
-  against a stand-in server only, and Kavita's own page has other elements round the book's text, so Klover matches the end
-  of the path and falls back to the place it kept on the device. Between two Klover installs it works. Whether the web
-  reader opens at the place Klover sent, or Klover at the place the web reader sent, still has to be tried.
+- **The place inside an EPUB section is not checked against a real Kavita.** Klover sends it the way Kavita's web reader
+  writes it, as read from its source: the path of the element at the top of the screen, in lower case, counted from the
+  book's own body (`//body/div[2]/p[5]`, or `id("note1")/p[2]` when an element on the way has an id). It was tested against
+  a stand-in server only. Kavita's page may carry other elements round the book's text, so Klover matches the end of the
+  path and falls back to the place it kept on the device. Whether the web reader opens at the place Klover sent, and Klover
+  at the place the web reader sent, still has to be tried on a real server.
 - **Search and highlights belong to the text as Klover reads it.** Search reads each section when you ask, so a long book
   takes a moment the first time and the list stops at 400 matches. Highlights stay on a book's text; if the book file is
   replaced by an edition with different wording, a highlight whose words are gone is still listed under Notes but is not

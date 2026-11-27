@@ -3,9 +3,10 @@ package com.romanianguy.klover.ui.reader.book
 import org.jsoup.nodes.Element
 import java.util.IdentityHashMap
 
-// Where a reader is inside a section, in the form Kavita keeps it (bookScrollId): the path of an element in the page, like
-// //BODY/DIV[1]/P[3], or //*[@id="note1"] for one that has an id. The web reader writes it and scrolls to it. Klover keeps the
-// path of the element each block of text came from, so a screen's place can be sent, and one that was sent can be found again.
+// Where a reader is inside a section, in the form Kavita keeps it (bookScrollId). Kavita's web reader writes the path of the
+// element at the top of the screen as XPath in lower case, counted from the book's own body: //body/div[2]/p[5], or
+// id("note1")/p[2] when the element or one above it has an id. Klover keeps that path for the element each block of text came
+// from, so a screen's place can be sent, and one that was sent can be found again.
 
 private val INLINE = setOf(
     "span", "a", "i", "b", "em", "strong", "small", "sup", "sub", "u", "s", "code", "abbr", "cite", "q", "mark", "font", "ruby", "rt",
@@ -29,18 +30,18 @@ internal class PathMaker {
         while (at != null) {
             val id = at.id()
             if (id.isNotEmpty() && '"' !in id) {
-                steps += "//*[@id=\"$id\"]"
-                break
+                steps += "id(\"$id\")"
+                return steps.asReversed().joinToString("/")
             }
-            if (at.normalName() == "body" || at.parent() == null) {
-                steps += "//BODY"
-                break
-            }
-            steps += at.normalName().uppercase() + "[" + position(at) + "]"
+            // Kavita sends the book's body as div.body, and its web reader counts from inside it
+            if (at.normalName() == "body" || at.parent() == null || wrapsBook(at)) break
+            steps += at.normalName() + "[" + position(at) + "]"
             at = at.parent()
         }
-        return steps.asReversed().joinToString("/")
+        return "//body" + steps.asReversed().joinToString("") { "/$it" }
     }
+
+    private fun wrapsBook(el: Element) = el.normalName() == "div" && el.hasClass("body") && el.parent()?.normalName() == "body"
 
     private fun position(el: Element): Int {
         positions[el]?.let { return it }

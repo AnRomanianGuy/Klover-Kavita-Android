@@ -100,7 +100,7 @@ interface BookPageListener {
 
     fun onWordLong(offset: Int)
 
-    // a tap on text in the middle of the page; true when the reader took it (it opened a highlight), so the tap does no more
+    // a tap on text; true when the reader took it (it opened a highlight), so the tap does no more
     fun onTextTap(offset: Int): Boolean = false
 
     fun onLink(link: BookLink)
@@ -394,7 +394,7 @@ internal fun BookView(
                         when {
                             link != null && (link.section != null || link.anchor != null) -> currentListener.value.onLink(link)
                             link?.url != null -> currentListener.value.onExternalLink(link.url)
-                            touched != null && zone == 0 && currentListener.value.onTextTap(touched.speech) -> Unit
+                            touched != null && currentListener.value.onTextTap(touched.speech) -> Unit
                             else -> currentListener.value.onTap(zone)
                         }
                     },

@@ -22,15 +22,15 @@ class BookScrollTest {
 
     @Test
     fun everyBlockKnowsWhereItsElementStands() {
-        assertEquals("//BODY/DIV[1]/P[1]", block("First").path)
-        assertEquals("//BODY/DIV[1]/P[3]", block("Fifth").path)
-        assertEquals("//BODY/DIV[1]/DIV[1]/P[2]", block("Fourth").path)
-        assertEquals("//BODY/DIV[1]/H2[1]", block("Title").path)
+        assertEquals("//body/div[1]/p[1]", block("First").path)
+        assertEquals("//body/div[1]/p[3]", block("Fifth").path)
+        assertEquals("//body/div[1]/div[1]/p[2]", block("Fourth").path)
+        assertEquals("//body/div[1]/h2[1]", block("Title").path)
     }
 
     @Test
     fun anElementWithAnIdIsNamedByIt() {
-        assertEquals("//*[@id=\"mid\"]", block("Second").path)
+        assertEquals("id(\"mid\")", block("Second").path)
     }
 
     @Test
@@ -45,19 +45,20 @@ class BookScrollTest {
 
     @Test
     fun aPathWithMoreElementsRoundTheBookCountsByItsEnd() {
-        val web = "//BODY/DIV[1]/APP-ROOT[1]/DIV[2]/DIV[1]/DIV[1]/P[3]"
+        val web = "//body/div[1]/app-root[1]/div[2]/div[1]/div[1]/p[3]"
         assertEquals(block("Fifth").speechStart, speechOfScrollId(model, web))
     }
 
     @Test
     fun aPathToSomethingInsideABlockCountsAsTheBlock() {
-        assertEquals(block("Fourth").speechStart, speechOfScrollId(model, "//BODY/DIV[1]/DIV[1]/P[2]/SPAN[1]"))
+        assertEquals(block("Fourth").speechStart, speechOfScrollId(model, "//body/div[1]/div[1]/p[2]/span[1]"))
         assertEquals(block("Second").speechStart, speechOfScrollId(model, "id(\"mid\")/I[1]"))
     }
 
     @Test
     fun anIdIsTheSameInEitherWriting() {
         assertEquals(stepsOf("//*[@id=\"mid\"]"), stepsOf("id(\"mid\")"))
+        assertEquals(listOf("#mid", "I[1]"), stepsOf("id(\"mid\")/i[1]"))
         assertEquals(block("Second").speechStart, speechOfScrollId(model, "id(\"mid\")"))
     }
 
@@ -74,5 +75,22 @@ class BookScrollTest {
         val empty = parseBookSection("<div></div>")
         assertNull(scrollIdAt(empty, 0))
         assertNotNull(scrollIdAt(model, 0))
+    }
+
+    @Test
+    fun theBodyKavitaWrapsTheBookInIsLeftOutLikeTheWebReaderDoes() {
+        val wrapped = parseBookSection(
+            "<div class=\"body\"><style>p{margin:0}</style><p>One</p><p>Two</p><div><p>Three</p></div></div>",
+        )
+        val paths = wrapped.blocks.filterIsInstance<TextBlock>().map { it.path }
+        assertEquals(listOf("//body/p[1]", "//body/p[2]", "//body/div[1]/p[1]"), paths)
+    }
+
+    @Test
+    fun anIdAboveTheElementNamesTheWholePath() {
+        val ids = parseBookSection("<div id=\"a\"><p>One</p><p>Two <i>x</i></p></div>")
+        assertEquals(listOf("id(\"a\")/p[1]", "id(\"a\")/p[2]"), ids.blocks.filterIsInstance<TextBlock>().map { it.path })
+        val two = ids.blocks.filterIsInstance<TextBlock>()[1].speechStart
+        assertEquals(two, speechOfScrollId(ids, "id(\"a\")/p[2]/i[1]"))
     }
 }

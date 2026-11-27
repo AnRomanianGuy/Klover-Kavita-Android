@@ -408,6 +408,12 @@ internal fun BookReaderContent(
 
             override fun onWordLong(offset: Int) {
                 if (position.text.isEmpty()) return
+                // pressing a highlight opens it, to change or remove it, instead of picking its word again
+                val held = marked.lastOrNull { (_, r) -> offset in r }
+                if (held != null) {
+                    editing = Editing(held.first.id, false)
+                    return
+                }
                 controller.picked = wordAround(position.text, offset)
             }
 
