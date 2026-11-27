@@ -67,7 +67,7 @@ TAG_OVERRIDES = {WESTERN_TEST: {5}}
 LANGUAGES = {RAW_TEST: "ja"}
 
 STYLE_TITLES = ["Selectors and spacing", "Pictures and SVG", "Tables", "Lists and breaks", "Poems and ruby", "Odds and ends", "Generated text and spans",
-                "Floats, fonts, pictures in lines", "Footnotes and notes"]
+                "Floats, fonts, pictures in lines", "Footnotes and notes", "Vertical: English", "Vertical: Japanese"]
 # a TrueType file served to the book as its own font (--font PATH); none is kept in the repository
 FONT_FILE = ""
 
@@ -176,6 +176,24 @@ def style_test_html(cid, page, host):
             f'<img class="fr" src="{base}fig3.png" alt="right figure"><p>{para}</p>'
             '<p class="fancy">This paragraph is set in a font the book brings along, whatever the reader font is.</p>'
             f'<p>{WORDS}</p></div>'
+        )
+    if page == 9:
+        return (
+            "<style>.vtext{writing-mode:vertical-rl} .vtext p{margin:0;text-indent:1em;text-align:justify}</style>"
+            '<div class="chapter vtext"><h1>Vertical English</h1>'
+            f'<p>{WORDS}{WORDS}</p><p>Numbers like 2026 and words such as Klover lie on their side, the way Latin text sits in a vertical line.</p>'
+            f'<p>{WORDS}</p><p>The first column is on the right and the columns follow towards the left.</p></div>'
+        )
+    if page == 10:
+        base = f"//{host}/api/book/{cid}/book-resources?apiKey={API_KEY}&file="
+        return (
+            "<style>.vtext{writing-mode:vertical-rl} .vtext p{margin:0;text-indent:1em}</style>"
+            '<div class="chapter vtext"><h1>吾輩は猫である</h1>'
+            "<p>吾輩は猫である。名前はまだ無い。どこで生れたかとんと見当がつかぬ。何でも薄暗いじめじめした所でニャーニャー泣いていた事だけは記憶している。"
+            "吾輩はここで始めて人間というものを見た。しかもあとで聞くとそれは書生という人間中で一番獰悪な種族であったそうだ。</p>"
+            "<p>「この書生というのは時々我々を捕えて煮て食うという話である。」と猫は言った。2026年のKloverでも、英語の単語はこのように横になる。</p>"
+            f'<img src="{base}fig3.png" alt="figure" height="120">'
+            "<p>しかしその当時は何という考もなかったから別段恐しいとも思わなかった。ただ彼の掌に載せられてスーと持ち上げられた時何だかフワフワした感じがあったばかりである。</p></div>"
         )
     if page == 8:
         return (
@@ -290,7 +308,7 @@ def pages_for(s):
     if s == WEBTOON:
         return 12
     fmt = SERIES_BY_ID[s]["format"]
-    return 8 if fmt == 4 else (9 if s == STYLE_TEST else 6) if fmt == 3 else PAGES
+    return 8 if fmt == 4 else (11 if s == STYLE_TEST else 6) if fmt == 3 else PAGES
 
 
 def decode_chapter(cid):

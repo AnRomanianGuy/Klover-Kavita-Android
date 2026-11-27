@@ -1,6 +1,7 @@
 package com.romanianguy.klover.ui.reader.book
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
@@ -27,6 +28,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
+import com.romanianguy.klover.data.prefs.VerticalText
 import java.util.IdentityHashMap
 import kotlin.math.max
 import kotlin.math.min
@@ -48,6 +50,9 @@ internal class TextPiece(
     val top: Float,
     val charFrom: Int,
     val charTo: Int,
+    // in a vertical page: x, y, w and h are the turned piece's box on the screen, and the layout is drawn turned onto it
+    val turned: Boolean = false,
+    val upright: Upright? = null,
 ) : Piece {
     val speechFrom get() = block.speechStart + charFrom
     val speechTo get() = block.speechStart + charTo
@@ -61,8 +66,14 @@ internal class ImagePiece(
     override val h: Float,
 ) : Piece
 
-internal class RulePiece(override val x: Float, override val y: Float, override val w: Float) : Piece {
-    override val h: Float get() = 1f
+internal class RulePiece(
+    override val x: Float,
+    override val y: Float,
+    val length: Float,
+    val vertical: Boolean = false,
+) : Piece {
+    override val w: Float get() = if (vertical) 1f else length
+    override val h: Float get() = if (vertical) length else 1f
 }
 
 internal class BookLayout(
@@ -249,8 +260,17 @@ internal fun layoutBook(
     val bottom = style.bottomPadDp * dp
     val n = style.columns.coerceAtLeast(1)
     val gap = side * 2
-    val colW = ((widthPx - 2 * side - (n - 1) * gap) / n).coerceAtLeast(64f)
-    val colH = (heightPx - top - bottom).coerceAtLeast(64f)
+    // a vertical section is laid out as a frame as wide as the page is tall, and turned when its pieces are placed
+    val turned = when (style.vertical) {
+        VerticalText.Off -> false
+        VerticalText.Books -> model.vertical
+        VerticalText.All -> true
+    }
+    val pageW = ((widthPx - 2 * side - (n - 1) * gap) / n).coerceAtLeast(64f)
+    // lines of a vertical page run to the full length of the page, so they stop short of the read-aloud player at the bottom
+    val pageH = (heightPx - top - bottom - if (turned) VERTICAL_END_GAP_DP * dp else 0f).coerceAtLeast(64f)
+    val colW = if (turned) pageH else pageW
+    val colH = if (turned) pageW else pageH
     val baseSp = style.fontSizeDp.toFloat()
     val em = with(density) { baseSp.sp.toPx() }
     val paraGap = (style.paragraphGap ?: DEFAULT_PARAGRAPH_GAP) * em
@@ -337,6 +357,8 @@ internal fun layoutBook(
     }
 
     fun inlinePieces(piece: TextPiece): List<ImagePiece> {
+        // a picture inside a line would be drawn on its side with the line: its room is kept, the picture is left out
+        if (turned) return emptyList()
         val found = slots[piece.layout] ?: return emptyList()
         val rects = piece.layout.placeholderRects
         val out = ArrayList<ImagePiece>()
@@ -346,6 +368,48 @@ internal fun layoutBook(
             out += ImagePiece(ImageBlock(slot.src, slot.alt), piece.x + r.left, piece.y - piece.top + r.top, r.width, r.height)
         }
         return out
+    }
+
+    val glyphs = HashMap<Pair<Char, List<SpanStyle>>, TextLayoutResult>()
+
+    // the characters of a turned piece that stand upright, and the clip that leaves them out of the part drawn on its side
+    fun uprightOf(piece: TextPiece): Upright? {
+        val text = piece.block.text
+        val from = piece.charFrom
+        val until = min(piece.charTo, text.length)
+        if ((from until until).none { isUpright(text[it]) }) return null
+        val annotated = piece.block.annotated(style, baseSp, fonts)
+        // the vertical forms of brackets, dashes and punctuation, where the font has them
+        val base = piece.block.textStyle(style, baseSp).copy(
+            fontFeatureSettings = "vert",
+            textAlign = TextAlign.Start,
+            textIndent = TextIndent.None,
+            hyphens = Hyphens.None,
+        )
+        val found = ArrayList<Glyph>()
+        for (i in from until until) {
+            if (!isUpright(text[i])) continue
+            val covering = annotated.spanStyles.filter { i >= it.start && i < it.end }.map { it.item }
+            val one = glyphs.getOrPut(text[i] to covering) {
+                measurer.measure(
+                    text = annotated.subSequence(i, i + 1),
+                    style = base,
+                    constraints = Constraints(),
+                    layoutDirection = direction,
+                    density = density,
+                    fontFamilyResolver = resolver,
+                )
+            }
+            val box = piece.layout.getBoundingBox(i)
+            found += Glyph(box.center.x, box.center.y, one)
+        }
+        val sideways = sidewaysRuns(text, from, until).filter { run -> run.any { !text[it].isWhitespace() } }
+        val clip = if (sideways.isEmpty()) {
+            null
+        } else {
+            Path().also { all -> for (run in sideways) all.addPath(piece.layout.getPathForRange(run.first, run.last + 1)) }
+        }
+        return Upright(clip, found)
     }
 
     fun spacing(block: TextBlock): Pair<Float, Float> {
@@ -364,6 +428,10 @@ internal fun layoutBook(
         return before to after
     }
 
+    // the room a picture has as the reader sees it: on a turned page the frame's width is the page's height
+    val upW = if (turned) colH else colW
+    val upH = if (turned) colW else colH
+
     fun pictureSize(block: ImageBlock): Pair<Float, Float> {
         val natural = block.natural ?: imageSizes[block.src]
         var w: Float
@@ -373,10 +441,10 @@ internal fun layoutBook(
             h = natural.height * dp
         } else {
             // not measured yet: use a plausible frame, fixed once the size is known
-            w = colW
-            h = colW * 0.75f
+            w = upW
+            h = upW * 0.75f
         }
-        val wantedW = block.widthShare?.let { colW * it } ?: block.widthDp?.let { it * dp }
+        val wantedW = block.widthShare?.let { upW * it } ?: block.widthDp?.let { it * dp }
         if (wantedW != null) {
             h = if (block.heightDp != null && block.widthShare == null) block.heightDp * dp else h * wantedW / w
             w = wantedW
@@ -384,7 +452,7 @@ internal fun layoutBook(
             w = w * block.heightDp * dp / h
             h = block.heightDp * dp
         }
-        val scale = min(1f, min(colW / w, colH / h))
+        val scale = min(1f, min(upW / w, upH / h))
         return (w * scale) to (h * scale)
     }
 
@@ -456,6 +524,7 @@ internal fun layoutBook(
     val blocks = ArrayList(model.blocks)
 
     fun floating(i: Int): Pair<Laid, Int>? {
+        if (turned) return null
         val image = blocks[i] as ImageBlock
         if (image.natural == null && imageSizes[image.src] == null && image.widthShare == null && image.widthDp == null) return null
         val (w, h) = pictureSize(image)
@@ -525,7 +594,9 @@ internal fun layoutBook(
 
             is ImageBlock -> {
                 val (w, h) = pictureSize(block)
-                Laid(block, null, 0f, w, h, 0.3f * em, 0.6f * em, false)
+                // the frame is turned, so the room it gives is the picture's height along the line and its width across
+                val (along, across) = if (turned) h to w else w to h
+                Laid(block, null, 0f, along, across, 0.3f * em, 0.6f * em, false)
             }
 
             is TableBlock -> {
@@ -705,8 +776,14 @@ internal fun layoutBook(
         val pieces = ArrayList<Piece>()
         for (i in 0 until n) {
             val col = columns.getOrNull(c + i) ?: break
-            val dx = side + i * (colW + gap)
-            for (p in col) pieces += p.moved(dx, top)
+            if (turned) {
+                // vertical writing starts at the right: the first page of a spread is the right one
+                val pageX = side + (n - 1 - i) * (pageW + gap)
+                for (p in col) pieces += p.turnedOnto(pageX, top, pageW, ::uprightOf)
+            } else {
+                val dx = side + i * (colW + gap)
+                for (p in col) pieces += p.moved(dx, top)
+            }
         }
         screens += pieces
         c += n
@@ -717,7 +794,25 @@ internal fun layoutBook(
 private fun Piece.moved(dx: Float, dy: Float): Piece = when (this) {
     is TextPiece -> TextPiece(block, layout, x + dx, y + dy, w, h, top, charFrom, charTo)
     is ImagePiece -> ImagePiece(image, x + dx, y + dy, w, h)
-    is RulePiece -> RulePiece(x + dx, y + dy, w)
+    is RulePiece -> RulePiece(x + dx, y + dy, length)
+}
+
+private const val VERTICAL_END_GAP_DP = 18
+
+// a piece of a frame put onto its page of a vertical screen, turned a quarter turn
+private fun Piece.turnedOnto(pageX: Float, pageY: Float, pageW: Float, upright: (TextPiece) -> Upright?): Piece = when (this) {
+    is TextPiece -> {
+        val b = turnedBox(x, y, w, h, pageX, pageY, pageW)
+        TextPiece(block, layout, b.x, b.y, b.w, b.h, top, charFrom, charTo, turned = true, upright = upright(this))
+    }
+    is ImagePiece -> {
+        val b = turnedBox(x, y, w, h, pageX, pageY, pageW)
+        ImagePiece(image, b.x, b.y, b.w, b.h)
+    }
+    is RulePiece -> {
+        val b = turnedBox(x, y, length, 1f, pageX, pageY, pageW)
+        RulePiece(b.x, b.y, length, vertical = true)
+    }
 }
 
 private const val DEFAULT_PARAGRAPH_GAP = 0.6f

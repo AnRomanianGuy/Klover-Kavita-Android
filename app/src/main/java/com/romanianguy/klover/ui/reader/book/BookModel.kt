@@ -3,6 +3,7 @@ package com.romanianguy.klover.ui.reader.book
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.IntSize
+import com.romanianguy.klover.data.prefs.VerticalText
 
 data class BookStyle(
     val columns: Int,
@@ -27,6 +28,7 @@ data class BookStyle(
     val hyphenate: Boolean = true,
     // use the book's own margins, indents and colours
     val bookStyles: Boolean = true,
+    val vertical: VerticalText = VerticalText.Off,
 )
 
 data class BookStart(val fraction: Float, val speech: Int = -1)
@@ -129,6 +131,8 @@ internal class BookModel(
     val fonts: List<EmbeddedFont> = emptyList(),
     // text of the short blocks that have an id, which is what a footnote mark points at
     val notes: Map<String, String> = emptyMap(),
+    // the section asks for vertical writing in its own CSS
+    val vertical: Boolean = false,
 ) {
     val images: List<String> = pictureSources(blocks)
 }

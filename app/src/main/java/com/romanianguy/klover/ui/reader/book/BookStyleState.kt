@@ -45,6 +45,7 @@ internal fun rememberBookStyle(prefs: AppSettings, layout: ReaderLayout): BookSt
         prefs.bookLetterSpacing,
         prefs.bookTopPadDp,
         prefs.bookBottomPadDp,
+        prefs.verticalText,
         footer,
         prefs.bookLineSpacing,
         margin,
@@ -78,6 +79,7 @@ internal fun rememberBookStyle(prefs: AppSettings, layout: ReaderLayout): BookSt
             indent = prefs.bookIndent,
             hyphenate = prefs.bookHyphenate,
             bookStyles = prefs.bookStyles,
+            vertical = prefs.verticalText,
         )
     }
 }

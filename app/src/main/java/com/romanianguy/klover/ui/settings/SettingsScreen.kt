@@ -42,6 +42,7 @@ private val TabTitles = listOf(
     R.string.settings_appearance,
     R.string.settings_tab_reader,
     R.string.settings_account,
+    R.string.settings_tab_experimental,
     R.string.about_title,
 )
 
@@ -111,6 +112,7 @@ fun SettingsScreen(
                             0 -> AppearanceTab(state.settings, viewModel)
                             1 -> ReaderTab(state.settings, viewModel)
                             2 -> AccountTab(state, viewModel)
+                            3 -> ExperimentalTab(state.settings, viewModel)
                             else -> AboutTab()
                         }
                     }

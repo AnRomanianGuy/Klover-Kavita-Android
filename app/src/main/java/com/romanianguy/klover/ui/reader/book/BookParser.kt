@@ -67,8 +67,13 @@ internal fun parseBookSection(html: String): BookModel {
     val doc = Jsoup.parseBodyFragment(html)
     val css = BookCss.parse(doc.select("style").joinToString("\n") { it.data() })
     val parsed = SectionParser(css.cascade(doc.body()), css.fonts).parse(doc.body())
-    return BookModel(parsed.blocks, parsed.speech, parsed.fonts, noteTargets(doc.body()))
+    return BookModel(parsed.blocks, parsed.speech, parsed.fonts, noteTargets(doc.body()), asksForVertical(html))
 }
+
+private val VERTICAL_WRITING = Regex("writing-mode\\s*:\\s*vertical-(rl|lr)", RegexOption.IGNORE_CASE)
+
+// vertical writing is asked for in the book's CSS, where an old reader's prefixed property counts too
+internal fun asksForVertical(html: String): Boolean = VERTICAL_WRITING.containsMatchIn(html)
 
 private const val MAX_NOTES = 400
 private const val MAX_NOTE_CHARS = 900

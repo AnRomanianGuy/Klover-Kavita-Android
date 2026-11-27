@@ -582,22 +582,20 @@ private fun BookScreen(
             val pad = 6.dp.toPx()
             for (p in pieces) {
                 when (p) {
-                    is TextPiece -> clipRect(p.x - pad, p.y, p.x + p.w + pad, p.y + p.h) {
-                        val origin = Offset(p.x, p.y - p.top)
-                        controller.drawn?.let {
-                            paint(p, it.first, it.last + 1, style.word, origin, controller.pickSwell, controller.retreating)
+                    is TextPiece -> if (p.turned) {
+                        drawTurned(p, pad, textColor.value) { origin -> marks(p, mark, controller, style, origin) }
+                    } else {
+                        clipRect(p.x - pad, p.y, p.x + p.w + pad, p.y + p.h) {
+                            val origin = Offset(p.x, p.y - p.top)
+                            marks(p, mark, controller, style, origin)
+                            drawText(p.layout, color = textColor.value, topLeft = origin)
                         }
-                        if (mark.active) {
-                            paint(p, mark.sentenceFrom, mark.sentenceTo, style.selection, origin)
-                            paint(p, mark.wordFrom, mark.wordTo, style.word, origin)
-                        }
-                        drawText(p.layout, color = textColor.value, topLeft = origin)
                     }
 
                     is RulePiece -> drawLine(
                         style.text.copy(alpha = 0.3f),
                         Offset(p.x, p.y),
-                        Offset(p.x + p.w, p.y),
+                        if (p.vertical) Offset(p.x, p.y + p.length) else Offset(p.x + p.length, p.y),
                         strokeWidth = 1.dp.toPx(),
                     )
                     is ImagePiece -> Unit
@@ -616,6 +614,17 @@ private fun BookScreen(
                     .size(with(density) { p.w.toDp() }, with(density) { p.h.toDp() }),
             )
         }
+    }
+}
+
+// the picked text and the sentence and word being read aloud, under the text
+private fun DrawScope.marks(p: TextPiece, mark: Highlight, controller: BookPageController, style: BookStyle, origin: Offset) {
+    controller.drawn?.let {
+        paint(p, it.first, it.last + 1, style.word, origin, controller.pickSwell, controller.retreating)
+    }
+    if (mark.active) {
+        paint(p, mark.sentenceFrom, mark.sentenceTo, style.selection, origin)
+        paint(p, mark.wordFrom, mark.wordTo, style.word, origin)
     }
 }
 
@@ -715,8 +724,16 @@ private fun hit(pieces: List<Piece>?, at: Offset, slop: Float): Hit? {
     if (pieces == null) return null
     for (p in pieces) {
         if (p !is TextPiece) continue
-        if (at.x < p.x - slop || at.x > p.x + p.w + slop || at.y < p.y || at.y > p.y + p.h) continue
-        val local = Offset(at.x - p.x, at.y - p.y + p.top)
+        val local: Offset
+        if (p.turned) {
+            // the piece is turned: its lines run down the screen, so the reach beyond the text is above and below it
+            if (at.x < p.x || at.x > p.x + p.w || at.y < p.y - slop || at.y > p.y + p.h + slop) continue
+            val inFrame = frameOf(p, at)
+            local = Offset(inFrame.x, inFrame.y + p.top)
+        } else {
+            if (at.x < p.x - slop || at.x > p.x + p.w + slop || at.y < p.y || at.y > p.y + p.h) continue
+            local = Offset(at.x - p.x, at.y - p.y + p.top)
+        }
         val chars = p.block.text
         val char = p.layout.offsetAt(local, chars).coerceIn(p.charFrom, max(p.charFrom, p.charTo - 1))
         // only counts when the touch is on its text, not the empty end of the line
