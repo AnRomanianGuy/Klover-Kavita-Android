@@ -25,12 +25,12 @@ import com.romanianguy.klover.ui.common.reveal
 
 // features that are not finished: they can be slow, use more battery and memory, and show text wrong
 @Composable
-internal fun ExperimentalTab(settings: AppSettings, vm: SettingsViewModel) {
+internal fun ExperimentalGroup(settings: AppSettings, vm: SettingsViewModel) {
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.errorContainer,
         contentColor = MaterialTheme.colorScheme.onErrorContainer,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).reveal(0),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).reveal(5),
     ) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
             Icon(Icons.Filled.Science, contentDescription = null)
@@ -40,7 +40,7 @@ internal fun ExperimentalTab(settings: AppSettings, vm: SettingsViewModel) {
             }
         }
     }
-    SettingsGroup(R.string.experimental_vertical, Modifier.reveal(1)) {
+    SettingsGroup(R.string.experimental_vertical, Modifier.reveal(6)) {
         Text(
             stringResource(R.string.experimental_vertical_hint),
             Modifier.padding(horizontal = 16.dp),

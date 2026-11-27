@@ -66,6 +66,7 @@ internal fun ReaderTab(settings: AppSettings, vm: SettingsViewModel) {
     InfoBarGroup(settings, vm)
     ReadAloudGroup(settings, vm)
     BooksGroup(settings, vm)
+    ExperimentalGroup(settings, vm)
 }
 
 @Composable
