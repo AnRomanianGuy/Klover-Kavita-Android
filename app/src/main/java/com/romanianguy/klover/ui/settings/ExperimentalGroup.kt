@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.romanianguy.klover.R
 import com.romanianguy.klover.data.prefs.AppSettings
 import com.romanianguy.klover.data.prefs.PrefKeys
+import com.romanianguy.klover.data.prefs.VerticalEnglish
 import com.romanianguy.klover.data.prefs.VerticalText
 import com.romanianguy.klover.ui.common.ConnectedChoiceGroup
 import com.romanianguy.klover.ui.common.reveal
@@ -55,6 +56,20 @@ internal fun ExperimentalGroup(settings: AppSettings, vm: SettingsViewModel) {
                             VerticalText.Off -> R.string.experimental_vertical_off
                             VerticalText.Books -> R.string.experimental_vertical_books
                             VerticalText.All -> R.string.experimental_vertical_all
+                        },
+                    ),
+                    maxLines = 1,
+                )
+            }
+        }
+        ChoiceSetting(R.string.experimental_english) {
+            ConnectedChoiceGroup(VerticalEnglish.entries, settings.verticalEnglish, { vm.setEnum(PrefKeys.VERTICAL_ENGLISH, it) }) {
+                Text(
+                    stringResource(
+                        when (it) {
+                            VerticalEnglish.Letters -> R.string.experimental_english_letters
+                            VerticalEnglish.Words -> R.string.experimental_english_words
+                            VerticalEnglish.Sideways -> R.string.experimental_english_sideways
                         },
                     ),
                     maxLines = 1,

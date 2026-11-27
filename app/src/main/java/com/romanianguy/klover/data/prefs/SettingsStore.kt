@@ -115,6 +115,10 @@ data class InfoBar(
 // experimental: lay text out in columns down the page, running from the right (off, only for books that ask for it, all text)
 enum class VerticalText { Off, Books, All }
 
+// experimental: how English looks in vertical text (letters upright one under another, words upright one under another,
+// or turned on its side)
+enum class VerticalEnglish { Letters, Words, Sideways }
+
 enum class BookWeight(val value: Int) { Light(300), Regular(400), Medium(500), Bold(700) }
 
 val BOOK_MARGIN_RANGE = 8..72
@@ -189,6 +193,7 @@ data class AppSettings(
     val bookFontFile: String = "",
     val bookJustify: Boolean = true,
     val verticalText: VerticalText = VerticalText.Off,
+    val verticalEnglish: VerticalEnglish = VerticalEnglish.Letters,
     val bookTheme: BookTheme = BookTheme.App,
     val bookCustomBackground: Int = 0xFF1F2430.toInt(),
     val bookCustomText: Int = 0xFFDDE1EA.toInt(),
@@ -324,6 +329,7 @@ object PrefKeys {
     val BOOK_FONT_FILE = stringPreferencesKey("book_font_file")
     val BOOK_JUSTIFY = booleanPreferencesKey("book_justify")
     val VERTICAL_TEXT = stringPreferencesKey("vertical_text")
+    val VERTICAL_ENGLISH = stringPreferencesKey("vertical_english")
     val BOOK_THEME = stringPreferencesKey("book_theme")
     val BOOK_CUSTOM_BACKGROUND = intPreferencesKey("book_custom_background")
     val BOOK_CUSTOM_TEXT = intPreferencesKey("book_custom_text")
@@ -419,6 +425,7 @@ internal fun Preferences.toAppSettings(): AppSettings {
         bookFontFile = this[PrefKeys.BOOK_FONT_FILE].orEmpty(),
         bookJustify = this[PrefKeys.BOOK_JUSTIFY] ?: defaults.bookJustify,
         verticalText = enumOf(PrefKeys.VERTICAL_TEXT, defaults.verticalText),
+        verticalEnglish = enumOf(PrefKeys.VERTICAL_ENGLISH, defaults.verticalEnglish),
         bookTheme = enumOf(PrefKeys.BOOK_THEME, defaults.bookTheme),
         bookCustomBackground = this[PrefKeys.BOOK_CUSTOM_BACKGROUND] ?: defaults.bookCustomBackground,
         bookCustomText = this[PrefKeys.BOOK_CUSTOM_TEXT] ?: defaults.bookCustomText,

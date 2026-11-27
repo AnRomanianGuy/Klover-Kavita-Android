@@ -3,6 +3,7 @@ package com.romanianguy.klover.ui.reader.book
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.IntSize
+import com.romanianguy.klover.data.prefs.VerticalEnglish
 import com.romanianguy.klover.data.prefs.VerticalText
 
 data class BookStyle(
@@ -29,6 +30,7 @@ data class BookStyle(
     // use the book's own margins, indents and colours
     val bookStyles: Boolean = true,
     val vertical: VerticalText = VerticalText.Off,
+    val verticalEnglish: VerticalEnglish = VerticalEnglish.Letters,
 )
 
 data class BookStart(val fraction: Float, val speech: Int = -1)

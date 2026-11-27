@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
+import com.romanianguy.klover.data.prefs.VerticalEnglish
 import com.romanianguy.klover.data.prefs.VerticalText
 import java.util.IdentityHashMap
 import kotlin.math.max
@@ -171,8 +172,10 @@ private fun TextBlock.annotated(
     baseSp: Float,
     fonts: Map<String, FontFamily> = emptyMap(),
     wider: List<Pair<Int, TextUnit>> = emptyList(),
+    stacked: Boolean = false,
 ): AnnotatedString = buildAnnotatedString {
-    append(text)
+    // a stacked line is one word, so the spaces become line breaks; the text keeps its length and so its places
+    append(if (stacked) text.replace(' ', '\n') else text)
     for (s in spans) {
         val f = s.fmt
         val decoration = when {
@@ -265,9 +268,13 @@ internal fun layoutBook(
         VerticalText.Books -> model.vertical
         VerticalText.All -> true
     }
-    val turned = vertical
-    // with no Chinese, Japanese or Korean in the section nothing stands upright by itself, so the letters do, one under another
-    val lettersUpright = vertical && model.blocks.none { it is TextBlock && it.text.any(::isUpright) }
+    // with no Chinese, Japanese or Korean in the section nothing stands upright by itself; the setting says what does: the
+    // letters, one under another, or the words, as narrow columns of one word per line
+    val noCjk = vertical && model.blocks.none { it is TextBlock && it.text.any(::isUpright) }
+    val lettersUpright = noCjk && style.verticalEnglish == VerticalEnglish.Letters
+    val stacked = noCjk && style.verticalEnglish == VerticalEnglish.Words
+    // any other vertical section is laid out as a frame as wide as the page is tall, and turned when its pieces are placed
+    val turned = vertical && !stacked
     val pageW = ((widthPx - 2 * side - (n - 1) * gap) / n).coerceAtLeast(64f)
     // lines of a vertical page run to the full length of the page, so they stop short of the read-aloud player at the bottom
     val pageH = (heightPx - top - bottom - if (vertical) VERTICAL_END_GAP_DP * dp else 0f).coerceAtLeast(64f)
@@ -278,8 +285,27 @@ internal fun layoutBook(
 
     val measurer = TextMeasurer(resolver, density, direction, 0)
 
-    val colW = if (turned) pageH else pageW
+    // a stacked column is as wide as the widest word, found from the longest words of every block
+    val stackW = if (stacked) {
+        var widest = 0f
+        for (b in model.blocks) {
+            if (b !is TextBlock) continue
+            val textStyle = b.textStyle(style, baseSp)
+            for (word in b.text.split(WHITESPACE).sortedByDescending { it.length }.take(2)) {
+                if (word.isEmpty()) continue
+                widest = max(widest, measurer.measure(AnnotatedString(word), textStyle, constraints = Constraints()).size.width.toFloat())
+            }
+        }
+        val room = max(4f * em, widthPx - 2 * side)
+        (widest * 1.08f + 0.4f * em).coerceIn(4f * em, room)
+    } else {
+        0f
+    }
+    val stackGap = 0.9f * em
+    val colW = if (turned) pageH else if (stacked) stackW else pageW
     val colH = if (turned) pageW else pageH
+    // stacked columns fill the screen, the first of them at the right
+    val perScreen = if (stacked) ((widthPx - 2 * side + stackGap) / (colW + stackGap)).toInt().coerceAtLeast(1) else n
 
     val slots = IdentityHashMap<TextLayoutResult, List<Slot>>()
 
@@ -321,7 +347,7 @@ internal fun layoutBook(
     ): TextLayoutResult {
         val (ranges, found) = placeholders(block, width)
         val result = measurer.measure(
-            text = block.annotated(style, baseSp, fonts, wider),
+            text = block.annotated(style, baseSp, fonts, wider, stacked),
             style = text,
             placeholders = ranges,
             // the whole width, so centred and right aligned lines have room to move in
@@ -367,7 +393,7 @@ internal fun layoutBook(
             val lines = laidOut.copy(textAlign = TextAlign.Start, hyphens = Hyphens.None)
             return measureOnce(block, lines, width, style, evenSteps(block, laidOut))
         }
-        val text = laidOut
+        val text = if (stacked) laidOut.copy(textAlign = TextAlign.Center, textIndent = TextIndent.None) else laidOut
         val plain = measureOnce(block, text, width, style)
         if (text.textAlign != TextAlign.Justify || !style.bookStyles || block.spans.none { it.fmt.spacing != 0f }) return plain
         val ragged = text.copy(textAlign = TextAlign.Start)
@@ -557,7 +583,7 @@ internal fun layoutBook(
     val blocks = ArrayList(model.blocks)
 
     fun floating(i: Int): Pair<Laid, Int>? {
-        if (turned) return null
+        if (turned || stacked) return null
         val image = blocks[i] as ImageBlock
         if (image.natural == null && imageSizes[image.src] == null && image.widthShare == null && image.widthDp == null) return null
         val (w, h) = pictureSize(image)
@@ -618,8 +644,8 @@ internal fun layoutBook(
             is TextBlock -> {
                 val book = style.bookStyles
                 val indented = (if (book) block.box.indent else block.indent) * 1.4f + (if (book) block.box.leftEm else 0f)
-                val indent = indented * em
-                val right = if (book) block.box.rightEm * em else 0f
+                val indent = if (stacked) 0f else indented * em
+                val right = if (book && !stacked) block.box.rightEm * em else 0f
                 val width = (colW - indent - right).coerceAtLeast(48f)
                 val layout = measure(block, block.textStyle(style, baseSp), width, style)
                 val (before, after) = spacing(block)
@@ -670,7 +696,7 @@ internal fun layoutBook(
         if (item.block === BreakBlock) {
             // the next block starts a new screen
             if (current.isNotEmpty()) nextColumn()
-            if (columns.isNotEmpty()) while (columns.size % n != 0) columns += emptyList<Piece>()
+            if (columns.isNotEmpty()) while (columns.size % perScreen != 0) columns += emptyList<Piece>()
             previousAfter = 0f
             continue
         }
@@ -808,9 +834,13 @@ internal fun layoutBook(
     var c = 0
     while (c < columns.size) {
         val pieces = ArrayList<Piece>()
-        for (i in 0 until n) {
+        for (i in 0 until perScreen) {
             val col = columns.getOrNull(c + i) ?: break
-            if (turned) {
+            if (stacked) {
+                val total = perScreen * colW + (perScreen - 1) * stackGap
+                val dx = (widthPx - total) / 2f + (perScreen - 1 - i) * (colW + stackGap)
+                for (p in col) pieces += p.moved(dx, top)
+            } else if (turned) {
                 // vertical writing starts at the right: the first page of a spread is the right one
                 val pageX = side + (n - 1 - i) * (pageW + gap)
                 for (p in col) pieces += p.turnedOnto(pageX, top, pageW, ::uprightOf)
@@ -820,7 +850,7 @@ internal fun layoutBook(
             }
         }
         screens += pieces
-        c += n
+        c += perScreen
     }
     return BookLayout(screens)
 }

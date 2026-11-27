@@ -4,7 +4,11 @@
     <string name="experimental_title">Unfinished features</string>
     <string name="experimental_body">These can be slow, use more battery and memory, show text the wrong way or make the reader stop. Turn one off if a book misbehaves, and open an issue with a report from About if you can.</string>
     <string name="experimental_vertical">Vertical text</string>
-    <string name="experimental_vertical_hint">Text in columns that run down the page, starting at the right, as in Japanese books. Chinese, Japanese and Korean stand upright, and so do the letters of a section without them. Latin text inside a section with them lies on its side.</string>
+    <string name="experimental_vertical_hint">Text in columns that run down the page, starting at the right, as in Japanese books. Chinese, Japanese and Korean stand upright. The English choice below applies to sections without them; English among them lies on its side.</string>
+    <string name="experimental_english">English in vertical text</string>
+    <string name="experimental_english_letters">Letters upright</string>
+    <string name="experimental_english_words">Words upright</string>
+    <string name="experimental_english_sideways">Sideways</string>
     <string name="experimental_vertical_off">Off</string>
     <string name="experimental_vertical_books">Books that ask</string>
     <string name="experimental_vertical_all">All text</string>
