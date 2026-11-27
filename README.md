@@ -59,6 +59,10 @@ test it on my own phones and review every change, but a large share of the code 
   it was made on and opens there, even after you change the font. A footnote mark opens its note in a small sheet instead of
   jumping away. A long press picks a word, More widens it to the sentence and then the paragraph, and you can copy it, look
   it up with any app on the phone that handles text, share it or have it read aloud from there.
+- **Vertical text, experimental.** Settings, Reader has an Experimental section, off by default, with a warning that it can
+  be slow or wrong. Vertical text runs in columns from the right, as in Japanese books. Chinese, Japanese and Korean stand
+  upright with their vertical punctuation. For English you pick letters upright one under another, words upright one under
+  another, or turned on their side. It can be used for books that ask for it or for all text.
 - **A softer touch.** A press shows a flat tint the moment your finger lands and fades after it lifts, switches and choices
   tick with haptics (one switch in Settings), and screens slide in and out, with a swipe back that follows your finger.
 - **Page tools for manga and comics.** Trim the white borders round each page so the art is bigger, turn grey scans
@@ -160,6 +164,8 @@ Notes for older versions are on the [Releases page](https://github.com/AnRomania
   Sepia, Dark, Black and your own page colours, for every book or for one series. It follows much of the book's own
   CSS (alignment, indents, margins, colours, small caps, tables, SVG pictures, floated pictures and pictures inside a line
   of text, embedded TrueType and OpenType fonts), with a switch to turn that off.
+- Experimental vertical text for EPUB: columns from the right, upright Chinese, Japanese and Korean, and English as
+  upright letters, upright words or sideways. Off by default.
 - Read aloud for EPUB with the system voice, in the language of the book. It highlights the sentence and the word, follows
   along on the page, and keeps going with the screen off, with media controls on the lock screen and headset buttons. Speed
   and sleep timer included.
@@ -300,6 +306,7 @@ Next, roughly in this order. These are ideas, not promises, and there are no dat
 - [x] Quiet notifications when a series on Want to read gets a new chapter, and when a series finishes downloading
 - [ ] Reading lists and collections
 - [ ] Search inside a book, and your own highlights and notes in EPUB
+- [ ] Vertical text that is finished: pages turning from the right, pictures and tables, and then for normal text too
 - [x] Embedded fonts in EPUB (TrueType and OpenType)
 - [x] Footnote pop-ups in EPUB
 - [ ] Comic guided view: panel by panel zoom
@@ -346,6 +353,9 @@ If something here matters to you, say so in an issue. That is how I decide what 
   letter on the first line, not sunk into the lines below. A table cell that spans rows leaves its place empty in the rows
   under it, a table row taller than one screen is not split, and pictures in the cells of a table with several cells are
   not shown. WOFF fonts are not read. Floated pictures wrap text only when narrower than about three fifths of the column.
+- **Vertical text is unfinished.** Pages still turn to the left, pictures inside a line and floated pictures are left out,
+  tables are not set vertically, and there is no upright digit grouping or ruby. English among Chinese, Japanese or
+  Korean text lies on its side whatever the English setting says. Its speed and battery use have not been measured.
 - **Trim and auto contrast work page by page**, so pages with different margins are cropped differently, and neither
   applies to webtoon strips or PDFs. Detection of direction and webtoon style is a guess from tags, language and page
   shapes; set it by hand in the reader when it is wrong.
