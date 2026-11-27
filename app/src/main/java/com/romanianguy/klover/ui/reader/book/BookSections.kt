@@ -27,6 +27,10 @@ internal class BookPosition(val sections: Int, private val sectionState: Mutable
     // a position in the text of the section to open at instead of resumeAt, -1 for none
     var resumeSpeech = -1
 
+    // the place another device left the section at, as a path in the page. It is looked up once the section's text is
+    // parsed, and wins over resumeSpeech when it is found
+    var resumeScroll: String? = null
+
     // the text of the section on show as the page has it, so a spoken position maps to a screen
     var text by mutableStateOf("")
     var textReady by mutableStateOf(false)
@@ -36,6 +40,7 @@ internal class BookPosition(val sections: Int, private val sectionState: Mutable
     fun open(target: Int, fraction: Float) {
         resumeAt = fraction
         resumeSpeech = -1
+        resumeScroll = null
         section = target.coerceIn(0, sections - 1)
     }
 }
@@ -47,6 +52,7 @@ internal fun rememberBookPosition(
     startSection: Int,
     startFraction: Float,
     startSpeech: Int,
+    startScroll: String?,
 ): BookPosition {
     val start = startSection.coerceIn(0, sections - 1)
     val section = rememberSaveable(chapterId) { mutableIntStateOf(start) }
@@ -55,6 +61,7 @@ internal fun rememberBookPosition(
             if (section.intValue == start) {
                 it.resumeAt = startFraction
                 it.resumeSpeech = startSpeech
+                it.resumeScroll = startScroll
             }
         }
     }

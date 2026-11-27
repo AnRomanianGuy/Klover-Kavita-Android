@@ -139,7 +139,9 @@ internal fun BookReaderContent(
     val serverUrl = koinInject<SessionManager>().current?.serverUrl.orEmpty()
     val sections = ready.info.pages.coerceAtLeast(1)
 
-    val position = rememberBookPosition(ready.chapterId, sections, ready.startPage, ready.startFraction, ready.startSpeech)
+    val position = rememberBookPosition(
+        ready.chapterId, sections, ready.startPage, ready.startFraction, ready.startSpeech, ready.startScroll,
+    )
     val feed = rememberSectionFeed(viewModel, position)
     val pendingSection by rememberUpdatedState(position.section)
     DisposableEffect(viewModel) { onDispose { viewModel.saveProgress(pendingSection) } }
@@ -207,6 +209,13 @@ internal fun BookReaderContent(
         }
     }
     val highlightsHere by viewModel.highlightsHere.collectAsStateWithLifecycle()
+    // a few seconds on a screen: its place in the page goes to the server, for the other devices
+    LaunchedEffect(position.section, position.screen, model, position.textReady) {
+        val parsed = model ?: return@LaunchedEffect
+        if (!position.textReady || feed.htmlSection != position.section) return@LaunchedEffect
+        delay(SCROLL_PUSH_MS)
+        scrollIdAt(parsed, controller.screenStart)?.let { viewModel.saveScroll(position.section, it) }
+    }
     var editing by remember { mutableStateOf<Editing?>(null) }
     // the highlights that stand in the section on show, each with where it stands now
     val marked by remember {
@@ -971,6 +980,8 @@ private fun titleOfBook(ready: ReaderData): String =
     ready.info.title?.takeIf { it.isNotBlank() } ?: ready.info.chapterTitle.orEmpty()
 
 private const val SEARCH_PAUSE_MS = 350L
+
+private const val SCROLL_PUSH_MS = 3_000L
 
 private const val ALOUD_REFRESH_MS = 5_000L
 

@@ -88,6 +88,8 @@ internal data class TextBlock(
     val box: BookBox = BookBox(indent = indent),
     // the rest of a paragraph below a floated picture: no first-line indent
     val continued: Boolean = false,
+    // where the element this text came from stands in the page, in the form Kavita keeps a place in (see BookScroll)
+    val path: String? = null,
 ) : BookBlock
 
 internal fun TextBlock.slice(from: Int): TextBlock {

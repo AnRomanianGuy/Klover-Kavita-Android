@@ -64,4 +64,26 @@ class BookPlacesTest {
         places.set(chapterId = 9, section = 1, fraction = 0.4f)
         assertEquals(-1, places.speech(9, 1))
     }
+
+    @Test
+    fun theSentPlaceStaysWhileTheSectionDoesAndGoesWhenItChanges() {
+        val places = places()
+        places.set(9, section = 2, fraction = 0.1f)
+        places.markPushed(9, 2, "//BODY/DIV[1]/P[3]")
+        places.set(9, section = 2, fraction = 0.5f)
+        assertEquals("//BODY/DIV[1]/P[3]", places.pushed(9, 2))
+        places.set(9, section = 3, fraction = 0f)
+        assertEquals("", places.pushed(9, 3))
+        assertEquals("", places.pushed(9, 2))
+    }
+
+    @Test
+    fun noSentPlaceIsEmpty() {
+        val places = places()
+        places.set(9, section = 1, fraction = 0.4f)
+        assertEquals("", places.pushed(9, 1))
+        assertEquals("", places.pushed(10, 1))
+        places.markPushed(10, 1, "x")
+        assertEquals("", places.pushed(10, 1))
+    }
 }

@@ -297,6 +297,7 @@ def apply_statements(items, statements):
     return items
 WANT = {5, 12}  # series on the Want to read shelf
 PROGRESS = {}  # chapterId -> page
+SCROLL = {}  # chapterId -> where in the page (bookScrollId)
 VOLS, CHAPS, PAGES = 3, 2, 10
 
 
@@ -723,7 +724,8 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/api/Reader/progress":
             b = self.body_json()
             PROGRESS[b["chapterId"]] = b["pageNum"]
-            print("SAVED pagesRead=%s chapter=%s" % (b["pageNum"], b["chapterId"]), flush=True)
+            SCROLL[b["chapterId"]] = b.get("bookScrollId")
+            print("SAVED pagesRead=%s chapter=%s scroll=%s" % (b["pageNum"], b["chapterId"], b.get("bookScrollId")), flush=True)
             return self.send(200, "")
         self.send(404, "")
 
@@ -795,7 +797,7 @@ class Handler(BaseHTTPRequestHandler):
             cid = g("chapterId")
             s, v, _ = decode_chapter(cid)
             return self.send(200, {"volumeId": s * 100 + v, "chapterId": cid, "pageNum": PROGRESS.get(cid, 0),
-                                   "seriesId": s, "libraryId": 1})
+                                   "seriesId": s, "libraryId": 1, "bookScrollId": SCROLL.get(cid)})
         if p == "/api/Reader/chapter-info":
             cid = g("chapterId")
             s, v, c = decode_chapter(cid)

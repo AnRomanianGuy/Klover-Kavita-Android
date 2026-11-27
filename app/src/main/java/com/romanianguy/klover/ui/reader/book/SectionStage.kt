@@ -105,8 +105,11 @@ internal class SectionStage(
         if (showing?.section == section) return
         val old = showing
         val step = if (old == null) 0 else section - old.section
+        val remote = position.resumeScroll?.let { speechOfScrollId(parsed, it) }
+        position.resumeScroll = null
         val next = Arrival(
-            ++arrivalKeys, section, parsed, position.resumeAt, if (step == 1 || step == -1) step else 0, position.resumeSpeech,
+            ++arrivalKeys, section, parsed, position.resumeAt, if (step == 1 || step == -1) step else 0,
+            remote ?: position.resumeSpeech,
         )
         if (old == null || next.direction == 0 || still) {
             showing = next

@@ -59,6 +59,14 @@ test it on my own phones and review every change, but a large share of the code 
   it was made on and opens there, even after you change the font. A footnote mark opens its note in a small sheet instead of
   jumping away. A long press picks a word, More widens it to the sentence and then the paragraph, and you can copy it, look
   it up with any app on the phone that handles text, share it or have it read aloud from there.
+- **Search, highlights and notes in EPUB.** The top bar has a search button. It looks through every section of the book,
+  ignoring capitals and accents, and lists each match with the words around it. Choosing one opens the page with all the
+  matches marked, and a small bar steps to the next or the previous one. A long press then Highlight marks the text in
+  yellow, green, blue or pink, or Note marks it and asks for a note. Tap a highlight to change its colour, write or edit its
+  note, copy or share it, or remove it. The Notes tab next to Contents lists them all, and Share all sends them as plain text.
+- **The place inside a section follows you between devices.** Kavita only keeps the section you are in. Klover also sends
+  where on the page you stopped, a few seconds after you rest on a screen, and opens there on another device. See Known
+  issues about how far this has been checked.
 - **Vertical text, experimental.** Settings, Reader has an Experimental section, off by default, with a warning that it can
   be slow or wrong. Vertical text runs in columns from the right, as in Japanese books. Chinese, Japanese and Korean stand
   upright with their vertical punctuation. For English you pick letters upright one under another, words upright one under
@@ -164,6 +172,8 @@ Notes for older versions are on the [Releases page](https://github.com/AnRomania
   Sepia, Dark, Black and your own page colours, for every book or for one series. It follows much of the book's own
   CSS (alignment, indents, margins, colours, small caps, tables, SVG pictures, floated pictures and pictures inside a line
   of text, embedded TrueType and OpenType fonts), with a switch to turn that off.
+- Search inside an EPUB across all its sections, and highlights in four colours with notes, kept per account and in the
+  backup. A highlight is stored as a place in the text and its words, so it survives a change of font or screen size.
 - Experimental vertical text for EPUB: columns from the right, upright Chinese, Japanese and Korean, and English as
   upright letters, upright words or sideways. Off by default.
 - Read aloud for EPUB with the system voice, in the language of the book. It highlights the sentence and the word, follows
@@ -305,7 +315,7 @@ Next, roughly in this order. These are ideas, not promises, and there are no dat
 - [x] Read aloud in the background, with lock-screen and notification controls and headset buttons
 - [x] Quiet notifications when a series on Want to read gets a new chapter, and when a series finishes downloading
 - [ ] Reading lists and collections
-- [ ] Search inside a book, and your own highlights and notes in EPUB
+- [x] Search inside a book, and your own highlights and notes in EPUB
 - [ ] Vertical text that is finished: pages turning from the right, pictures and tables, and then for normal text too
 - [x] Embedded fonts in EPUB (TrueType and OpenType)
 - [x] Footnote pop-ups in EPUB
@@ -340,6 +350,15 @@ If something here matters to you, say so in an issue. That is how I decide what 
 
 ## Known issues
 
+- **The place inside an EPUB section is not checked against a real Kavita.** Klover sends it as the path of the element on
+  screen (like `//BODY/DIV[1]/P[3]`, or the element's id), in the form Kavita's web reader is believed to use. It was tested
+  against a stand-in server only, and Kavita's own page has other elements round the book's text, so Klover matches the end
+  of the path and falls back to the place it kept on the device. Between two Klover installs it works. Whether the web
+  reader opens at the place Klover sent, or Klover at the place the web reader sent, still has to be tried.
+- **Search and highlights belong to the text as Klover reads it.** Search reads each section when you ask, so a long book
+  takes a moment the first time and the list stops at 400 matches. Highlights stay on a book's text; if the book file is
+  replaced by an edition with different wording, a highlight whose words are gone is still listed under Notes but is not
+  drawn on the page.
 - **Made-up covers for manga pages go by what a page looks like**: black and white, with panel borders. A real black and
   white cover with a frame drawn round the art can be taken for a page, and a page without panel borders is kept. The
   switch in Settings, Appearance turns it off.

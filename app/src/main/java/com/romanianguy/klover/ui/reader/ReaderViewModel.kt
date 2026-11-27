@@ -103,6 +103,8 @@ data class ReaderData(
     // where in the start section an EPUB was left, as a share of its screens
     val startFraction: Float = 0f,
     val startSpeech: Int = -1,
+    // a place in the page another device left the section at, when it differs from the one this device sent
+    val startScroll: String? = null,
     // the language Kavita has for an EPUB series, empty when unknown
     val language: String = "",
     val nextChapterId: Int?,
@@ -574,7 +576,8 @@ class ReaderViewModel(
                     }
 
                     // finished chapters restart; a position saved offline wins until it is synced
-                    val serverRead = progress.await()?.pageNum
+                    val serverProgress = progress.await()
+                    val serverRead = serverProgress?.pageNum
                     val savedPagesRead = when {
                         local != null && local.localPagesRead >= 0 && (local.pendingSync || serverRead == null) -> local.localPagesRead
                         else -> serverRead ?: 0
@@ -585,6 +588,12 @@ class ReaderViewModel(
                     val resumed = format == ContentFormat.Epub && (opened != null || savedPagesRead in 1 until info.pages)
                     val startFraction = if (resumed) places.fraction(chapterId, start) else 0f
                     val startSpeech = if (resumed) places.speech(chapterId, start) else -1
+                    // the server's place in the section counts when it is not the one this device sent: another device moved it
+                    val remote = serverProgress?.bookScrollId?.takeIf { it.isNotBlank() }
+                    val startScroll = remote.takeIf {
+                        resumed && opened == null && serverRead != null && start == resumeIndex(serverRead, info.pages) &&
+                            it != places.pushed(chapterId, start)
+                    }
                     lastSavedPage = savedPagesRead
                     lastNoted = savedPagesRead
                     openedAtPage = if (savedPagesRead >= info.pages) 0 else savedPagesRead
@@ -606,6 +615,7 @@ class ReaderViewModel(
                         startPage = start,
                         startFraction = startFraction,
                         startSpeech = startSpeech,
+                        startScroll = startScroll,
                         language = if (format == ContentFormat.Epub) metadata.await()?.language.orEmpty() else "",
                         nextChapterId = next.await(),
                         previousChapterId = prev.await(),
@@ -656,12 +666,29 @@ class ReaderViewModel(
             )
         }
         lastSavedPage = pages
+        // the server forgets the place in the section when the page is saved without one
+        lastScroll = null
         val onDevice = downloads.completed(ready.chapterId) != null
         // save locally first so the position survives an unreachable server
         if (onDevice) downloads.recordProgress(ready.chapterId, pages, pendingSync = true)
         appScope.launch {
             val saved = runCatching { repo.saveProgress(ready.info, ready.chapterId, pages) }.isSuccess
             if (onDevice && saved) downloads.recordProgress(ready.chapterId, pages, pendingSync = false)
+        }
+    }
+
+    private var lastScroll: String? = null
+
+    // Sends where the reader is inside the section to the server, so another device can open at the same place. scrollId is the
+    // path of the element on screen (see BookScroll). The place counts as sent only when the server took it
+    fun saveScroll(section: Int, scrollId: String) {
+        if (prefs.value.incognito || scrollId == lastScroll) return
+        val ready = (_data.value as? Loadable.Ready)?.value ?: return
+        val pages = pagesRead(section, ready.info.pages)
+        lastScroll = scrollId
+        appScope.launch {
+            val sent = runCatching { repo.saveProgress(ready.info, ready.chapterId, pages, scrollId) }.isSuccess
+            if (sent) places.markPushed(ready.chapterId, section, scrollId) else if (lastScroll == scrollId) lastScroll = null
         }
     }
 

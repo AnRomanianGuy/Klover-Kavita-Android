@@ -115,6 +115,11 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
 
     private var firstLetter: Ctx? = null
 
+    private val paths = PathMaker()
+
+    // the element whose text opened the block being gathered
+    private var owner: Element? = null
+
     fun parse(body: Element): BookModel {
         walkChildren(body, ctxOf(body, "body", Ctx(), isBlock = true))
         flush()
@@ -161,7 +166,10 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
 
     private fun walk(node: Node, ctx: Ctx) {
         when (node) {
-            is TextNode -> append(node.wholeText, ctx)
+            is TextNode -> {
+                if (open == null && buf.isEmpty()) owner = node.parent() as? Element
+                append(node.wholeText, ctx)
+            }
             is Element -> element(node, ctx)
             else -> Unit
         }
@@ -883,11 +891,12 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
             val kept = spans.mapNotNull { s ->
                 if (s.start >= end) null else if (s.end > end) Span(s.start, end, s.fmt) else s
             }
-            add(TextBlock(text, kept, ctx.kind, ctx.scale, ctx.indent, ctx.align, ctx.hang, 0, openBox))
+            add(TextBlock(text, kept, ctx.kind, ctx.scale, ctx.indent, ctx.align, ctx.hang, 0, openBox, path = owner?.let(paths::blockOf)))
         }
         buf.setLength(0)
         spans.clear()
         open = null
+        owner = null
         firstLetter = null
     }
 

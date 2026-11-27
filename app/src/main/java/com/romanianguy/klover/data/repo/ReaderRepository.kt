@@ -33,7 +33,8 @@ class ReaderRepository(private val api: KavitaApi) {
 
     suspend fun progress(chapterId: Int): ProgressDto? = runCatching { api.progress(chapterId) }.getOrNull()
 
-    suspend fun saveProgress(info: ChapterInfoDto, chapterId: Int, page: Int) {
+    // scrollId is the place inside an EPUB section (bookScrollId); without one the server forgets the place it had
+    suspend fun saveProgress(info: ChapterInfoDto, chapterId: Int, page: Int, scrollId: String? = null) {
         api.saveProgress(
             ProgressDto(
                 volumeId = info.volumeId,
@@ -41,6 +42,7 @@ class ReaderRepository(private val api: KavitaApi) {
                 pageNum = page,
                 seriesId = info.seriesId,
                 libraryId = info.libraryId,
+                bookScrollId = scrollId,
             ),
         )
     }
