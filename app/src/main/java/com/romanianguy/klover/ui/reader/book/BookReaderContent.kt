@@ -7,6 +7,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -601,7 +602,19 @@ internal fun BookReaderContent(
         val haptics = rememberTouchHaptics()
         val motionStyle = LocalAppSettings.current.motionStyle
         LaunchedEffect(picked != null) {
-            if (picked == null) return@LaunchedEffect
+            if (picked == null) {
+                // let go: the mark is wiped off from its first letter to its last before it is gone
+                if (controller.drawn != null) {
+                    controller.retreating = true
+                    val wipe = if (motionStyle == MotionStyle.Reduced) 80 else 200
+                    Animatable(controller.pickSwell).animateTo(0f, tween(wipe, easing = FastOutSlowInEasing)) {
+                        controller.pickSwell = value
+                    }
+                    controller.drawn = null
+                    controller.retreating = false
+                }
+                return@LaunchedEffect
+            }
             haptics.select()
             // the mark runs out along the text as the bar springs up; it stays inside the word, so it never rings past its end
             val glow = Animatable(controller.pickSwell)

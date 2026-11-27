@@ -133,11 +133,23 @@ class BookPageController {
     // made, so the full highlight is never seen for a frame before it grows
     var pickSwell by mutableFloatStateOf(1f)
 
+    // what is drawn: the pick, and for a moment after it is let go, while the mark retracts
+    var drawn by mutableStateOf<IntRange?>(null)
+        internal set
+
+    // true while the mark is wiped off from its first letter to its last, so it shrinks towards the end
+    var retreating by mutableStateOf(false)
+        internal set
+
     var picked: IntRange?
         get() = pickedState
         set(value) {
-            if (pickedState == null && value != null) pickSwell = 0f
+            if (pickedState == null && value != null) {
+                pickSwell = 0f
+                retreating = false
+            }
             pickedState = value
+            if (value != null) drawn = value
         }
 
     // the text positions the screen on show covers, from where it starts to where the next screen starts
@@ -572,7 +584,9 @@ private fun BookScreen(
                 when (p) {
                     is TextPiece -> clipRect(p.x - pad, p.y, p.x + p.w + pad, p.y + p.h) {
                         val origin = Offset(p.x, p.y - p.top)
-                        controller.picked?.let { paint(p, it.first, it.last + 1, style.word, origin, controller.pickSwell) }
+                        controller.drawn?.let {
+                            paint(p, it.first, it.last + 1, style.word, origin, controller.pickSwell, controller.retreating)
+                        }
                         if (mark.active) {
                             paint(p, mark.sentenceFrom, mark.sentenceTo, style.selection, origin)
                             paint(p, mark.wordFrom, mark.wordTo, style.word, origin)
@@ -612,6 +626,7 @@ private fun DrawScope.paint(
     color: Color,
     origin: Offset,
     swell: Float = 1f,
+    fromEnd: Boolean = false,
 ) {
     if (from < 0) return
     val a = max(from, p.speechFrom) - p.block.speechStart
@@ -635,11 +650,12 @@ private fun DrawScope.paint(
                 text.getLineRight(line)
             }
             if (right <= left) continue
-            // the mark runs out from its first letter to its last, along the line
+            // the mark runs out from its first letter to its last, along the line, and is wiped off the same way
+            val width = (right - left) * swell.coerceIn(0f, 1f)
             drawRect(
                 color,
-                topLeft = Offset(left, text.getLineTop(line)),
-                size = Size((right - left) * swell.coerceIn(0f, 1f), text.getLineBottom(line) - text.getLineTop(line) + 1f),
+                topLeft = Offset(if (fromEnd) right - width else left, text.getLineTop(line)),
+                size = Size(width, text.getLineBottom(line) - text.getLineTop(line) + 1f),
             )
         }
     }
