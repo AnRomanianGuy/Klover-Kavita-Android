@@ -28,11 +28,11 @@ internal fun isUpright(c: Char): Boolean {
 }
 
 // the stretches of text from..until that lie on their side, with no upright character inside
-internal fun sidewaysRuns(text: String, from: Int, until: Int): List<IntRange> {
+internal fun sidewaysRuns(text: String, from: Int, until: Int, stands: (Char) -> Boolean = ::isUpright): List<IntRange> {
     val runs = ArrayList<IntRange>()
     var start = -1
     for (i in from until minOf(until, text.length)) {
-        if (isUpright(text[i])) {
+        if (stands(text[i])) {
             if (start >= 0) runs += start until i
             start = -1
         } else if (start < 0) {

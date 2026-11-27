@@ -30,6 +30,13 @@ class VerticalTextTest {
     }
 
     @Test
+    fun aCustomRuleCanMakeLettersStandUpToo() {
+        val text = "ab c年"
+        assertEquals(emptyList<IntRange>(), sidewaysRuns(text, 0, text.length) { !it.isWhitespace() }.filter { text[it.first] != ' ' })
+        assertEquals(listOf(0..3), sidewaysRuns(text, 0, 4))
+    }
+
+    @Test
     fun theRunsStayInsideTheRangeAskedFor() {
         val text = "abc年def"
         assertEquals(listOf(2..2), sidewaysRuns(text, 2, 4))
