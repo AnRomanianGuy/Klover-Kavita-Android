@@ -160,8 +160,10 @@ class BookPageController {
                 pickSwell = 0f
                 retreating = false
             }
+            // a pick that grows keeps drawing the old range until the reader has stretched it to the new one
+            val widening = pickedState != null && value != null && drawn != null
             pickedState = value
-            if (value != null) drawn = value
+            if (value != null && !widening) drawn = value
         }
 
     // the text positions the screen on show covers, from where it starts to where the next screen starts

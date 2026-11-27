@@ -154,8 +154,7 @@ class ReaderViewModel(
             now, args.chapterId, info.seriesId, info.seriesName.orEmpty(), titleOf(info), section, from, until,
             shortened(text), color, "", now,
         )
-        highlights.add(made)
-        return made
+        return highlights.add(made)
     }
 
     fun recolorHighlight(id: Long, color: Int) = highlights.recolor(id, color)

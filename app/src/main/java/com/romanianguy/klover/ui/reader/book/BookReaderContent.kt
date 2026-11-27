@@ -720,6 +720,21 @@ internal fun BookReaderContent(
             glow.animateTo(1f, spec) { controller.pickSwell = value }
             controller.pickSwell = 1f
         }
+        // More widens the pick to the sentence and then the paragraph: the mark stretches out over the words added
+        LaunchedEffect(picked) {
+            val now = picked ?: return@LaunchedEffect
+            val from = controller.drawn ?: return@LaunchedEffect
+            if (from == now) return@LaunchedEffect
+            val spec: AnimationSpec<Float> = if (motionStyle == MotionStyle.Reduced) tween(80) else tween(260, easing = FastOutSlowInEasing)
+            Animatable(0f).animateTo(1f, spec) {
+                val t = value.coerceIn(0f, 1f)
+                controller.drawn = IntRange(
+                    from.first + ((now.first - from.first) * t).toInt(),
+                    from.last + ((now.last - from.last) * t).toInt(),
+                )
+            }
+            controller.drawn = now
+        }
         SelectionBar(
             visible = picked != null,
             text = position.text.substring(

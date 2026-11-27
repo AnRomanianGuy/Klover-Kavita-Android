@@ -67,4 +67,15 @@ class HighlightsTest {
         store.remove(1L)
         assertEquals(listOf(2L), store.items.value.map { it.id })
     }
+
+    @Test
+    fun twoHighlightsMadeInTheSameMillisecondKeepTheirOwnIds() {
+        val store = highlights()
+        val first = store.add(mark(0, "It was"))
+        val second = store.add(mark(10, "bright"))
+        assertEquals(2, store.items.value.map { it.id }.toSet().size)
+        assertEquals(first.id + 1, second.id)
+        store.remove(second.id)
+        assertEquals(listOf(first.id), store.items.value.map { it.id })
+    }
 }

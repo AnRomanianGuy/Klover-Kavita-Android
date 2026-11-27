@@ -33,7 +33,12 @@ private const val MAX_NOTE = 600
 
 fun shortened(text: String) = text.take(MAX_KEPT_TEXT)
 
-fun added(list: List<BookHighlight>, item: BookHighlight): List<BookHighlight> = (list + item).takeLast(MAX_HIGHLIGHTS)
+// the id is the time it was made, so one made in the same millisecond as another takes the next free number
+fun added(list: List<BookHighlight>, item: BookHighlight): List<BookHighlight> {
+    var id = item.id
+    while (list.any { it.id == id }) id++
+    return (list + item.copy(id = id)).takeLast(MAX_HIGHLIGHTS)
+}
 
 // where the highlight stands in the text now: the place it was made at if the words are still there, else the nearest place
 // where they are, else nowhere
@@ -64,7 +69,16 @@ class Highlights(storage: AccountStorage, scope: CoroutineScope) {
 
     val items: StateFlow<List<BookHighlight>> = store.data
 
-    fun add(item: BookHighlight) = store.update { added(it, item) }
+    // the highlight as kept, whose id may differ from the one given
+    fun add(item: BookHighlight): BookHighlight {
+        var kept = item
+        store.update { list ->
+            val next = added(list, item)
+            kept = next.last()
+            next
+        }
+        return kept
+    }
 
     fun recolor(id: Long, color: Int) = store.update { list -> list.map { if (it.id == id) it.copy(color = color) else it } }
 
