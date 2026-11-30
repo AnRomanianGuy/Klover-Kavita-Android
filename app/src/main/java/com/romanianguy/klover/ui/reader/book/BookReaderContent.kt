@@ -132,6 +132,7 @@ internal fun BookReaderContent(
     onOpenChapter: (Int) -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val windowWidthPx = LocalWindowInfo.current.containerSize.width.toFloat()
     val prefs by viewModel.prefs.collectAsStateWithLifecycle()
     val layout = rememberReaderLayout(prefs.pageMode, prefs.tabletopMode)
@@ -824,7 +825,7 @@ internal fun BookReaderContent(
                 },
                 onRemove = { viewModel.removeHighlight(it.id) },
                 onShareMarks = {
-                    val header = context.getString(R.string.book_notes_header, ready.info.seriesName.orEmpty(), titleOfBook(ready))
+                    val header = resources.getString(R.string.book_notes_header, ready.info.seriesName.orEmpty(), titleOfBook(ready))
                     shareText(context, marksAsText(header, highlightsHere))
                 },
             )
@@ -901,6 +902,7 @@ private fun ColumnScope.RisingPanel(visible: Boolean, content: @Composable Anima
 @Composable
 private fun ReadAloudEffects(position: BookPosition, readAloud: ReadAloud, controller: BookPageController) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     LaunchedEffect(position.section) {
         position.text = ""
         position.textReady = false
@@ -926,7 +928,7 @@ private fun ReadAloudEffects(position: BookPosition, readAloud: ReadAloud, contr
     LaunchedEffect(readAloud.missingVoice) {
         val language = readAloud.missingVoice ?: return@LaunchedEffect
         readAloud.voiceMissingShown()
-        Toast.makeText(context, context.getString(R.string.read_aloud_voice_missing, languageName(language)), Toast.LENGTH_LONG).show()
+        Toast.makeText(context, resources.getString(R.string.read_aloud_voice_missing, languageName(language)), Toast.LENGTH_LONG).show()
     }
     LaunchedEffect(readAloud.failed) {
         if (readAloud.failed) {
