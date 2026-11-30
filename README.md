@@ -37,19 +37,27 @@ test it on my own phones and review every change, but a large share of the code 
 - **Year in reading.** A recap card on the Stats screen that you can share as a picture. After you first see it, a pill
   on the Home card points to it for a day.
 - **A better EPUB reader.** Pictures can sit inside a line of text, floated pictures have the text flowing round them,
-  and books can bring their own TrueType and OpenType fonts. Text added with `::before` and `::after` and big first
-  letters work, table cells can span rows, a table inside a table keeps its text, and letter-spaced text stays spaced
-  when it is justified.
+  and books can bring their own TrueType, OpenType and WOFF fonts. Text added with `::before` and `::after` and big first
+  letters work, and a first letter the book floats to the left is sunk into the lines below it like a printed drop cap.
+  Table cells can span rows and hold pictures, a table row taller than a screen carries on in the next one, a table
+  inside a table keeps its text, and letter-spaced text stays spaced when it is justified.
 - **More ways to set up the EPUB reader.** The side, top and bottom margins are sliders. You can pick the text weight and
-  the letter spacing, add your own font file (TTF or OTF), and make a page colour of your own. A switch in the reader gives
+  the letter and word spacing, add your own font file (TTF or OTF), and make a page colour of your own. A switch in the reader gives
   one series a look of its own. Page turns can slide, fade or be instant, and brightness and a warm tint are in the sheet.
   Hyphenation, indents and paragraph spacing, which were only in Settings, are in the reader sheet too.
 - **An info bar.** A quiet line at the bottom of the reader with the title, how far along you are, the battery and the
   clock. Books, PDFs, comics and webtoons each have their own, in Settings, Reader and in each reader's sheet, and it is
   off until you turn it on. On comics, PDFs and webtoons it sits on a small frosted patch and hides while you zoom, and on
-  a webtoon while you scroll.
+  a webtoon while you scroll. Held half open like a laptop, it is in the lower half with the controls.
+- **A warm tint that really warms.** The tint in the reader sheet now takes the blue (and some green) out of everything the
+  reader shows, pictures included, instead of laying an orange film over it.
+- **The launch screen follows your theme.** With the app set to Dark or Light, the screen you see while Klover starts is
+  dark or light too, whatever the system is set to.
+- **Progress that waits for the connection.** When the connection drops as you close a chapter, Klover keeps the place
+  and sends it when the server answers again, and the chapter reopens there meanwhile.
 - **Read aloud in the language of the book.** Klover tells the language from the text of each section (Romanian,
-  English, French, German, Spanish, Italian, Portuguese or Dutch), then from the language Kavita has for the series, and
+  English, French, German, Spanish, Italian, Portuguese, Dutch, Polish, Czech, Swedish, Danish, Russian, Turkish or
+  Hungarian), then from the language Kavita has for the series, and
   you can pick the voice language yourself. When the phone has no voice for it, Klover says so and uses the usual one.
 - **Your place inside a section.** Reopening an EPUB goes back to the page you were on, not the start of the section.
   Kavita only keeps the section, so the place inside it is kept on the phone.
@@ -64,6 +72,8 @@ test it on my own phones and review every change, but a large share of the code 
   matches marked, and a small bar steps to the next or the previous one. A long press then Highlight marks the text in
   yellow, green, blue or pink, or Note marks it and asks for a note. Tap a highlight to change its colour, write or edit its
   note, copy or share it, or remove it. The Notes tab next to Contents lists them all, and Share all sends them as plain text.
+  Search lists up to 2000 matches, and a highlight finds its words again in another edition of the book when the spacing,
+  the quotes or a word or two have changed.
 - **The place inside a section follows you between devices.** Kavita only keeps the section you are in. Klover also sends
   where on the page you stopped, a few seconds after you rest on a screen, and opens there on another device. See Known
   issues about how far this has been checked.
@@ -71,11 +81,22 @@ test it on my own phones and review every change, but a large share of the code 
   be slow or wrong. Vertical text runs in columns from the right, as in Japanese books. Chinese, Japanese and Korean stand
   upright with their vertical punctuation. For English you pick letters upright one under another, words upright one under
   another, or turned on their side. It can be used for books that ask for it or for all text.
+  Pages turn from the right, two-digit numbers stand upright, ruby is drawn beside the words, and pictures in a line stay.
+  (See Known issues for what is still missing.)
 - **A softer touch.** A press shows a flat tint the moment your finger lands and fades after it lifts, switches and choices
   tick with haptics (one switch in Settings), and screens slide in and out, with a swipe back that follows your finger.
-- **Page tools for manga and comics.** Trim the white borders round each page so the art is bigger, turn grey scans
+- **Page tools for manga, comics and PDFs.** Trim the white borders round each page so the art is bigger, turn grey scans
   white and faded ink black with Auto contrast, and touch up contrast and brightness with sliders. They are remembered
   per series, the first two can be on by default for new series in Settings, and webtoon strips get the sliders only.
+  PDFs have them now too, and the sharp part of a zoomed PDF page comes sooner.
+- **Guided view for comics, experimental.** In the Experimental section of Settings, Reader, off by default. It zooms the
+  page to one panel at a time: tap the edges or press the volume keys to go to the next panel, and past the last one the
+  next page opens on its first. Panels are found from the paper-coloured gutters between them and read across first, then
+  down, from the right for manga. A page without clear gutters, like a splash page, and a page that is one picture, like a chapter's title page, is shown whole, and it works on a single
+  page at a time. It is not good enough yet on real manga (see Known issues), so it is kept in the experimental section
+  while it is worked on. "Outline the panels it finds" draws what was found and in what order, to check a page.
+- **New chapter notices name the chapter.** "Chapter 45 was added" (or the volume) instead of only saying that one came
+  in, when the series page can be read at that moment.
 - **Better detection.** The reading direction and the webtoon scroll are now picked for each series from its tags,
   language and page shapes, not only from the library: tall pages open as a webtoon even in a Manga library, a series
   tagged Western, Manhwa or Manhua opens left to right, and a Japanese one right to left. Your own choice for a series
@@ -108,7 +129,8 @@ test it on my own phones and review every change, but a large share of the code 
   and downloads made in incognito are never announced.
 - **Home screen widgets.** Continue reading shows the cover, the series and the chapter you stopped at, and one tap
   opens it where you left off. Reading streak shows your streak, whether today counts yet, and the last seven days when
-  it is wide. Both resize from a wide card down to a single cell, follow your wallpaper colours, and need nothing from the network except the cover. With
+  it is wide. Both resize from a wide card down to a single cell and need nothing from the network except the cover. They
+  take the accent and theme you picked in Klover, or your wallpaper's colours when the accent is Wallpaper. With
   Incognito on, the Continue widget hides what you read.
 - **Seasonal events.** Christmas running into New Year, and St. Patrick's Day, join Halloween. Halloween and St. Patrick's
   Day run from a week before to a week after. Christmas starts two weeks before and carries on through New Year until a
@@ -118,7 +140,7 @@ test it on my own phones and review every change, but a large share of the code 
   now runs when you open the app, at most once every ten minutes, instead of every twelve hours.
 - **Report a problem.** Settings, About has a button that makes a diagnostic report on the phone: versions, how the app
   was installed (F-Droid, Obtainium, Google Play or a file) and which key signed it, the Kavita version and how fast it
-  answered, the phone, your settings, and the last crash and failed requests. It opens in a sheet with a warning to
+  answered, the phone, your settings (with a line saying whether an experimental switch is on), and the last crash and failed requests. It opens in a sheet with a warning to
   check it for private data, and a switch for the server address, which is off. You read it, copy it and paste it into
   an issue. Nothing is sent by the app. Release builds now keep readable names in crash traces.
 - **About.** A Source code button next to the Kavita website one. The version no longer shows the build number.
@@ -171,7 +193,7 @@ Notes for older versions are on the [Releases page](https://github.com/AnRomania
   side, top and bottom margins, justification, hyphenation, three typefaces or your own font file, and the App, Paper,
   Sepia, Dark, Black and your own page colours, for every book or for one series. It follows much of the book's own
   CSS (alignment, indents, margins, colours, small caps, tables, SVG pictures, floated pictures and pictures inside a line
-  of text, embedded TrueType and OpenType fonts), with a switch to turn that off.
+  of text, embedded TrueType, OpenType and WOFF fonts), with a switch to turn that off.
 - Search inside an EPUB across all its sections, and highlights in four colours with notes, kept per account and in the
   backup. A highlight is stored as a place in the text and its words, so it survives a change of font or screen size.
 - Experimental vertical text for EPUB: columns from the right, upright Chinese, Japanese and Korean, and English as
@@ -181,8 +203,8 @@ Notes for older versions are on the [Releases page](https://github.com/AnRomania
   and sleep timer included.
 - PDF through Android's renderer, re-rendered at screen resolution when you zoom.
 - Slide, fade, instant or book-flip page turns. Bookmarks with notes, and a history of finished chapters.
-- An optional info bar with the title, progress, battery and clock, one for each kind of reader, and a warm tint for
-  reading at night.
+- An optional info bar with the title, progress, battery and clock, one for each kind of reader, and a warm tint that takes the blue
+  light out of the reader, for reading at night.
 - Progress is sent to Kavita as you read. Marks made while the server is unreachable are kept and sent later.
 
 **Foldables**
@@ -317,9 +339,9 @@ Next, roughly in this order. These are ideas, not promises, and there are no dat
 - [ ] Reading lists and collections
 - [x] Search inside a book, and your own highlights and notes in EPUB
 - [ ] Vertical text that is finished: pages turning from the right, pictures and tables, and then for normal text too
-- [x] Embedded fonts in EPUB (TrueType and OpenType)
+- [x] Embedded fonts in EPUB (TrueType, OpenType and WOFF)
 - [x] Footnote pop-ups in EPUB
-- [ ] Comic guided view: panel by panel zoom
+- [ ] Comic guided view: panel by panel zoom (there is an experimental version in Settings, not good enough on real manga yet)
 - [x] Manga tools: trim white borders, auto contrast and a touch-up, and detection of direction and webtoon style
 - [ ] A dyslexia-friendly font and an accessibility pass (TalkBack labels, larger touch targets)
 - [ ] Automatic backup to a folder you pick
@@ -330,7 +352,6 @@ Next, roughly in this order. These are ideas, not promises, and there are no dat
 - [ ] Automatic builds and checks on GitHub for every push and release
 - [x] Install and update with Obtainium (straight from the GitHub releases)
 - [x] F-Droid
-- [ ] IzzyOnDroid
 - [x] A "report a problem" button in About, where you read the report and choose what to share
 - [ ] More languages (the UI is English only today)
 - [x] Bookmarks in the EPUB reader
@@ -341,7 +362,7 @@ Next, roughly in this order. These are ideas, not promises, and there are no dat
 - [x] Downloads and reader settings per account (stats already were)
 - [x] More ways to set up the EPUB reader: your own fonts and page colours, margins, and a look for one series
 - [x] An info bar in every reader
-- [ ] Retry for reading progress that could not be sent because the connection dropped as a chapter closed
+- [x] Retry for reading progress that could not be sent because the connection dropped as a chapter closed
 - [ ] More testing on real foldables and tablets, and on more Kavita versions
 - [ ] More than one server: sign in to several Kavita servers, and maybe other kinds of server later, and show their
   libraries together as one. Series ids, progress and downloads are per server today, so this is a big one
@@ -357,9 +378,17 @@ If something here matters to you, say so in an issue. That is how I decide what 
   path and falls back to the place it kept on the device. Whether the web reader opens at the place Klover sent, and Klover
   at the place the web reader sent, still has to be tried on a real server.
 - **Search and highlights belong to the text as Klover reads it.** Search reads each section when you ask, so a long book
-  takes a moment the first time and the list stops at 400 matches. Highlights stay on a book's text; if the book file is
-  replaced by an edition with different wording, a highlight whose words are gone is still listed under Notes but is not
-  drawn on the page.
+  takes a moment the first time in each reading session, and the list stops at 2000 matches. If the words of a highlight
+  are really gone from the book, it is still listed under Notes but is not drawn on the page.
+- **Guided view is experimental and only works well on clean pages.** It finds panels from the frame lines and the empty
+  gutters between them. On 16 hand-marked pages from two real manga it found 60% of the panels (74% on one series with
+  clear frames, 47% on the other, where art overlaps the panel edges), and about one box in four was wrong, so it can zoom
+  on a character or on a blank spot. A page that is one picture, like a chapter's title page, is left whole. It can also
+  cut a panel in the wrong place or join two when art fades into the paper, panels overlap, or a balloon without an
+  outline reaches across a panel edge. It was first tuned on made-up pages (98 of 100 read right), which did not carry over
+  to real scans, and the real numbers above come from a small set that was also used to tune it, so on other pages expect
+  a little less. It is for pictures of pages (not PDFs or webtoons) and for one page on screen, and it is one setting for
+  all series. Better results would need a trained model, which is not planned for now.
 - **Made-up covers for manga pages go by what a page looks like**: black and white, with panel borders. A real black and
   white cover with a frame drawn round the art can be taken for a page, and a page without panel borders is kept. The
   switch in Settings, Appearance turns it off.
@@ -369,36 +398,39 @@ If something here matters to you, say so in an issue. That is how I decide what 
 - **The bug report names how the app was installed from what Android recorded.** Some updaters or phones may show up as
   a downloaded file or as unknown. The report can also still hold something private that Klover cannot know about, so
   read it before you post it.
-- **EPUB layout is not a browser.** It follows a good part of the book's CSS but not all of it. A drop cap is a large first
-  letter on the first line, not sunk into the lines below. A table cell that spans rows leaves its place empty in the rows
-  under it, a table row taller than one screen is not split, and pictures in the cells of a table with several cells are
-  not shown. WOFF fonts are not read. Floated pictures wrap text only when narrower than about three fifths of the column.
-- **Vertical text is unfinished.** Pages still turn to the left, pictures inside a line and floated pictures are left out,
-  tables are not set vertically, and there is no upright digit grouping or ruby. English among Chinese, Japanese or
-  Korean text lies on its side whatever the English setting says. Its speed and battery use have not been measured.
+- **EPUB layout is not a browser.** It follows a good part of the book's CSS but not all of it. A drop cap is sunk only
+  when the book floats the first letter to the left, and not when the book's own styles are switched off or the text runs
+  right to left. A table row taller than one screen is not cut when it holds a picture. When rows tied together by a cell
+  that reaches down are more than a screen tall, the cell stays in its first row. WOFF 2 fonts are not read. Floated
+  pictures wrap text only when narrower than about three quarters of the column.
+- **Vertical text is unfinished.** Floated pictures are left out and tables are not set vertically. Ruby (the small
+  reading beside a word) is drawn only in vertical text, a number of two digits stands upright in one cell but a single
+  digit lies on its side, and a picture in a line is as wide as it is, so it can reach into the next column. English
+  among Chinese, Japanese or Korean text lies on its side whatever the English setting says. Its speed and battery use
+  have not been measured.
 - **Trim and auto contrast work page by page**, so pages with different margins are cropped differently, and neither
-  applies to webtoon strips or PDFs. Detection of direction and webtoon style is a guess from tags, language and page
+  applies to webtoon strips. Detection of direction and webtoon style is a guess from tags, language and page
   shapes; set it by hand in the reader when it is wrong.
-- **PDF zoom** shows the soft page for a split second before the sharp one swaps in.
+- **PDF zoom** shows the soft page for a moment before the sharp one swaps in. The first sharp part is asked for sooner than
+  the ones after it.
 - **Most testing was on emulators.** Book flip, spine, tabletop and posture changes were built and checked on the Pixel Fold
   emulator. Speed was measured on a Pixel 8a. They have not seen much real foldable hardware yet.
 - **New chapter notices are a guess from the server's page count and date**, so a rescan that adds pages, or a chapter
   that was added a while ago and only now scanned, can also trigger one. The look is every six hours or so, when
   Android runs it and there is a network, so a notice can be a few hours late. Away from a home server it finds
-  nothing and tries again at the next time. It says that a chapter came in, not which.
-- **Widgets use the system wallpaper colours**, not the colours or shapes you pick in Klover.
+  nothing and tries again at the next time. It names the newest chapter you have not started, which is the new one most of
+  the time but not always, and says only that one came in when the series cannot be read at that moment.
 - **Time left is rough** until it has learned your pace, which is why it shows a range.
 - **Resume position can differ by one page from Kavita's web reader** when you switch between them mid-chapter.
 - **Downloads are per account on the device.** Two accounts that use the same server each keep their own copy of a chapter,
-  and the same chapter number on two different servers can still clash.
+  because they may not be allowed to read the same libraries. Chapters from different servers never share a folder.
 - **Your own EPUB font shows only the weights in its file.** A plain font ignores Light and Medium and the system draws the
-  bold. Fonts are not in a backup, so a restored setting falls back to the built-in typeface. There is no word spacing.
-- **Read aloud tells the language from the text for eight languages.** Another language is used only when Kavita has it
-  for the series. The voices were checked on an emulator, without sound.
-- **The info bar is not shown in the half-open laptop layout**, and the warm tint is a colour laid over the page, not a
-  blue light filter.
-- **A progress save can be lost** if you close a chapter that is not downloaded at the moment the connection drops.
-- **The launch screen colour follows the system theme**, so it can be the wrong shade if the in-app theme differs.
+  bold.
+- **Read aloud tells the language from the text for fifteen languages.** Danish and Swedish are the closest pair and give
+  no answer when they tie. Another language is used only when Kavita has it for the series. The voices were checked on an
+  emulator, without sound.
+- **The launch screen takes the theme of the profile signed in last**, so with profiles that use different themes it can be
+  the wrong shade for a moment after you switch.
 - **Material 3 is a beta dependency**, so small changes may be needed when the stable release lands.
 
 ## AI assistance
