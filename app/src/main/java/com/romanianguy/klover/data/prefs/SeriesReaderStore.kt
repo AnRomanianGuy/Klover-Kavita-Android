@@ -80,7 +80,7 @@ data class SeriesReaderPrefs(
 // the settings a series can look different in: what the text looks like, not how it behaves
 val bookLookKeys: Set<String> = setOf(
     PrefKeys.FONT_SCALE.name, PrefKeys.BOOK_LINE_SPACING.name, PrefKeys.BOOK_LETTER_SPACING.name,
-    PrefKeys.BOOK_MARGIN_DP.name, PrefKeys.BOOK_TOP_PAD.name, PrefKeys.BOOK_BOTTOM_PAD.name,
+    PrefKeys.BOOK_WORD_SPACING.name, PrefKeys.BOOK_MARGIN_DP.name, PrefKeys.BOOK_TOP_PAD.name, PrefKeys.BOOK_BOTTOM_PAD.name,
     PrefKeys.BOOK_FONT.name, PrefKeys.BOOK_FONT_FILE.name, PrefKeys.BOOK_WEIGHT.name, PrefKeys.BOOK_THEME.name,
     PrefKeys.BOOK_CUSTOM_BACKGROUND.name, PrefKeys.BOOK_CUSTOM_TEXT.name, PrefKeys.BOOK_CUSTOM_LINK.name,
 )
@@ -90,6 +90,7 @@ fun bookLookOf(s: AppSettings): Map<String, String> = mapOf(
     PrefKeys.FONT_SCALE.name to s.bookFontScale.toString(),
     PrefKeys.BOOK_LINE_SPACING.name to s.bookLineSpacing.toString(),
     PrefKeys.BOOK_LETTER_SPACING.name to s.bookLetterSpacing.toString(),
+    PrefKeys.BOOK_WORD_SPACING.name to s.bookWordSpacing.toString(),
     PrefKeys.BOOK_MARGIN_DP.name to s.bookMarginDp.toString(),
     PrefKeys.BOOK_TOP_PAD.name to s.bookTopPadDp.toString(),
     PrefKeys.BOOK_BOTTOM_PAD.name to s.bookBottomPadDp.toString(),
@@ -113,6 +114,7 @@ fun AppSettings.withBookLook(look: Map<String, String>): AppSettings {
         bookFontScale = float(PrefKeys.FONT_SCALE, BOOK_SCALE_RANGE) ?: bookFontScale,
         bookLineSpacing = float(PrefKeys.BOOK_LINE_SPACING, BOOK_LINE_RANGE) ?: bookLineSpacing,
         bookLetterSpacing = float(PrefKeys.BOOK_LETTER_SPACING, BOOK_LETTER_SPACING_RANGE) ?: bookLetterSpacing,
+        bookWordSpacing = float(PrefKeys.BOOK_WORD_SPACING, BOOK_WORD_SPACING_RANGE) ?: bookWordSpacing,
         bookMarginDp = int(PrefKeys.BOOK_MARGIN_DP, BOOK_MARGIN_RANGE) ?: bookMarginDp,
         bookTopPadDp = int(PrefKeys.BOOK_TOP_PAD, BOOK_PAD_RANGE) ?: bookTopPadDp,
         bookBottomPadDp = int(PrefKeys.BOOK_BOTTOM_PAD, BOOK_PAD_RANGE) ?: bookBottomPadDp,

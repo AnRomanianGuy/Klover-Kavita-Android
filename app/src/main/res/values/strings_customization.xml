@@ -12,7 +12,12 @@
     <string name="experimental_vertical_off">Off</string>
     <string name="experimental_vertical_books">Books that ask</string>
     <string name="experimental_vertical_all">All text</string>
-    <string name="experimental_vertical_limits">Not done yet: pages still turn to the left, pictures inside a line and floating pictures are left out, and tables are not set vertically.</string>
+    <string name="experimental_vertical_limits">Not done yet: floating pictures are left out, tables are not set vertically, and a single digit lies on its side. Pages turn from the right.</string>
+    <string name="experimental_guided">Guided view</string>
+    <string name="experimental_guided_hint">Comics and manga: tap the edges or press the volume keys to go panel by panel, zoomed in, from the right for manga. Panels are found from the gaps between them.</string>
+    <string name="experimental_guided_limits">Not good enough yet: on real manga it can go through the panels in the wrong order, do badly with long panels, and cut through text or balloons that reach out of a panel. A page it cannot read is shown whole.</string>
+    <string name="experimental_outline">Outline the panels it finds</string>
+    <string name="experimental_outline_hint">For checking: draws a frame and a number on each panel, so you can see where it went wrong.</string>
 
     <!-- More reader options -->
     <string name="reader_brightness">Brightness while reading</string>
@@ -205,6 +210,7 @@
     <string name="read_aloud_language_auto">Follow the book</string>
     <string name="reader_warmth">Warm tint</string>
     <string name="book_letter_spacing">Letter spacing</string>
+    <string name="book_word_spacing">Word spacing</string>
     <string name="book_margins">Side margins</string>
     <string name="book_margin_top">Top margin</string>
     <string name="book_margin_bottom">Bottom margin</string>

@@ -190,9 +190,15 @@ class SeriesReaderPrefsTest {
 
     @Test
     fun startingASeriesLookFromTheCurrentOneChangesNothing() {
-        val custom = general.copy(bookFontScale = 1.3f, bookMarginDp = 40, bookWeight = BookWeight.Light, bookFontFile = "Lora.ttf")
+        val custom = general.copy(
+            bookFontScale = 1.3f, bookMarginDp = 40, bookWeight = BookWeight.Light, bookFontFile = "Lora.ttf",
+            bookLetterSpacing = 0.06f, bookWordSpacing = 0.25f,
+        )
         assertEquals(custom, custom.withBookLook(bookLookOf(custom)))
         assertEquals(general, general.withBookLook(emptyMap()))
+        // the word spacing travels through the saved text as well
+        val saved = SeriesReaderPrefs.decode(SeriesReaderPrefs(book = bookLookOf(custom)).encode())
+        assertEquals(0.25f, general.withBookLook(saved.book).bookWordSpacing, 0f)
     }
 
     @Test

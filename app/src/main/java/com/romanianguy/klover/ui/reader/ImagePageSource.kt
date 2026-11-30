@@ -27,14 +27,23 @@ import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import coil3.request.ImageRequest
+import coil3.request.SuccessResult
+import coil3.request.allowHardware
 import coil3.request.transformations
 import coil3.size.Dimension
 import coil3.size.Size
+import coil3.toBitmap
 import com.romanianguy.klover.data.model.ChapterInfoDto
 import com.romanianguy.klover.data.network.ServerUrls
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 
 private const val PAGE_DECODE_EDGE = 2400
+
+// panels are found on a small copy of the page
+private const val PANEL_DECODE_EDGE = 720
+private const val PANEL_GRID_EDGE = 640
 
 // widest a webtoon piece is decoded; the strip is never wider than a tablet column, so this is already sharp
 private const val STRIP_DECODE_WIDTH = 1600
@@ -142,6 +151,29 @@ class ImagePageSource(
     override suspend fun prefetch(context: Context, page: Int) {
         if (localFile(page) != null) return // already on disk
         url(page)?.let { SingletonImageLoader.get(context).enqueue(request(context, it)) }
+    }
+
+    // what a page looks like after the trim, as the page is drawn, decides where the panels are on screen
+    private val panelCache = HashMap<String, PagePanels?>()
+
+    override suspend fun panels(context: Context, page: Int, look: ImageTreatment, rtl: Boolean): PagePanels? {
+        val key = "$page:${look.trim}:${look.auto}:$rtl"
+        if (panelCache.containsKey(key)) return panelCache[key]
+        val data = source(page) ?: return null
+        val request = ImageRequest.Builder(context)
+            .data(data)
+            .size(Size(PANEL_DECODE_EDGE, PANEL_DECODE_EDGE))
+            .allowHardware(false)
+            .apply { look.transformation?.let { transformations(it) } }
+            .build()
+        val result = SingletonImageLoader.get(context).execute(request) as? SuccessResult ?: return null
+        val found = withContext(Dispatchers.Default) {
+            val bitmap = runCatching { result.image.toBitmap() }.getOrNull() ?: return@withContext null
+            val (luma, w, h) = bitmap.grayGrid(PANEL_GRID_EDGE)
+            detectPanels(luma, w, h, rtl)?.let { PagePanels(bitmap.width.toFloat() / bitmap.height, it) }
+        }
+        panelCache[key] = found
+        return found
     }
 
     private fun request(context: Context, data: Any, look: ImageTreatment = ImageTreatment()) =

@@ -20,7 +20,12 @@ import com.romanianguy.klover.data.covers.CoverBitmaps
 import com.romanianguy.klover.data.history.ContinueShortcut
 import com.romanianguy.klover.data.history.LastRead
 import com.romanianguy.klover.data.history.LastReadStore
+import androidx.compose.material3.ColorScheme
+import androidx.compose.ui.graphics.toArgb
+import com.romanianguy.klover.data.prefs.Accent
+import com.romanianguy.klover.data.prefs.AppSettings
 import com.romanianguy.klover.data.prefs.SettingsStore
+import com.romanianguy.klover.data.prefs.ThemeMode
 import com.romanianguy.klover.data.session.AccountStorage
 import com.romanianguy.klover.data.session.SessionManager
 import com.romanianguy.klover.data.session.SessionState
@@ -29,6 +34,8 @@ import com.romanianguy.klover.data.stats.DayStat
 import com.romanianguy.klover.data.stats.ReadingStats
 import com.romanianguy.klover.data.stats.durationParts
 import com.romanianguy.klover.data.stats.summarize
+import com.romanianguy.klover.ui.theme.accentColorScheme
+import com.romanianguy.klover.ui.theme.hueSeed
 import java.io.File
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
@@ -50,12 +57,85 @@ private enum class WidgetSize(val dp: SizeF) {
     Wide(SizeF(230f, 100f)),
 }
 
+// what the widgets take their colours from: the accent and theme chosen in the app, or the wallpaper's when none is
+private data class WidgetLook(val seed: Int?, val theme: ThemeMode, val contrast: Double)
+
 private data class Snapshot(
     val session: SessionState,
     val last: LastRead,
     val days: Map<String, DayStat>,
     val incognito: Boolean,
+    val look: WidgetLook,
 )
+
+// a colour for a light and for a dark system; widgets switch between them by themselves when the system does
+private class Role(val light: Int, val dark: Int) {
+    constructor(both: Int) : this(both, both)
+
+    fun withAlpha(alpha: Int) = Role(ColorUtils.setAlphaComponent(light, alpha), ColorUtils.setAlphaComponent(dark, alpha))
+}
+
+private class WidgetColors(
+    val container: Role,
+    val onContainer: Role,
+    val primary: Role,
+    val onPrimary: Role,
+    val primaryContainer: Role,
+    val onPrimaryContainer: Role,
+    val tertiary: Role,
+    val onTertiary: Role,
+    // true when the colours come from an accent of Klover's and have to be put on the views; the wallpaper's are in the
+    // layouts already and follow the system by themselves
+    val own: Boolean,
+)
+
+private fun ColorScheme.pairWith(dark: ColorScheme, pick: ColorScheme.() -> androidx.compose.ui.graphics.Color) =
+    Role(pick().toArgb(), dark.pick().toArgb())
+
+private fun widgetColors(context: Context, look: WidgetLook): WidgetColors {
+    val seed = look.seed
+    if (seed == null) {
+        fun res(id: Int) = Role(context.getColor(id))
+        return WidgetColors(
+            res(R.color.widget_secondary_container), res(R.color.widget_on_secondary_container), res(R.color.widget_primary),
+            res(R.color.widget_on_primary), res(R.color.widget_primary_container), res(R.color.widget_on_primary_container),
+            res(R.color.widget_tertiary), res(R.color.widget_on_tertiary), own = false,
+        )
+    }
+    val light = accentColorScheme(seed, dark = false, contrast = look.contrast)
+    val night = accentColorScheme(seed, dark = true, contrast = look.contrast)
+    // an app that is set to light or dark keeps to it whatever the system does
+    val (a, b) = when (look.theme) {
+        ThemeMode.Light -> light to light
+        ThemeMode.Dark -> night to night
+        ThemeMode.System -> light to night
+    }
+    return WidgetColors(
+        a.pairWith(b) { secondaryContainer }, a.pairWith(b) { onSecondaryContainer }, a.pairWith(b) { primary },
+        a.pairWith(b) { onPrimary }, a.pairWith(b) { primaryContainer }, a.pairWith(b) { onPrimaryContainer },
+        a.pairWith(b) { tertiary }, a.pairWith(b) { onTertiary }, own = true,
+    )
+}
+
+private fun RemoteViews.background(id: Int, role: Role) {
+    if (role.light == role.dark) {
+        setColorStateList(id, "setBackgroundTintList", ColorStateList.valueOf(role.light))
+    } else {
+        setColorStateList(id, "setBackgroundTintList", ColorStateList.valueOf(role.light), ColorStateList.valueOf(role.dark))
+    }
+}
+
+private fun RemoteViews.imageTint(id: Int, role: Role) {
+    if (role.light == role.dark) {
+        setColorStateList(id, "setImageTintList", ColorStateList.valueOf(role.light))
+    } else {
+        setColorStateList(id, "setImageTintList", ColorStateList.valueOf(role.light), ColorStateList.valueOf(role.dark))
+    }
+}
+
+private fun RemoteViews.color(id: Int, method: String, role: Role) {
+    if (role.light == role.dark) setInt(id, method, role.light) else setColorInt(id, method, role.light, role.dark)
+}
 
 // renders both home screen widgets from the stores the app already keeps, whenever one of them changes
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
@@ -76,10 +156,12 @@ class WidgetUpdater(
     fun start() {
         if (started) return
         started = true
-        val incognito = settings.settings.map { it.incognito }.distinctUntilChanged()
+        val appearance = settings.settings
+            .map { it.incognito to WidgetLook(seedOf(it), it.themeMode, it.contrast.level) }
+            .distinctUntilChanged()
         scope.launch {
-            combine(sessions.state, lastRead.data, stats.days, incognito, nudge) { session, last, days, hidden, _ ->
-                Snapshot(session, last, days, hidden)
+            combine(sessions.state, lastRead.data, stats.days, appearance, nudge) { session, last, days, (hidden, look), _ ->
+                Snapshot(session, last, days, hidden, look)
             }
                 .debounce(300)
                 .collectLatest { snapshot ->
@@ -88,6 +170,8 @@ class WidgetUpdater(
                 }
         }
     }
+
+    private fun seedOf(s: AppSettings): Int? = if (s.accent == Accent.Custom) hueSeed(s.accentHue) else s.accent.seed
 
     // called by the providers when a widget is added or the day changes
     fun refresh() {
@@ -115,8 +199,30 @@ class WidgetUpdater(
         }
         val cover = if (showing) coverOf(last.seriesId) else null
         val click = if (showing) continueIntent(last) else launchIntent(REQUEST_CONTINUE)
+        val colors = widgetColors(context, snapshot.look)
+
+        fun paint(views: RemoteViews, size: WidgetSize) {
+            if (!colors.own) return
+            views.background(android.R.id.background, colors.container)
+            // the small and tiny widgets show the book on the container, the others on a patch of the primary one
+            val onCover = if (size == WidgetSize.Small || size == WidgetSize.Tiny) colors.onContainer else colors.onPrimaryContainer
+            views.imageTint(R.id.widget_placeholder, onCover)
+            if (size == WidgetSize.Row || size == WidgetSize.Wide) views.background(R.id.widget_cover_box, colors.primaryContainer)
+            if (size == WidgetSize.Wide) {
+                views.background(R.id.widget_play, colors.primary)
+                views.imageTint(R.id.widget_pill_icon, colors.onPrimary)
+                views.color(R.id.widget_pill_text, "setTextColor", colors.onPrimary)
+                views.color(R.id.widget_label, "setTextColor", colors.primary)
+            } else {
+                views.imageTint(R.id.widget_play_cookie, colors.primary)
+                views.imageTint(R.id.widget_play_icon, colors.onPrimary)
+            }
+            if (size != WidgetSize.Tiny) views.color(R.id.widget_title, "setTextColor", colors.onContainer)
+            if (size == WidgetSize.Row || size == WidgetSize.Wide) views.color(R.id.widget_subtitle, "setTextColor", colors.onContainer)
+        }
 
         fun fill(views: RemoteViews, size: WidgetSize) {
+            paint(views, size)
             if (size != WidgetSize.Tiny) views.setTextViewText(R.id.widget_title, title)
             views.setViewVisibility(R.id.widget_play, if (showing) View.VISIBLE else View.GONE)
             if (cover != null) {
@@ -135,10 +241,11 @@ class WidgetUpdater(
                 // white text on the dark scrim over a cover, the container colour otherwise
                 WidgetSize.Small -> {
                     views.setViewVisibility(R.id.widget_scrim, if (cover != null) View.VISIBLE else View.GONE)
-                    views.setTextColor(
-                        R.id.widget_title,
-                        if (cover != null) Color.WHITE else context.getColor(R.color.widget_on_secondary_container),
-                    )
+                    if (cover != null) {
+                        views.setTextColor(R.id.widget_title, Color.WHITE)
+                    } else {
+                        views.color(R.id.widget_title, "setTextColor", colors.onContainer)
+                    }
                 }
                 WidgetSize.Tiny -> Unit
             }
@@ -210,13 +317,14 @@ class WidgetUpdater(
         val streak = if (signedIn) summary.currentStreak else 0
         val counted = signedIn && summary.todaySeconds >= ACTIVE_DAY_SECONDS
 
-        val ink = context.getColor(R.color.widget_on_secondary_container)
-        val accent = context.getColor(R.color.widget_primary)
+        val colors = widgetColors(context, snapshot.look)
+        val ink = colors.onContainer
+        val accent = colors.primary
         // badge: full when today counts, tertiary while the streak is still to keep, faded with none
         val (badge, flame) = when {
-            counted -> accent to context.getColor(R.color.widget_on_primary)
-            streak > 0 -> context.getColor(R.color.widget_tertiary) to context.getColor(R.color.widget_on_tertiary)
-            else -> ColorUtils.setAlphaComponent(ink, BADGE_FADED_ALPHA) to ColorUtils.setAlphaComponent(ink, FLAME_FADED_ALPHA)
+            counted -> accent to colors.onPrimary
+            streak > 0 -> colors.tertiary to colors.onTertiary
+            else -> ink.withAlpha(BADGE_FADED_ALPHA) to ink.withAlpha(FLAME_FADED_ALPHA)
         }
         val title = when {
             !signedIn -> context.getString(R.string.widget_streak_sign_in)
@@ -241,30 +349,37 @@ class WidgetUpdater(
         }
 
         fun fill(views: RemoteViews, size: WidgetSize) {
-            views.setInt(R.id.widget_cookie, "setColorFilter", badge)
+            if (colors.own) views.background(android.R.id.background, colors.container)
+            views.color(R.id.widget_cookie, "setColorFilter", badge)
             views.setOnClickPendingIntent(android.R.id.background, launchIntent(REQUEST_STREAK))
             views.setContentDescription(android.R.id.background, description)
             when (size) {
                 WidgetSize.Tiny -> {
                     views.setTextViewText(R.id.widget_number, if (signedIn) streak.toString() else "?")
-                    views.setTextColor(R.id.widget_number, flame)
+                    views.color(R.id.widget_number, "setTextColor", flame)
                     return
                 }
                 WidgetSize.Small -> {
-                    views.setInt(R.id.widget_flame, "setColorFilter", flame)
+                    views.color(R.id.widget_flame, "setColorFilter", flame)
                     views.setTextViewText(R.id.widget_number, streak.toString())
                     views.setViewVisibility(R.id.widget_number, if (signedIn) View.VISIBLE else View.GONE)
                     views.setTextViewText(R.id.widget_caption, short)
+                    if (colors.own) {
+                        views.color(R.id.widget_number, "setTextColor", ink)
+                        views.color(R.id.widget_caption, "setTextColor", ink)
+                    }
                     return
                 }
                 WidgetSize.Row, WidgetSize.Wide -> {
-                    views.setInt(R.id.widget_flame, "setColorFilter", flame)
+                    views.color(R.id.widget_flame, "setColorFilter", flame)
                     views.setTextViewText(R.id.widget_title, title)
+                    if (colors.own) views.color(R.id.widget_title, "setTextColor", ink)
                 }
             }
             if (size == WidgetSize.Wide) {
                 views.setTextViewText(R.id.widget_caption, caption)
                 views.setViewVisibility(R.id.widget_caption, if (caption.isBlank()) View.GONE else View.VISIBLE)
+                if (colors.own) views.color(R.id.widget_caption, "setTextColor", ink)
             }
             val area = if (size == WidgetSize.Row) ROW_BAR_AREA_DP else BAR_AREA_DP
             views.removeAllViews(R.id.widget_week)
@@ -276,11 +391,7 @@ class WidgetUpdater(
                 val alpha = if (day.seconds == 0L) 0.2f else if (index == summary.last7.lastIndex) 1f else 0.6f
                 bar.setViewLayoutHeight(R.id.widget_bar_cell, area, TypedValue.COMPLEX_UNIT_DIP)
                 bar.setViewLayoutHeight(R.id.widget_bar, height, TypedValue.COMPLEX_UNIT_DIP)
-                bar.setColorStateList(
-                    R.id.widget_bar,
-                    "setBackgroundTintList",
-                    ColorStateList.valueOf(ColorUtils.setAlphaComponent(accent, (alpha * 255).toInt())),
-                )
+                bar.background(R.id.widget_bar, accent.withAlpha((alpha * 255).toInt()))
                 views.addView(R.id.widget_week, bar)
             }
         }

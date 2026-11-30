@@ -111,4 +111,16 @@ class PageScanTest {
         assertEquals(ImageTreatment(trim = true, auto = false).transformation, ImageTreatment(trim = true).transformation)
         assertFalse(ImageTreatment(trim = true).transformation == ImageTreatment(auto = true).transformation)
     }
+
+    @Test
+    fun aPageDrawnAsItIsGetsAFilterOnlyWhenSomethingChanges() {
+        val stretched = PageScan(black = 0.2f, white = 0.9f)
+        assertEquals(null, ImageTreatment().filter(stretched))
+        assertEquals(null, ImageTreatment(auto = true).filter(PageScan()))
+        assertEquals(null, ImageTreatment(auto = true).filter(null))
+        assertTrue(ImageTreatment(auto = true).filter(stretched) != null)
+        assertTrue(ImageTreatment(contrast = 10).filter(null) != null)
+        // the tones are only stretched when the reader asked for it
+        assertEquals(null, ImageTreatment(trim = true).filter(stretched))
+    }
 }

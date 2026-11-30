@@ -10,6 +10,8 @@
     android:padding="16dp">
 
     <FrameLayout
+        android:id="@+id/widget_cover_box"
+        android:backgroundTint="@color/widget_primary_container"
         android:layout_width="64dp"
         android:layout_height="92dp"
         android:background="@drawable/widget_cover_shape"
@@ -73,6 +75,7 @@
 
         <LinearLayout
             android:id="@+id/widget_play"
+            android:backgroundTint="@color/widget_primary"
             android:layout_width="wrap_content"
             android:layout_height="34dp"
             android:layout_marginTop="8dp"
@@ -83,6 +86,7 @@
             android:paddingEnd="16dp">
 
             <ImageView
+                android:id="@+id/widget_pill_icon"
                 android:layout_width="20dp"
                 android:layout_height="20dp"
                 android:contentDescription="@null"
@@ -90,6 +94,7 @@
                 android:tint="@color/widget_on_primary" />
 
             <TextView
+                android:id="@+id/widget_pill_text"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"

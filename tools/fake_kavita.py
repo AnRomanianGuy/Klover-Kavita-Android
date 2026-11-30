@@ -11,7 +11,9 @@ import argparse
 import io
 import json
 import re
+import struct
 import time
+import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -56,9 +58,10 @@ SERIES_BY_ID[STYLE_TEST] = SERIES[-1]
 
 # series for the reader's page tools and for telling manga, comics and strips apart: a grey scan with wide margins, tall
 # pages in a Manga library, a Manga-library series tagged Western, and a Japanese raw in the Comics library
-SCAN_TEST, TALL_TEST, WESTERN_TEST, RAW_TEST = 35, 36, 37, 38
+SCAN_TEST, TALL_TEST, WESTERN_TEST, RAW_TEST, PANEL_TEST = 35, 36, 37, 38, 39
 for sid, name, lib in ((SCAN_TEST, "Scan Test (Manga)", 1), (TALL_TEST, "Tall Pages (Manga)", 1),
-                       (WESTERN_TEST, "Western Tagged (Manga)", 1), (RAW_TEST, "Japanese Raw (Comics)", 2)):
+                       (WESTERN_TEST, "Western Tagged (Manga)", 1), (RAW_TEST, "Japanese Raw (Comics)", 2),
+                       (PANEL_TEST, "Panel Test (Comics)", 2)):
     SERIES.append({"id": sid, "name": name, "originalName": name, "localizedName": name, "sortName": name,
                    "pages": 10, "pagesRead": 0, "format": 1, "libraryId": lib,
                    "libraryName": "Manga" if lib == 1 else "Comics", "userRating": 0})
@@ -76,6 +79,26 @@ SAMPLE_SVG = (
     '<rect width="240" height="140" rx="14" fill="#1e5a46"/><circle cx="70" cy="70" r="40" fill="#f2d16b"/>'
     '<path d="M120 110 L160 40 L200 110 Z" fill="#8fc48f"/><text x="120" y="132" font-size="14" fill="#fff" text-anchor="middle">logo.svg</text></svg>'
 )
+
+
+
+def ttf_to_woff(data):
+    """The same font as a WOFF 1 file: every table squeezed with zlib, as a book would bring it."""
+    flavor, count = struct.unpack(">IH", data[:6])
+    tables, sfnt = [], 12 + 16 * count
+    for i in range(count):
+        tag, checksum, offset, length = struct.unpack(">4sIII", data[12 + 16 * i:28 + 16 * i])
+        raw = data[offset:offset + length]
+        packed = zlib.compress(raw)
+        tables.append((tag, checksum, packed if len(packed) < length else raw, length))
+        sfnt += (length + 3) & ~3
+    directory, body = b"", b""
+    for tag, checksum, packed, length in tables:
+        directory += struct.pack(">4sIIII", tag, 44 + 20 * count + len(body), len(packed), length, checksum)
+        body += packed + b"\0" * (-len(packed) % 4)
+    header = struct.pack(">4sIIHHIHHIIIII", b"wOFF", flavor, 44 + len(directory) + len(body), count, 0, sfnt, 1, 0, 0, 0, 0, 0, 0)
+    return header + directory + body
+
 
 WORDS = ("The field was quiet and the light came in low across the furrows, so that every clod threw a long soft shadow. "
          "Nobody had walked there since the thaw, and the roots went on with their slow arithmetic underground. ")
@@ -138,6 +161,14 @@ def style_test_html(cid, page, host):
             '<tr><td colspan="2"><b>Total</b></td><td class="num"><b>20.5</b></td></tr></tbody></table>'
             f'<p>The text goes on after the table. {WORDS}</p>'
             '<table><tr><td>One</td><td>Two</td><td>Three</td><td>Four</td></tr><tr><td>Five</td><td>Six</td><td>Seven</td><td>Eight</td></tr></table>'
+            '<p>A cell that reaches down over three rows, with a long neighbour that makes the first row tall:</p>'
+            '<table><tr><th rowspan="3">Season</th><td>Spring: ' + WORDS + '</td></tr><tr><td>Summer</td></tr><tr><td>Autumn</td></tr>'
+            '<tr><th>Winter</th><td>Rest</td></tr></table>'
+            '<p>A table of pictures, each cell with a caption:</p>'
+            f'<table><tr><td><img src="{base}fig2.png" alt="one">First figure</td><td><img src="{base}fig3.png" alt="two">Second figure</td></tr>'
+            f'<tr><td><img src="{base}logo.svg" alt="three">Third</td><td>Only text in this cell, beside a picture.</td></tr></table>'
+            '<p>A row taller than a screen, which carries on in the next one:</p>'
+            '<table><tr><th>Notes</th><td>' + (WORDS * 22) + '</td><td>Short.</td></tr><tr><td>After</td><td>The row after the long one.</td><td>Done</td></tr></table>'
             '<p>The end of the tables.</p></div>'
         )
     if page == 3:
@@ -166,7 +197,10 @@ def style_test_html(cid, page, host):
         return (
             "<style>"
             f"@font-face{{font-family:'Test Face';src:url({base}font.ttf) format('truetype')}}"
+            f" @font-face{{font-family:'Woff Face';src:url({base}font.woff2) format('woff2'), url({base}font.woff) format('woff')}}"
             " .reading-section .fancy{font-family:'Test Face', serif;font-size:1.25em}"
+            " .reading-section .woff{font-family:'Woff Face', serif;font-size:1.25em;font-style:italic}"
+            " .reading-section img.wide{float:left;width:55%;margin:0 .8em .2em 0}"
             " .reading-section img.fl{float:left;width:32%;margin:0 .8em .2em 0}"
             " .reading-section img.fr{float:right;width:30%;margin:0 0 .2em .8em}</style>"
             '<div class="chapter"><h1>Floats, fonts, pictures in lines</h1>'
@@ -175,6 +209,8 @@ def style_test_html(cid, page, host):
             f'<img class="fl" src="{base}fig2.png" alt="left figure"><p>{para}</p><p>{WORDS}</p>'
             f'<img class="fr" src="{base}fig3.png" alt="right figure"><p>{para}</p>'
             '<p class="fancy">This paragraph is set in a font the book brings along, whatever the reader font is.</p>'
+            '<p class="woff">This one is set in a WOFF font, which has to be unpacked before Android can use it (it needs --font).</p>'
+            f'<img class="wide" src="{base}fig1.png" alt="wide figure"><p>A picture more than half the column wide, with the text narrow beside it. {WORDS}</p><p>{WORDS}</p>'
             f'<p>{WORDS}</p></div>'
         )
     if page == 9:
@@ -189,10 +225,11 @@ def style_test_html(cid, page, host):
         return (
             "<style>.vtext{writing-mode:vertical-rl} .vtext p{margin:0;text-indent:1em}</style>"
             '<div class="chapter vtext"><h1>吾輩は猫である</h1>'
-            "<p>吾輩は猫である。名前はまだ無い。どこで生れたかとんと見当がつかぬ。何でも薄暗いじめじめした所でニャーニャー泣いていた事だけは記憶している。"
+            "<p><ruby>吾輩<rt>わがはい</rt></ruby>は猫である。名前はまだ無い。12月5日の夜、どこで生れたかとんと見当がつかぬ。何でも薄暗いじめじめした所でニャーニャー泣いていた事だけは記憶している。"
             "吾輩はここで始めて人間というものを見た。しかもあとで聞くとそれは書生という人間中で一番獰悪な種族であったそうだ。</p>"
             "<p>「この書生というのは時々我々を捕えて煮て食うという話である。」と猫は言った。2026年のKloverでも、英語の単語はこのように横になる。</p>"
             f'<img src="{base}fig3.png" alt="figure" height="120">'
+            f'<p>小さな絵<img src="{base}logo.svg" height="22" alt="logo">が文の中に入る。</p>'
             "<p>しかしその当時は何という考もなかったから別段恐しいとも思わなかった。ただ彼の掌に載せられてスーと持ち上げられた時何だかフワフワした感じがあったばかりである。</p></div>"
         )
     if page == 8:
@@ -210,6 +247,7 @@ def style_test_html(cid, page, host):
         return (
             "<style>"
             ".reading-section .lead::first-letter{font-size:3em;font-weight:bold;color:#1e5a46}"
+            " .reading-section .drop::first-letter{float:left;font-size:4em;font-weight:bold;color:#1e5a46;padding-right:.1em}"
             " .reading-section h1.chap::before{content:'Chapter 7 \\2014  ';font-style:italic}"
             " .reading-section .ornament::after{content:'\\2766 \\2766 \\2766';display:block;text-align:center}"
             " .reading-section a.ext::after{content:' \\2197'}"
@@ -221,6 +259,7 @@ def style_test_html(cid, page, host):
             '<p class="n" data-n="42">This paragraph has a number taken from an attribute in front of it.</p>'
             '<div class="ornament"></div>'
             f'<p class="lead">The same rule on a second paragraph. {WORDS}</p>'
+            f'<p class="drop">Sunk into the lines below: a drop cap floated left by the book, with the first lines running short beside it. {WORDS}{WORDS}</p>'
             '<p>A table with cells that reach down over two rows:</p>'
             '<table><tr><th rowspan="2">Region</th><th>Q1</th><th>Q2</th></tr><tr><td>5</td><td>7</td></tr>'
             '<tr><th rowspan="2">East</th><td>1</td><td>2</td></tr><tr><td>3</td><td>4</td></tr></table>'
@@ -458,10 +497,64 @@ def scan_png(page, w=800, h=1200):
     return out.getvalue()
 
 
+# page layouts for guided view: panels as shares of the page, in the order they are read left to right
+PANEL_PAGES = [
+    [(0.06, 0.04, 0.94, 0.30), (0.06, 0.34, 0.94, 0.66), (0.06, 0.70, 0.94, 0.96)],
+    [(0.06, 0.04, 0.49, 0.48), (0.51, 0.04, 0.94, 0.48), (0.06, 0.52, 0.49, 0.96), (0.51, 0.52, 0.94, 0.96)],
+    [(0.06, 0.04, 0.49, 0.96), (0.51, 0.04, 0.94, 0.48), (0.51, 0.52, 0.94, 0.96)],
+    [(0.04, 0.03, 0.96, 0.97)],
+    [(0.06, 0.04, 0.94, 0.20), (0.06, 0.24, 0.30, 0.50), (0.34, 0.24, 0.94, 0.50), (0.06, 0.54, 0.94, 0.96)],
+]
+
+
+def panel_png(page, w=800, h=1200):
+    """White paper with framed, coloured panels; each carries its number in reading order. Page 3 has slanted gutters and
+    page 4 art that runs to the edge."""
+    img = Image.new("RGB", (w, h), (252, 252, 250))
+    d = ImageDraw.Draw(img)
+    big = font(220)
+
+    def label(cx, cy, n):
+        txt = str(n)
+        bbox = d.textbbox((0, 0), txt, font=big)
+        d.text((cx - (bbox[2] - bbox[0]) / 2, cy - (bbox[3] - bbox[1]) / 2 - 20), txt, fill=(255, 255, 255), font=big)
+
+    kind = (page + 5) % (len(PANEL_PAGES) + 2)
+    if kind == 0:
+        # three rows, each cut in two by a slanted gutter
+        n = 0
+        for top, bottom in ((40, 400), (440, 800), (840, 1160)):
+            mid = 300 + (n // 2) * 120
+            slant = 70 if (n // 2) % 2 == 0 else -70
+            left = [(40, top), (mid + slant, top), (mid - slant, bottom), (40, bottom)]
+            right = [(mid + slant + 34, top), (760, top), (760, bottom), (mid - slant + 34, bottom)]
+            for poly in (left, right):
+                n += 1
+                d.polygon(poly, fill=PALETTE[n % len(PALETTE)], outline=(20, 20, 20))
+                # the middle of the shape, so the number does not reach over its slanted edge
+                label(sum(x for x, _ in poly) / 4, (top + bottom) / 2, n)
+    elif kind == 1:
+        # no margin: the panels run to the edge of the page
+        cells = [(0, 0, 800, 380), (0, 414, 380, 800), (414, 414, 800, 800), (0, 834, 800, 1200)]
+        for n, box in enumerate(cells):
+            d.rectangle(box, fill=PALETTE[(n + 2) % len(PALETTE)])
+            label((box[0] + box[2]) / 2, (box[1] + box[3]) / 2, n + 1)
+    else:
+        for n, (l, t, r, b) in enumerate(PANEL_PAGES[kind - 2]):
+            box = [int(l * w), int(t * h), int(r * w), int(b * h)]
+            d.rectangle(box, fill=PALETTE[(n + page) % len(PALETTE)], outline=(20, 20, 20), width=6)
+            label((box[0] + box[2]) / 2, (box[1] + box[3]) / 2, n + 1)
+    out = io.BytesIO()
+    img.save(out, "PNG")
+    return out.getvalue()
+
+
 def page_png(cid, page):
     s, v, c = decode_chapter(cid)
     if s == WEBTOON:
         return strip_png(page)
+    if s == PANEL_TEST:
+        return panel_png(page)
     if s == SCAN_TEST:
         return scan_png(page)
     if s == TALL_TEST:
@@ -849,6 +942,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(404, "")
             with open(FONT_FILE, "rb") as f:
                 return self.send(200, f.read(), "font/ttf")
+        if m and q.get("file", [""])[0].endswith(".woff"):
+            if not FONT_FILE:
+                return self.send(404, "")
+            with open(FONT_FILE, "rb") as f:
+                return self.send(200, ttf_to_woff(f.read()), "font/woff")
         if m and q.get("file", [""])[0].endswith(".svg"):
             return self.send(200, SAMPLE_SVG, "image/svg+xml")
         if m:

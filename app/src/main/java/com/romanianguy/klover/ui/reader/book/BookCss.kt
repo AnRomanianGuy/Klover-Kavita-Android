@@ -107,7 +107,7 @@ internal class BookCss private constructor(private val rules: List<Rule>, val fo
             return if (rules.isEmpty() && fonts.isEmpty()) Empty else BookCss(rules.take(MAX_RULES), fonts.take(MAX_FONTS))
         }
 
-        // @font-face: first source Android can read (TTF/OTF, not WOFF), with weight and slant
+        // @font-face: first source that can be read (TTF, OTF or WOFF 1, not WOFF 2), with weight and slant
         private fun fontFace(body: String): EmbeddedFont? {
             val decl = parseDeclarations(body)
             val family = decl["font-family"]?.value?.split(',')?.firstOrNull()?.trim()?.trim('"', '\'')?.lowercase()
@@ -118,8 +118,8 @@ internal class BookCss private constructor(private val rules: List<Rule>, val fo
                 val link = m.groupValues[2].trim()
                 val path = link.substringBefore('?').lowercase()
                 val lower = link.lowercase()
-                val readable = format in setOf("truetype", "opentype", "ttf", "otf") ||
-                    (format.isEmpty() && (path.endsWith(".ttf") || path.endsWith(".otf") || ".ttf" in lower || ".otf" in lower))
+                val readable = format in setOf("truetype", "opentype", "ttf", "otf", "woff") ||
+                    (format.isEmpty() && (path.endsWith(".ttf") || path.endsWith(".otf") || path.endsWith(".woff") || ".ttf" in lower || ".otf" in lower))
                 if (readable && link.isNotEmpty() && !link.startsWith("data:")) link else null
             } ?: return null
             val weight = decl["font-weight"]?.value?.lowercase().orEmpty()

@@ -76,6 +76,8 @@ internal fun TabletopPanel(
     extra: @Composable ColumnScope.() -> Unit = {},
     actions: @Composable () -> Unit = {},
     insights: @Composable () -> Unit = {},
+    // the info bar the reader has switched on, which the lower half shows in place of the line over the page
+    infoBar: @Composable () -> Unit = {},
 ) {
     Surface(
         modifier = modifier.fillMaxSize(),
@@ -104,6 +106,7 @@ internal fun TabletopPanel(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.CenterHorizontally),
             )
+            infoBar()
             insights()
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val previous = if (rtl) nextChapterId else previousChapterId

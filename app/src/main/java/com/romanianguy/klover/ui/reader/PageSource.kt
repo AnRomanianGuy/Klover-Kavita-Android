@@ -26,6 +26,9 @@ interface PageSource {
     }
 
     suspend fun prefetch(context: Context, page: Int)
+
+    // the panels of a page as it is drawn with [look], in reading order; null when the source cannot tell or the page is one panel
+    suspend fun panels(context: Context, page: Int, look: ImageTreatment, rtl: Boolean): PagePanels? = null
 }
 
 internal const val DEFAULT_PAGE_RATIO = 0.7f

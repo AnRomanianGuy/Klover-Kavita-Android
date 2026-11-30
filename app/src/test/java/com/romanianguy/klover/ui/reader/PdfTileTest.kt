@@ -3,6 +3,8 @@ package com.romanianguy.klover.ui.reader
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -70,5 +72,37 @@ class PdfTileTest {
         assertTrue(t.pixels.width.toLong() * t.pixels.height <= 1_100_000L)
         // the shape is kept
         assertEquals(t.area.width / t.area.height, t.pixels.width.toFloat() / t.pixels.height, 0.01f)
+    }
+
+    @Test
+    fun theCropIsCutAtWholePixelsOfTheSoftPicture() {
+        val crop = roundedCrop(PageScan(left = 0.1234f, top = 0.2f, right = 0.9f, bottom = 0.95f), 1500, 2000)
+        assertEquals(IntRect(185, 400, 1350, 1900), crop)
+        // never empty, never outside the picture
+        val thin = roundedCrop(PageScan(left = 0.9999f, top = 1f, right = 1f, bottom = 1f), 1500, 2000)
+        assertEquals(IntRect(1499, 1999, 1500, 2000), thin)
+    }
+
+    @Test
+    fun theSharpTileStartsWhereTheRoundedSoftCropStarts() {
+        val full = IntSize(600, 800)
+        val soft = IntSize(1500, 2000)
+        val crop = roundedCrop(PageScan(left = 0.1234f, top = 0.2f, right = 0.9f, bottom = 0.95f), soft.width, soft.height)
+        val (size, start) = shownPart(full, crop, soft)
+        assertEquals(74f, start.x, 0.001f)
+        assertEquals(160f, start.y, 0.001f)
+        assertEquals(466f, size.width, 0.001f)
+        assertEquals(600f, size.height, 0.001f)
+        val (all, from) = shownPart(full, null, soft)
+        assertEquals(Size(600f, 800f), all)
+        assertEquals(Offset.Zero, from)
+    }
+
+    @Test
+    fun aTrimmedPageAsksForItsPartOfTheWholePage() {
+        // the page is shown without its margin: the part starts 60 points in from the left and 80 down, and is 480 x 640
+        val trimmed = Size(480f, 640f)
+        val t = tileSpec(area, trimmed, area, center, 2f, Offset.Zero, margin = 0f, origin = Offset(60f, 80f))!!
+        assertEquals(Rect(60f + 120f, 80f + 160f, 60f + 360f, 80f + 480f), t.points)
     }
 }

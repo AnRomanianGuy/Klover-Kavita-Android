@@ -6,8 +6,10 @@ import com.romanianguy.klover.data.model.VolumeDto
 import com.romanianguy.klover.data.session.AccountStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -39,6 +41,12 @@ fun isQueueable(error: Throwable): Boolean = when (error) {
     is IOException -> true
     else -> false
 }
+
+// an expired sign-in says nothing about the entry itself: keep it and try again later
+fun isAuthExpired(error: Throwable): Boolean = error is HttpException && (error.code() == 401 || error.code() == 403)
+
+// a server error can be about one entry alone, so the others should still get through
+fun isServerError(error: Throwable): Boolean = error is HttpException && error.code() >= 500
 
 fun withMark(pending: List<PendingMark>, mark: PendingMark): List<PendingMark> {
     val kept = pending.filterNot { it.kind == mark.kind && it.seriesId == mark.seriesId && it.id == mark.id }
@@ -93,10 +101,12 @@ class MarkQueue(
     val pending: StateFlow<List<PendingMark>> = store.data
 
     private val nudges = Channel<Unit>(Channel.CONFLATED)
+    private val lock = Any()
     private var worker: Job? = null
 
     init {
-        if (store.data.value.isNotEmpty()) start()
+        // the saved list can load after construction (the account is known a moment later), so watch it
+        scope.launch { store.data.collect { if (it.isNotEmpty()) start() } }
     }
 
     suspend fun mark(mark: PendingMark): MarkResult {
@@ -117,7 +127,6 @@ class MarkQueue(
         }
         store.update { withMark(it, stamped) }
         start()
-        nudge()
         return MarkResult.Queued
     }
 
@@ -129,30 +138,63 @@ class MarkQueue(
     }
 
     private fun start() {
-        if (worker?.isActive == true) return
-        worker = scope.launch { drain() }
+        synchronized(lock) {
+            if (worker != null) return
+            val job = scope.launch(start = CoroutineStart.LAZY) { drain() }
+            worker = job
+            job.start()
+        }
+    }
+
+    // the worker lets go under the same lock start() takes, so an entry added meanwhile is never left without one
+    private fun idle(): Boolean = synchronized(lock) {
+        if (accountKey() == null || store.data.value.isEmpty()) {
+            worker = null
+            true
+        } else {
+            false
+        }
     }
 
     private suspend fun drain() {
-        var failures = 0
-        while (true) {
-            val key = accountKey() ?: return
-            val first = store.data.value.firstOrNull() ?: return
-            try {
-                send(first)
-                failures = 0
-                removeIfSame(key, first)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                if (isQueueable(e)) {
-                    // still away: wait (or a nudge), then the same one again
+        val me = currentCoroutineContext()[Job]
+        try {
+            var failures = 0
+            // series whose entry failed on the server in this round, left alone so the other series can go on
+            val skipped = HashSet<Int>()
+            while (true) {
+                val key = accountKey()
+                // the store can still hold the previous account's list for a moment after the switch
+                if (key != null) store.sync()
+                val list = store.data.value
+                if (key == null || list.isEmpty()) {
+                    if (idle()) return else continue
+                }
+                val first = list.firstOrNull { it.seriesId !in skipped }
+                if (first == null) {
                     withTimeoutOrNull(backoff(failures++)) { nudges.receive() }
-                } else {
-                    // refused (series gone, say): it will never go through, drop it
+                    skipped.clear()
+                    continue
+                }
+                if (accountKey() != key) continue
+                try {
+                    send(first)
+                    failures = 0
                     removeIfSame(key, first)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    when {
+                        isServerError(e) -> skipped += first.seriesId
+                        // still away or signed out: wait (or a nudge), then the same one again
+                        isQueueable(e) || isAuthExpired(e) -> withTimeoutOrNull(backoff(failures++)) { nudges.receive() }
+                        // refused (series gone, say): it will never go through, drop it
+                        else -> removeIfSame(key, first)
+                    }
                 }
             }
+        } finally {
+            synchronized(lock) { if (worker === me) worker = null }
         }
     }
 

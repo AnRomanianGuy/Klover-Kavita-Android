@@ -22,6 +22,8 @@ import com.romanianguy.klover.data.history.LastReadStore
 import com.romanianguy.klover.data.history.ReadingHistory
 import com.romanianguy.klover.data.lookup.ChapterLookup
 import com.romanianguy.klover.data.lookup.estimateInnerChapters
+import com.romanianguy.klover.data.marks.PendingProgress
+import com.romanianguy.klover.data.marks.ProgressQueue
 import com.romanianguy.klover.data.model.ChapterInfoDto
 import com.romanianguy.klover.data.model.ContentFormat
 import com.romanianguy.klover.data.model.LibraryKind
@@ -128,6 +130,7 @@ class ReaderViewModel(
     private val bookmarks: Bookmarks,
     private val places: BookPlaces,
     private val highlights: Highlights,
+    private val progressQueue: ProgressQueue,
 ) : ViewModel() {
     val bookmarksHere: StateFlow<List<Bookmark>> = bookmarks.items
         .map { list -> list.filter { it.chapterId == args.chapterId } }
@@ -445,6 +448,9 @@ class ReaderViewModel(
     val data: StateFlow<Loadable<ReaderData>> = _data.asStateFlow()
 
     init {
+        // a place in the section that waited in the queue counts as sent once the server has it
+        val book = places
+        progressQueue.onDelivered = { sent -> sent.scrollId?.let { book.markPushed(sent.chapterId, sent.page - 1, it) } }
         viewModelScope.launch {
             val ready = (data.first { it is Loadable.Ready } as Loadable.Ready).value
             _chapters.value = ready.chapters
@@ -574,13 +580,13 @@ class ReaderViewModel(
                         reachable { repo.previousChapter(info, chapterId) } ?: local?.let { downloads.neighbors(chapterId).first }
                     }
 
-                    // finished chapters restart; a position saved offline wins until it is synced
+                    // finished chapters restart; a place saved offline counts until it is synced, unless the server is further along
                     val serverProgress = progress.await()
                     val serverRead = serverProgress?.pageNum
-                    val savedPagesRead = when {
-                        local != null && local.localPagesRead >= 0 && (local.pendingSync || serverRead == null) -> local.localPagesRead
-                        else -> serverRead ?: 0
-                    }
+                    val queued = progressQueue.pendingFor(chapterId)?.page
+                    val offline = local?.takeIf { it.localPagesRead >= 0 && (it.pendingSync || serverRead == null) }?.localPagesRead
+                    val unsent = listOfNotNull(queued, offline).maxOrNull()
+                    val savedPagesRead = if (unsent != null) maxOf(unsent, serverRead ?: 0) else serverRead ?: 0
                     val opened = args.startPage.takeIf { it in 0 until info.pages }
                     val start = opened ?: resumeIndex(savedPagesRead, info.pages)
                     // a finished chapter starts at the top, a section picked by hand (a bookmark, say) at the place kept in it
@@ -671,10 +677,21 @@ class ReaderViewModel(
         // save locally first so the position survives an unreachable server
         if (onDevice) downloads.recordProgress(ready.chapterId, pages, pendingSync = true)
         appScope.launch {
-            val saved = runCatching { repo.saveProgress(ready.info, ready.chapterId, pages) }.isSuccess
+            // a downloaded chapter keeps its own unsent place; any other goes to the queue when the server is away
+            val saved = if (onDevice) {
+                // a place kept in the queue is older than this one and must not land over it later
+                progressQueue.discard(ready.chapterId)
+                runCatching { repo.saveProgress(ready.info, ready.chapterId, pages) }.isSuccess
+            } else {
+                progressQueue.save(pendingOf(ready, pages, null))
+            }
             if (onDevice && saved) downloads.recordProgress(ready.chapterId, pages, pendingSync = false)
         }
     }
+
+    private fun pendingOf(ready: ReaderData, page: Int, scrollId: String?) = PendingProgress(
+        ready.chapterId, ready.info.volumeId, ready.info.seriesId, ready.info.libraryId, page, scrollId,
+    )
 
     private var lastScroll: String? = null
 
@@ -686,7 +703,12 @@ class ReaderViewModel(
         val pages = pagesRead(section, ready.info.pages)
         lastScroll = scrollId
         appScope.launch {
-            val sent = runCatching { repo.saveProgress(ready.info, ready.chapterId, pages, scrollId) }.isSuccess
+            val sent = if (downloads.completed(ready.chapterId) != null) {
+                progressQueue.discard(ready.chapterId)
+                runCatching { repo.saveProgress(ready.info, ready.chapterId, pages, scrollId) }.isSuccess
+            } else {
+                progressQueue.save(pendingOf(ready, pages, scrollId))
+            }
             if (sent) places.markPushed(ready.chapterId, section, scrollId) else if (lastScroll == scrollId) lastScroll = null
         }
     }

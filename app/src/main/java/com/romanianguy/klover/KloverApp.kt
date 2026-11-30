@@ -15,6 +15,7 @@ import com.romanianguy.klover.data.garden.BadgeWatcher
 import com.romanianguy.klover.data.history.ContinueShortcut
 import com.romanianguy.klover.data.history.LastReadStore
 import com.romanianguy.klover.data.marks.MarkQueue
+import com.romanianguy.klover.data.marks.ProgressQueue
 import com.romanianguy.klover.data.notify.AppVisibility
 import com.romanianguy.klover.data.notify.DownloadNotices
 import com.romanianguy.klover.data.notify.NewChapterJob
@@ -94,8 +95,12 @@ class KloverApp : Application(), SingletonImageLoader.Factory {
         get<ReadingStats>()
         // marks kept for later start going out at once, and again whenever the network comes back
         val marks = get<MarkQueue>()
+        val progress = get<ProgressQueue>()
         scope.launch {
-            get<DownloadManager>().network.map { it.online }.distinctUntilChanged().filter { it }.collect { marks.nudge() }
+            get<DownloadManager>().network.map { it.online }.distinctUntilChanged().filter { it }.collect {
+                marks.nudge()
+                progress.nudge()
+            }
         }
         get<ReadingPace>()
         get<ReadingAccuracy>()

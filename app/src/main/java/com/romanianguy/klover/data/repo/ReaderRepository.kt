@@ -1,5 +1,6 @@
 package com.romanianguy.klover.data.repo
 
+import com.romanianguy.klover.data.marks.PendingProgress
 import com.romanianguy.klover.data.model.BookChapterItem
 import com.romanianguy.klover.data.model.ChapterInfoDto
 import com.romanianguy.klover.data.model.ProgressDto
@@ -43,6 +44,19 @@ class ReaderRepository(private val api: KavitaApi) {
                 seriesId = info.seriesId,
                 libraryId = info.libraryId,
                 bookScrollId = scrollId,
+            ),
+        )
+    }
+
+    suspend fun saveProgress(progress: PendingProgress) {
+        api.saveProgress(
+            ProgressDto(
+                volumeId = progress.volumeId,
+                chapterId = progress.chapterId,
+                pageNum = progress.page,
+                seriesId = progress.seriesId,
+                libraryId = progress.libraryId,
+                bookScrollId = progress.scrollId,
             ),
         )
     }

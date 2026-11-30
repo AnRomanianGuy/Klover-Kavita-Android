@@ -32,7 +32,7 @@ internal class PageScan(
 }
 
 // ink is anything this far from the paper tone
-private const val INK_DIFFERENCE = 0.12f
+internal const val INK_DIFFERENCE = 0.12f
 
 // a line counts as content with this share of it inked (and at least two pixels), so a speck of dust does not
 private const val INK_SHARE = 0.008f
@@ -85,7 +85,7 @@ internal fun scanPage(luma: FloatArray, w: Int, h: Int): PageScan {
 }
 
 // the paper is what the page edge is mostly made of
-private fun paperTone(luma: FloatArray, w: Int, h: Int): Float {
+internal fun paperTone(luma: FloatArray, w: Int, h: Int): Float {
     val ring = max(1, (min(w, h) * 0.02f).toInt())
     val edge = ArrayList<Float>()
     for (y in 0 until h) {
@@ -135,8 +135,8 @@ private fun toneRange(
 }
 
 // the page as a small grid of tones
-private fun Bitmap.grayGrid(): Triple<FloatArray, Int, Int> {
-    val scale = min(1f, SCAN_EDGE.toFloat() / max(width, height))
+internal fun Bitmap.grayGrid(edge: Int = SCAN_EDGE): Triple<FloatArray, Int, Int> {
+    val scale = min(1f, edge.toFloat() / max(width, height))
     val w = max(1, (width * scale).toInt())
     val h = max(1, (height * scale).toInt())
     val small = if (w == width && h == height) this else Bitmap.createScaledBitmap(this, w, h, true)
@@ -224,3 +224,30 @@ data class ImageTreatment(
 }
 
 val LocalImageTreatment = staticCompositionLocalOf { ImageTreatment() }
+
+// The look for a page whose scan is known but which is drawn as it is (a PDF page is drawn by the app, not decoded through
+// [PageTransformation]): the stretched tones and the touch-up as one colour filter. Null when nothing changes
+internal fun ImageTreatment.filter(scan: PageScan?): ColorFilter? {
+    val levels = auto && scan != null && scan.stretches
+    if (!levels && contrast == 0 && brightness == 0) return null
+    var scale = 1f
+    var shift = 0f
+    if (levels && scan != null) {
+        scale = 1f / (scan.white - scan.black)
+        shift = -scan.black * scale * 255f
+    }
+    val factor = 1f + contrast / 100f
+    val adjust = (0.5f * (1f - factor) + brightness / 100f) * 255f
+    val total = scale * factor
+    val move = shift * factor + adjust
+    return ColorFilter.colorMatrix(
+        ComposeColorMatrix(
+            floatArrayOf(
+                total, 0f, 0f, 0f, move,
+                0f, total, 0f, 0f, move,
+                0f, 0f, total, 0f, move,
+                0f, 0f, 0f, 1f, 0f,
+            ),
+        ),
+    )
+}

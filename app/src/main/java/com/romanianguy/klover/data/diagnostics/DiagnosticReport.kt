@@ -1,5 +1,8 @@
 package com.romanianguy.klover.data.diagnostics
 
+import com.romanianguy.klover.data.prefs.AppSettings
+import com.romanianguy.klover.data.prefs.VerticalText
+
 class ReportSection(val title: String, val lines: List<String>)
 
 private const val LEFT_OUT = "Left out on purpose: your username, password and API key, library, series and chapter names, " +
@@ -51,4 +54,16 @@ fun addressKind(host: String): String {
         else -> false
     }
     return if (local) "home network" else "internet"
+}
+
+// the switches that are marked experimental in Settings, so a report says at once whether one of them is on
+fun experimentalLine(s: AppSettings): String {
+    val vertical = when (s.verticalText) {
+        VerticalText.Off -> "vertical text off"
+        VerticalText.Books -> "vertical text on for books that ask for it, English ${s.verticalEnglish}"
+        VerticalText.All -> "vertical text on for all text, English ${s.verticalEnglish}"
+    }
+    val guided = if (s.guidedView) "guided view on${if (s.outlinePanels) " with outlines" else ""}" else "guided view off"
+    val anyOn = s.verticalText != VerticalText.Off || s.guidedView
+    return "Experimental: ${if (anyOn) "ON, " else "none on, "}$vertical, $guided"
 }

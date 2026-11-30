@@ -22,6 +22,8 @@ data class BookStyle(
     val fontWeight: Int = 400,
     // extra space between letters, in ems
     val letterSpacing: Float = 0f,
+    // extra space added to each space between words, in ems
+    val wordSpacing: Float = 0f,
     val justify: Boolean = true,
     val tapEdge: Float = 0.25f,
     val paragraphGap: Float? = null,
@@ -51,6 +53,8 @@ internal data class Fmt(
     val spacing: Float = 0f,
     val image: InlineImage? = null,
     val font: String? = null,
+    // the small reading set beside the characters of this stretch (ruby), drawn in vertical text
+    val ruby: String? = null,
 )
 
 internal data class InlineImage(val src: String, val alt: String, val widthEm: Float?, val heightEm: Float?)
@@ -90,6 +94,9 @@ internal data class TextBlock(
     val continued: Boolean = false,
     // where the element this text came from stands in the page, in the form Kavita keeps a place in (see BookScroll)
     val path: String? = null,
+    // how many characters at the start are a drop cap, a big first letter the book floats left so the lines beside it run
+    // short (0 for none)
+    val dropLength: Int = 0,
 ) : BookBlock
 
 internal fun TextBlock.slice(from: Int): TextBlock {
@@ -105,6 +112,7 @@ internal fun TextBlock.slice(from: Int): TextBlock {
         box = box.copy(firstEm = 0f, beforeEm = 0f),
         hang = 0f,
         continued = true,
+        dropLength = 0,
     )
 }
 
@@ -125,7 +133,14 @@ internal object RuleBlock : BookBlock
 
 internal object BreakBlock : BookBlock
 
-internal class TableCell(val block: TextBlock?, val span: Int, val header: Boolean)
+// rows counts the cell's own row and those it reaches down into; pictures in the cell come after its text
+internal class TableCell(
+    val block: TextBlock?,
+    val span: Int,
+    val header: Boolean,
+    val rows: Int = 1,
+    val images: List<ImageBlock> = emptyList(),
+)
 
 internal class TableBlock(val rows: List<List<TableCell>>) : BookBlock
 
@@ -150,7 +165,12 @@ private fun pictureSources(blocks: List<BookBlock>): List<String> {
     for (b in blocks) when (b) {
         is ImageBlock -> if (b.svg == null) out.add(b.src)
         is TextBlock -> inline(b)
-        is TableBlock -> b.rows.forEach { row -> row.forEach { c -> c.block?.let(::inline) } }
+        is TableBlock -> b.rows.forEach { row ->
+            row.forEach { c ->
+                c.block?.let(::inline)
+                c.images.forEach { if (it.svg == null) out.add(it.src) }
+            }
+        }
         else -> Unit
     }
     return out.distinct()

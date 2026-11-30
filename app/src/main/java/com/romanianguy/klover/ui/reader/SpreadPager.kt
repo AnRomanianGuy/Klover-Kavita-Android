@@ -60,6 +60,8 @@ fun SpreadPager(
     tapEdge: Float = 0.3f,
     preloadScreens: Int = 2,
     doubleTapScale: Float = 2.5f,
+    guided: GuidedController? = null,
+    outlinePanels: Boolean = false,
     onZoomed: (Boolean) -> Unit = {},
 ) {
     val rtl = direction == ReadingDirection.RightToLeft
@@ -70,6 +72,7 @@ fun SpreadPager(
     val turn = effectiveTurn(pageTurn, layout)
     val flipping = turn == PageTurn.Flip && layout.dual
     val position = { pagerState.currentPage + pagerState.currentPageOffsetFraction }
+    val look = LocalImageTreatment.current
 
     LaunchedEffect(pagerState.settledPage, spreads, source, preloadScreens) {
         for (offset in 1..preloadScreens) {
@@ -93,8 +96,32 @@ fun SpreadPager(
             }
             val isCurrent = pagerState.settledPage == index
 
+            // panel by panel works on a page that fills the screen by itself
+            val guide = remember { GuidedPage() }
+            val guidedOn = guided?.enabled == true && !spread.isDouble &&
+                (!flipping || halvesOf(spreads, index, source, rtl) == null)
+            val searching = guidedOn && abs(pagerState.settledPage - index) <= 1
+            LaunchedEffect(searching, spread.first, look.trim, look.auto, rtl) {
+                guide.found = if (searching) source.panels(context, spread.first, look, rtl) else null
+            }
+            LaunchedEffect(isCurrent, guidedOn) { if (isCurrent && guidedOn) guided?.attach(guide, zoom) }
+            LaunchedEffect(isCurrent, guidedOn, guide.found) {
+                val found = guide.found
+                if (isCurrent && guidedOn && found != null && !guide.entered) {
+                    guide.show(zoom, if (guided?.opensAtEnd(index) == true) found.panels.lastIndex else 0)
+                } else if (!guidedOn && guide.entered) {
+                    guide.leave()
+                    zoom.reset()
+                }
+            }
+
             LaunchedEffect(zoom.isZoomed, isCurrent) { if (isCurrent) currentZoomed = zoom.isZoomed }
-            LaunchedEffect(isCurrent) { if (!isCurrent) zoom.resetInstantly() }
+            LaunchedEffect(isCurrent) {
+                if (!isCurrent) {
+                    zoom.resetInstantly()
+                    guide.leave()
+                }
+            }
 
             fun place() = index - position()
             fun pinned(): Boolean {
@@ -128,8 +155,8 @@ fun SpreadPager(
                         // visual side: swapped tap zones go the other way
                         when (tapZone(position, size, enabled = tapZones, inverted = invertTapZones, edge = tapEdge)) {
                             TapZone.Center -> onCenterTap()
-                            TapZone.Left -> scope.launch { turnPage(pagerState, spreads.size, if (rtl) +1 else -1, turn) }
-                            TapZone.Right -> scope.launch { turnPage(pagerState, spreads.size, if (rtl) -1 else +1, turn) }
+                            TapZone.Left -> scope.launch { turnPage(guided, pagerState, spreads.size, if (rtl) +1 else -1, turn) }
+                            TapZone.Right -> scope.launch { turnPage(guided, pagerState, spreads.size, if (rtl) -1 else +1, turn) }
                         }
                     },
             ) {
@@ -143,6 +170,7 @@ fun SpreadPager(
                         leftFx = if (flipping) Modifier.graphicsLayer { alpha = if (halfShows(left = true)) 1f else 0f } else Modifier,
                         rightFx = if (flipping) Modifier.graphicsLayer { alpha = if (halfShows(left = false)) 1f else 0f } else Modifier,
                     )
+                    if (outlinePanels && guidedOn) PanelOutlines(guide.found)
                 }
             }
         }
@@ -383,6 +411,21 @@ internal fun tapZone(
         TapZone.Right -> TapZone.Left
         TapZone.Center -> TapZone.Center
     }
+}
+
+// with guided view on, a step goes to the next panel of the page and turns the page only after the last one
+internal suspend fun turnPage(
+    guided: GuidedController?,
+    state: PagerState,
+    count: Int,
+    delta: Int,
+    pageTurn: PageTurn = PageTurn.Slide,
+) {
+    if (guided == null) {
+        turnPage(state, count, delta, pageTurn)
+        return
+    }
+    guided.move(delta, (state.currentPage + delta).coerceIn(0, count - 1)) { turnPage(state, count, delta, pageTurn) }
 }
 
 internal suspend fun turnPage(state: PagerState, count: Int, delta: Int, pageTurn: PageTurn = PageTurn.Slide) {

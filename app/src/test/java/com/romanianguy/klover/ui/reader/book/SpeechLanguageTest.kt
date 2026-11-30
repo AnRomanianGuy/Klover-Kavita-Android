@@ -102,10 +102,64 @@ class SpeechLanguageTest {
 
     @Test
     fun aLanguageItDoesNotKnowIsNotForcedIntoAnother() {
-        val polish = "To był spokojny jesienny wieczór, a wieś spała już od dawna. Jan siedział przy oknie i patrzył na " +
-            "deszcz, który padał na domy w dolinie. Nie wiedział, dlaczego nie może zasnąć, ale czuł, że przed rankiem " +
-            "stanie się coś ważnego. Jego matka powiedziała, że jeśli wiatr ucichnie po północy, pogoda się zmieni."
-        assertNull(detectLanguage(polish))
+        val finnish = "Oli hiljainen syysilta ja kylä oli nukkunut jo pitkään. Juhani istui ikkunan ääressä ja katseli sadetta, " +
+            "joka satoi laakson talojen päälle. Hän ei tiennyt, miksi ei voinut nukkua, mutta hän tunsi, että jotain tapahtuisi " +
+            "ennen aamua. Hänen äitinsä oli sanonut, että jos tuuli tyyntyy puolenyön jälkeen, sää muuttuu, ja hän ajatteli lampaita."
+        assertNull(detectLanguage(finnish))
+    }
+
+    private val polish = "To był spokojny jesienny wieczór, a wieś spała już od dawna. Jan siedział przy oknie i patrzył na " +
+        "deszcz, który padał na domy w dolinie. Nie wiedział, dlaczego nie może zasnąć, ale czuł, że przed rankiem " +
+        "stanie się coś ważnego. Jego matka powiedziała, że jeśli wiatr ucichnie po północy, pogoda się zmieni."
+
+    private val czech = "Byl klidný podzimní večer a vesnice už dlouho spala. Jan seděl u okna a díval se na déšť, který padal " +
+        "na domy v údolí. Nevěděl, proč nemůže usnout, ale cítil, že se před ránem stane něco důležitého. Jeho matka řekla, " +
+        "že jestli vítr po půlnoci utichne, počasí se změní, a on myslel na ovce, které zůstaly venku."
+
+    private val swedish = "Det var en lugn höstkväll och byn hade sovit länge. Johan satt vid fönstret och tittade på regnet som " +
+        "föll över husen i dalen. Han visste inte varför han inte kunde sova, men han kände att något skulle hända före " +
+        "morgonen. Hans mor hade sagt att om vinden la sig efter midnatt skulle vädret slå om, och han tänkte på fåren."
+
+    private val danish = "Det var en rolig efterårsaften, og landsbyen havde sovet i lang tid. Jens sad ved vinduet og så på " +
+        "regnen, som faldt over husene i dalen. Han vidste ikke, hvorfor han ikke kunne sove, men han følte, at der ville " +
+        "ske noget før morgenen. Hans mor havde sagt, at hvis vinden lagde sig efter midnat, ville vejret skifte."
+
+    private val russian = "Был тихий осенний вечер, и деревня уже давно спала. Иван сидел у окна и смотрел на дождь, который " +
+        "шёл над домами в долине. Он не знал, почему не может уснуть, но чувствовал, что до утра что-то должно случиться. " +
+        "Его мать говорила, что если ветер стихнет после полуночи, погода переменится, и он думал об овцах."
+
+    private val turkish = "Sakin bir sonbahar akşamıydı ve köy uzun zamandır uykudaydı. Ahmet pencerenin yanında oturmuş, vadideki " +
+        "evlerin üzerine yağan yağmuru izliyordu. Neden uyuyamadığını bilmiyordu, ama sabah olmadan önce bir şey olacağını " +
+        "hissediyordu. Annesi, rüzgâr gece yarısından sonra dinerse havanın değişeceğini söylemişti."
+
+    private val hungarian = "Csendes őszi este volt, és a falu már régóta aludt. János az ablaknál ült, és nézte az esőt, amely a " +
+        "völgyben álló házakra hullott. Nem tudta, miért nem tud elaludni, de érezte, hogy reggel előtt valami történni fog. " +
+        "Az anyja azt mondta, hogy ha a szél éjfél után elül, megváltozik az idő, és ő a kint maradt juhokra gondolt."
+
+    @Test
+    fun theOtherLanguagesAreRecognisedToo() {
+        assertEquals("pl", detectLanguage(polish))
+        assertEquals("cs", detectLanguage(czech))
+        assertEquals("sv", detectLanguage(swedish))
+        assertEquals("da", detectLanguage(danish))
+        assertEquals("ru", detectLanguage(russian))
+        assertEquals("tr", detectLanguage(turkish))
+        assertEquals("hu", detectLanguage(hungarian))
+    }
+
+    @Test
+    fun theNewLanguagesDoNotTakeTheOldOnesText() {
+        for (text in listOf(romanian, english, french, german, spanish, italian, portuguese, dutch)) {
+            assertEquals(false, detectLanguage(text) in listOf("pl", "cs", "sv", "da", "ru", "tr", "hu"))
+        }
+    }
+
+    @Test
+    fun threeLetterCodesOfTheNewLanguagesAreTheirTwoLetterOnes() {
+        assertEquals("pl", languageCode("POL"))
+        assertEquals("cs", languageCode("ces"))
+        assertEquals("sv", languageCode("swe"))
+        assertEquals("ru", languageCode("rus"))
     }
 
     @Test
@@ -127,6 +181,28 @@ class SpeechLanguageTest {
         assertEquals("ja", chooseSpeechLanguage("", "ja", "short", "de"))
         assertEquals("de", chooseSpeechLanguage("", "", "short", "de"))
         assertNull(chooseSpeechLanguage("", null, "short", null))
+    }
+
+    @Test
+    fun aBookThatNamesACloseRelativeOfTheDetectedLanguageIsTrusted() {
+        assertEquals("nb", chooseSpeechLanguage("", "nb-NO", danish, null))
+        assertEquals("no", chooseSpeechLanguage("", "nor", danish, null))
+        assertEquals("sk", chooseSpeechLanguage("", "sk", czech, null))
+        assertEquals("sk", chooseSpeechLanguage("", "slk", czech, null))
+        assertEquals("da", chooseSpeechLanguage("", "da", danish, null))
+    }
+
+    @Test
+    fun aBookTagThatIsNotARelativeDoesNotOverrideTheText() {
+        assertEquals("da", chooseSpeechLanguage("", "en", danish, null))
+        assertEquals("cs", chooseSpeechLanguage("", "ro", czech, null))
+        assertEquals("da", chooseSpeechLanguage("", null, danish, null))
+    }
+
+    @Test
+    fun capitalLettersCountForTheLettersOnlyOneLanguageUses() {
+        assertEquals("pl", detectLanguage(polish.uppercase()))
+        assertEquals("ro", detectLanguage(romanian.uppercase()))
     }
 
     @Test

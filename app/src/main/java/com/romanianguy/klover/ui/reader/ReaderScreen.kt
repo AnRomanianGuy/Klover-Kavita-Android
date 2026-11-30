@@ -74,6 +74,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -125,8 +127,27 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import kotlin.math.roundToInt
 
-private val WARMTH_COLOR = Color(0xFFFF8A1F)
-private const val MAX_WARMTH_ALPHA = 0.32f
+// at the most this much of the blue and the green is taken out of everything the reader shows, like a night mode does
+private const val MAX_WARMTH_BLUE_CUT = 0.6f
+private const val MAX_WARMTH_GREEN_CUT = 0.25f
+
+// a colour filter over the whole screen of the reader: the blue light is really taken out of the pictures, the text and
+// the page, not only tinted over them
+private fun warmthEffect(amount: Float): androidx.compose.ui.graphics.RenderEffect {
+    val green = 1f - MAX_WARMTH_GREEN_CUT * amount
+    val blue = 1f - MAX_WARMTH_BLUE_CUT * amount
+    val matrix = android.graphics.ColorMatrix(
+        floatArrayOf(
+            1f, 0f, 0f, 0f, 0f,
+            0f, green, 0f, 0f, 0f,
+            0f, 0f, blue, 0f, 0f,
+            0f, 0f, 0f, 1f, 0f,
+        ),
+    )
+    return android.graphics.RenderEffect
+        .createColorFilterEffect(android.graphics.ColorMatrixColorFilter(matrix))
+        .asComposeRenderEffect()
+}
 
 @Composable
 fun ReaderScreen(
@@ -160,9 +181,11 @@ fun ReaderScreen(
     val isBook = (data as? Loadable.Ready)?.value?.format == ContentFormat.Epub
     val background = animatedPageColor(if (isBook) prefs.bookPalette().background else prefs.readerBackground.color())
 
+    val warmth = remember(prefs.readerWarmth) { if (prefs.readerWarmth > 0f) warmthEffect(prefs.readerWarmth) else null }
     Box(
         modifier
             .fillMaxSize()
+            .graphicsLayer { renderEffect = warmth }
             .drawBehind { drawRect(background.value) }
             // watches touches without consuming them: slow reading isn't a pause
             .pointerInput(viewModel) {
@@ -199,10 +222,6 @@ fun ReaderScreen(
                     BackHandler(onBack = onBack)
                 }
             }
-        }
-        // lays over everything, touches go through
-        if (prefs.readerWarmth > 0f) {
-            Box(Modifier.fillMaxSize().background(WARMTH_COLOR.copy(alpha = prefs.readerWarmth * MAX_WARMTH_ALPHA)))
         }
         StreakCelebrationHost(viewModel, Modifier.align(Alignment.BottomCenter))
         SleepTimerHost(viewModel, onBack)
@@ -294,6 +313,10 @@ private fun PagesReaderContent(
     val info = ready.info
     val infoKind = if (ready.format == ContentFormat.Pdf) InfoBarKind.Pdf else InfoBarKind.Pages
     val scope = rememberCoroutineScope()
+    val guided = remember { GuidedController() }
+    // only pictures of pages have panels to find
+    val canGuide = source is ImagePageSource
+    SideEffect { guided.enabled = prefs.guidedView && canGuide }
 
     val chapters by viewModel.chapters.collectAsStateWithLifecycle()
     // a book goes on from one chapter to the next: when the pages turn like a book the pairs run on across a chapter start
@@ -373,8 +396,8 @@ private fun PagesReaderContent(
             .volumeKeyPaging(
                 enabled = prefs.volumeKeys,
                 refocusOn = pagerState.settledPage,
-                onPrevious = { scope.launch { turnPage(pagerState, spreads.size, -1, prefs.pageTurn) } },
-                onNext = { scope.launch { turnPage(pagerState, spreads.size, +1, prefs.pageTurn) } },
+                onPrevious = { scope.launch { turnPage(guided, pagerState, spreads.size, -1, prefs.pageTurn) } },
+                onNext = { scope.launch { turnPage(guided, pagerState, spreads.size, +1, prefs.pageTurn) } },
             ),
     ) {
         // what is behind the info bar, kept only while the bar shows so turning pages does not draw them twice
@@ -411,6 +434,8 @@ private fun PagesReaderContent(
             tapEdge = prefs.tapZoneSize.edge,
             preloadScreens = prefs.preloadScreens,
             doubleTapScale = prefs.doubleTapZoom.scale,
+            guided = guided,
+            outlinePanels = prefs.outlinePanels,
             onZoomed = { zoomedIn = it },
         )
         }
@@ -424,8 +449,8 @@ private fun PagesReaderContent(
                     lastIndex = spreads.lastIndex,
                     rtl = rtl,
                     onSeek = { index -> scope.launch { pagerState.scrollToPage(index) } },
-                    onPrevious = { scope.launch { turnPage(pagerState, spreads.size, -1, prefs.pageTurn) } },
-                    onNext = { scope.launch { turnPage(pagerState, spreads.size, +1, prefs.pageTurn) } },
+                    onPrevious = { scope.launch { turnPage(guided, pagerState, spreads.size, -1, prefs.pageTurn) } },
+                    onNext = { scope.launch { turnPage(guided, pagerState, spreads.size, +1, prefs.pageTurn) } },
                     previousChapterId = ready.previousChapterId,
                     nextChapterId = ready.nextChapterId,
                     onOpenChapter = onOpenChapter,
@@ -437,6 +462,19 @@ private fun PagesReaderContent(
                         ChaptersButton(chapters) { showChapters = true }
                     },
                     insights = pageInsights,
+                    infoBar = {
+                        if (bar.any) {
+                            ReaderFooter(
+                                bar = bar,
+                                title = info.seriesName.orEmpty(),
+                                page = "",
+                                atFold = false,
+                                progress = lastPage?.let { (it + 1f) / source.pageCount.coerceAtLeast(1) } ?: 0f,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                sidePadDp = 0,
+                            )
+                        }
+                    },
                 )
             }
         }

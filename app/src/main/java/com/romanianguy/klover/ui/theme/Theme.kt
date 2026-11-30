@@ -1,5 +1,6 @@
 package com.romanianguy.klover.ui.theme
 
+import android.app.UiModeManager
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,6 +13,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -24,6 +26,7 @@ import com.romanianguy.klover.data.prefs.ThemeMode
 import com.romanianguy.klover.ui.common.LocalAppSettings
 import com.romanianguy.klover.ui.common.PressHighlight
 import com.romanianguy.klover.ui.events.ProvideActiveEvent
+import kotlinx.coroutines.delay
 
 @Composable
 fun isAppDark(settings: AppSettings): Boolean = when (settings.themeMode) {
@@ -31,6 +34,26 @@ fun isAppDark(settings: AppSettings): Boolean = when (settings.themeMode) {
     ThemeMode.Light -> false
     ThemeMode.Dark -> true
 }
+
+// Tells Android which theme the app uses, so the next launch screen is drawn in it and not the system's. Android keeps the
+// choice between runs. Only the signed-in profile's setting is trusted: before that the flow holds defaults
+@Composable
+fun RememberLaunchTheme(mode: ThemeMode, signedIn: Boolean) {
+    val context = LocalContext.current
+    LaunchedEffect(mode, signedIn) {
+        if (!signedIn) return@LaunchedEffect
+        // the profile's own settings may still be loading behind the defaults
+        delay(LAUNCH_THEME_SETTLE_MS)
+        val night = when (mode) {
+            ThemeMode.System -> UiModeManager.MODE_NIGHT_AUTO
+            ThemeMode.Light -> UiModeManager.MODE_NIGHT_NO
+            ThemeMode.Dark -> UiModeManager.MODE_NIGHT_YES
+        }
+        context.getSystemService(UiModeManager::class.java)?.setApplicationNightMode(night)
+    }
+}
+
+private const val LAUNCH_THEME_SETTLE_MS = 400L
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

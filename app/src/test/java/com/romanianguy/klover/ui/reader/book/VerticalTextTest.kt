@@ -32,7 +32,7 @@ class VerticalTextTest {
     @Test
     fun aCustomRuleCanMakeLettersStandUpToo() {
         val text = "ab c年"
-        assertEquals(emptyList<IntRange>(), sidewaysRuns(text, 0, text.length) { !it.isWhitespace() }.filter { text[it.first] != ' ' })
+        assertEquals(emptyList<IntRange>(), sidewaysRuns(text, 0, text.length) { !Character.isWhitespace(it) }.filter { text[it.first] != ' ' })
         assertEquals(listOf(0..3), sidewaysRuns(text, 0, 4))
     }
 
@@ -82,5 +82,84 @@ class VerticalTextTest {
         assertTrue(asksForVertical("<p style='WRITING-MODE : vertical-lr'>x</p>"))
         assertFalse(asksForVertical("<style>p{writing-mode:horizontal-tb}</style><p>x</p>"))
         assertFalse(asksForVertical("<p>nothing about it</p>"))
+    }
+
+    @Test
+    fun aTwoDigitNumberAmongJapaneseStandsInOneCell() {
+        val text = "2026年12月5日の10時"
+        // 2026 is too long, 12 and 10 are two digits, 5 is one
+        assertEquals(listOf(5 until 7, 11 until 13), tateChuYoko(text, 0, text.length).map { it.first until it.last + 1 }.filter { it.first >= 5 })
+        assertEquals(listOf(5 until 7, 11 until 13), tateChuYoko(text, 0, text.length).map { it.first until it.last + 1 })
+    }
+
+    @Test
+    fun aNumberInsideAWordOrCutByALineEndIsLeftAlone() {
+        assertEquals(emptyList<IntRange>(), tateChuYoko("abc12def", 0, 8))
+        assertEquals(emptyList<IntRange>(), tateChuYoko("A1B", 0, 3))
+        // the line ends between the digits of a longer number
+        assertEquals(emptyList<IntRange>(), tateChuYoko("日123日", 0, 3))
+    }
+
+    @Test
+    fun theDigitsOfAGroupedNumberAreNotLeftInTheSidewaysPart() {
+        val text = "日12日"
+        val runs = sidewaysRuns(text, 0, text.length, also = { it in 1..2 })
+        assertEquals(emptyList<IntRange>(), runs)
+    }
+
+    @Test
+    fun aNumberWithADecimalPointOrColonIsNotTwoDigitsInACell() {
+        assertEquals(emptyList<IntRange>(), tateChuYoko("日3.14日", 0, 6))
+        assertEquals(emptyList<IntRange>(), tateChuYoko("日12.5日", 0, 6))
+        assertEquals(emptyList<IntRange>(), tateChuYoko("日12:30日", 0, 7))
+        assertEquals(listOf(1..2), tateChuYoko("日12,日", 0, 5))
+    }
+
+    @Test
+    fun charactersBeyondTheFirstPlaneStandUprightAsOne() {
+        val kanji = "𠮷"
+        assertEquals(2, kanji.length)
+        assertTrue(isUprightCode(kanji.codePointAt(0)))
+        assertTrue(hasUpright("a${kanji}b"))
+        assertFalse(hasUpright("a😀b"))
+        // the pair is never cut: the runs on either side of it are whole
+        assertEquals(listOf(0..0, 3..3), sidewaysRuns("a${kanji}b", 0, 4))
+    }
+
+    @Test
+    fun aKanaMarkStaysWithItsBaseCharacter() {
+        assertFalse(isUpright('゙'))
+        assertFalse(isUpright('゚'))
+        val text = "がぱ"
+        assertEquals(emptyList<IntRange>(), sidewaysRuns(text, 0, text.length))
+        // after a letter the mark is part of the sideways letter
+        assertEquals(listOf(0..1), sidewaysRuns("a゙", 0, 2))
+    }
+
+    @Test
+    fun anAccentAndAnEmojiAreEachOneCharacterForLetters() {
+        val all = { cp: Int -> !Character.isWhitespace(cp) }
+        assertEquals(2, clusterEnd("éx", 0, 3))
+        assertEquals(2, clusterEnd("😀x", 0, 3))
+        assertEquals(emptyList<IntRange>(), sidewaysRuns("é😀", 0, 4, stands = all))
+        assertEquals(listOf(2..2), sidewaysRuns("é ", 0, 3, stands = all))
+    }
+
+    @Test
+    fun aJoinedEmojiSequenceIsOneCharacterAndNeverRunsPastTheEnd() {
+        val family = "👨‍👩"
+        assertEquals(5, clusterEnd(family + "x", 0, 6))
+        assertEquals(2, clusterEnd(family, 0, 2))
+        assertEquals(listOf("あ", "😀", "é"), characterStrings("あ😀é"))
+    }
+
+    @Test
+    fun aReadingLongerThanItsBaseShrinksToFitDownToAFloor() {
+        assertEquals(1f, rubyScale(2, 100f, 20f), 0f)
+        assertEquals(0.75f, rubyScale(4, 60f, 20f), 0.0001f)
+        assertEquals(0.95f, rubyScale(3, 59f, 20f), 0.0001f)
+        // too long even at the floor: it stops shrinking there
+        assertEquals(0.6f, rubyScale(10, 60f, 20f), 0.0001f)
+        assertEquals(0.6f, rubyScale(0, 60f, 20f), 0.0001f)
     }
 }

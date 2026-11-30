@@ -20,7 +20,7 @@ private val SKIPPED = setOf(
     "canvas",
     "object",
     "iframe",
-    // ruby: the small reading is dropped, the word stays
+    // ruby: the small reading is kept by the ruby element itself, not walked as text
     "rt",
     "rp",
 )
@@ -76,6 +76,7 @@ private val VERTICAL_WRITING = Regex("writing-mode\\s*:\\s*vertical-(rl|lr)", Re
 internal fun asksForVertical(html: String): Boolean = VERTICAL_WRITING.containsMatchIn(html)
 
 private const val MAX_NOTES = 400
+private const val MAX_CELL_PICTURES = 6
 private const val MAX_NOTE_CHARS = 900
 private val NOTE_TAGS = setOf("aside", "li", "p", "div", "section", "span", "dd", "blockquote", "td")
 
@@ -115,6 +116,10 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
 
     private var firstLetter: Ctx? = null
 
+    // the first letter being gathered is a drop cap, and how long the drop cap of the block being gathered is
+    private var firstLetterDrop = false
+    private var openDrop = 0
+
     private val paths = PathMaker()
 
     // the element whose text opened the block being gathered
@@ -147,7 +152,7 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
             when (b) {
                 is TextBlock -> out += place(b)
                 is TableBlock -> out += TableBlock(
-                    b.rows.map { row -> row.map { c -> c.block?.let { TableCell(place(it), c.span, c.header) } ?: c } },
+                    b.rows.map { row -> row.map { c -> c.block?.let { TableCell(place(it), c.span, c.header, c.rows, c.images) } ?: c } },
                 )
                 else -> out += b
             }
@@ -201,6 +206,11 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
                 return
             }
 
+            "ruby" -> {
+                ruby(el, ctxOf(el, tag, parent, false, decl))
+                return
+            }
+
             "hr" -> {
                 flush()
                 add(RuleBlock)
@@ -223,7 +233,11 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
             if (isBlock && tag !in CONTAINERS) {
                 styles.resolvePseudo(el, "first-letter")?.let { d ->
                     val own = ctxOf(el, "span", c, false, d)
-                    firstLetter = own.copy(fmt = own.fmt.copy(sizeRel = own.fmt.sizeRel.coerceAtMost(MAX_INITIAL)))
+                    // floated left (or asked for with initial-letter) it is a drop cap and may be bigger than a line
+                    val drop = d["float"]?.trim()?.lowercase() == "left" || d.containsKey("initial-letter")
+                    val size = if (drop && own.fmt.sizeRel < MIN_DROP_CAP) MIN_DROP_CAP else own.fmt.sizeRel
+                    firstLetterDrop = drop
+                    firstLetter = own.copy(fmt = own.fmt.copy(sizeRel = size.coerceAtMost(if (drop) MAX_DROP_CAP else MAX_INITIAL)))
                 }
             }
             generated(el, "before", c)
@@ -639,6 +653,48 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
         return true
     }
 
+    // The word stays in the text, each stretch of it carrying the reading that follows it (<rt>); the readings are not part of
+    // the text, so searching and reading aloud see only the word
+    private fun ruby(el: Element, ctx: Ctx) {
+        // like walk() for text, the element the block's first text came from
+        if (open == null && buf.isEmpty()) owner = el.parent()
+        val base = StringBuilder()
+        fun put(reading: String?) {
+            if (base.isBlank()) {
+                base.setLength(0)
+                return
+            }
+            val own = reading?.trim()?.takeIf { it.isNotEmpty() }
+            if (own == null) {
+                append(base.toString(), ctx)
+            } else {
+                append(base.toString().trim(), ctx.copy(fmt = ctx.fmt.copy(ruby = own)))
+            }
+            base.setLength(0)
+        }
+        for (child in el.childNodes()) {
+            when {
+                child is TextNode -> base.append(child.wholeText)
+                child is Element && child.normalName() == "rt" -> put(child.text())
+                child is Element && (child.normalName() == "rp" || child.normalName() == "rtc") -> Unit
+                child is Element -> base.append(rubyBase(child))
+            }
+        }
+        put(null)
+    }
+
+    // the text of a base element, without any readings nested in it
+    private fun rubyBase(el: Element): String {
+        val out = StringBuilder()
+        for (child in el.childNodes()) {
+            when {
+                child is TextNode -> out.append(child.wholeText)
+                child is Element && child.normalName() !in RUBY_READINGS -> out.append(rubyBase(child))
+            }
+        }
+        return out.toString()
+    }
+
     private fun image(el: Element, decl: Map<String, String>) {
         val src = el.attr("src").trim()
         if (src.isBlank()) return
@@ -730,7 +786,7 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
                 if (c.normalName() != "td" && c.normalName() != "th") continue
                 val made = cell(c, parent) ?: continue
                 fillReaching()
-                val down = c.attr("rowspan").toIntOrNull()?.coerceIn(1, 50) ?: 1
+                val down = made.rows
                 if (down > 1) reaching[column] = (down - 1) to made.span
                 cells += made
                 column += made.span
@@ -748,9 +804,13 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
         val outer = parent.copy(indent = 0, indentBook = 0, leftEm = 0f, rightEm = 0f, firstEm = null, hang = 0f)
         val ctx = ctxOf(c, tag, outer, isBlock = true, decl = decl)
         val align = ctx.align ?: if (tag == "th") Align.Center else null
-        val inner = textOnly(SectionParser(styles).fragment(c, ctx.copy(align = align)))
+        val content = SectionParser(styles).fragment(c, ctx.copy(align = align))
         val span = c.attr("colspan").toIntOrNull()?.coerceIn(1, 12) ?: 1
-        return TableCell(join(inner, '\n'), span, tag == "th")
+        val down = c.attr("rowspan").toIntOrNull()?.coerceIn(1, 50) ?: 1
+        return TableCell(
+            join(textOnly(content), '\n'), span, tag == "th", down,
+            content.filterIsInstance<ImageBlock>().take(MAX_CELL_PICTURES),
+        )
     }
 
     // a cell holds text only, so a table inside one becomes a line per row
@@ -846,9 +906,13 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
         val initial = firstLetter
         if (initial != null && text.isNotBlank()) {
             firstLetter = null
+            val drop = firstLetterDrop
+            firstLetterDrop = false
             val cut = initialLength(text)
             if (cut > 0) {
                 appendRaw(text.substring(0, cut), initial)
+                // only when the letter opened the block: a drop cap in the middle of something would have nothing to sink into
+                if (drop && buf.length == cut) openDrop = cut
                 appendRaw(text.substring(cut), ctx)
                 return
             }
@@ -875,7 +939,8 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
         val start = buf.length
         buf.append(text)
         val last = spans.lastOrNull()
-        if (last != null && last.end == start && last.fmt == ctx.fmt) {
+        // two ruby words next to each other keep their own readings
+        if (last != null && last.end == start && last.fmt == ctx.fmt && ctx.fmt.ruby == null) {
             spans[spans.lastIndex] = Span(last.start, buf.length, last.fmt)
         } else {
             spans += Span(start, buf.length, ctx.fmt)
@@ -891,19 +956,33 @@ private class SectionParser(private val styles: BookCss.Cascade, private val fon
             val kept = spans.mapNotNull { s ->
                 if (s.start >= end) null else if (s.end > end) Span(s.start, end, s.fmt) else s
             }
-            add(TextBlock(text, kept, ctx.kind, ctx.scale, ctx.indent, ctx.align, ctx.hang, 0, openBox, path = owner?.let(paths::blockOf)))
+            add(
+                TextBlock(
+                    text, kept, ctx.kind, ctx.scale, ctx.indent, ctx.align, ctx.hang, 0, openBox,
+                    path = owner?.let(paths::blockOf),
+                    dropLength = if (openDrop < end) openDrop else 0,
+                ),
+            )
         }
         buf.setLength(0)
         spans.clear()
         open = null
         owner = null
         firstLetter = null
+        firstLetterDrop = false
+        openDrop = 0
     }
 
     private companion object {
         val NOTE_MARK = Regex("[\\[(]?[0-9]{1,3}[\\])]?|[*\u2020\u2021\u00a7#]{1,3}")
         // a big first letter stays on its line (it isn't a real drop cap)
         const val MAX_INITIAL = 2.4f
+
+        // a drop cap is at least this big, so it has something to sink, and at most this
+        const val MIN_DROP_CAP = 2.4f
+        const val MAX_DROP_CAP = 4f
+
+        val RUBY_READINGS = setOf("rt", "rp", "rtc")
 
         const val SMALL_DP = 56f
         val INLINE_CLASSES = listOf("inline", "emoji", "icon", "glyph", "gaiji", "symbol", "smiley", "char")

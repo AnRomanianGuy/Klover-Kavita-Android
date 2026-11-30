@@ -59,6 +59,7 @@
             android:layout_marginStart="8dp">
 
             <ImageView
+                android:id="@+id/widget_play_cookie"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:contentDescription="@null"
@@ -66,6 +67,7 @@
                 android:tint="@color/widget_primary" />
 
             <ImageView
+                android:id="@+id/widget_play_icon"
                 android:layout_width="24dp"
                 android:layout_height="24dp"
                 android:layout_gravity="center"

@@ -20,6 +20,8 @@ import com.romanianguy.klover.data.lookup.ChapterLookup
 import com.romanianguy.klover.data.lookup.VolumeCovers
 import com.romanianguy.klover.data.marks.MarkKind
 import com.romanianguy.klover.data.marks.MarkQueue
+import com.romanianguy.klover.data.marks.PendingProgress
+import com.romanianguy.klover.data.marks.ProgressQueue
 import com.romanianguy.klover.data.marks.PendingMark
 import com.romanianguy.klover.data.network.KavitaApi
 import com.romanianguy.klover.data.network.KavitaJson
@@ -131,6 +133,20 @@ val appModule = module {
             },
         )
     }
+    single {
+        val storage = get<AccountStorage>()
+        val repo = get<ReaderRepository>()
+        ProgressQueue(
+            store = AccountStore(
+                storage, "pending-progress.json",
+                ListSerializer(PendingProgress.serializer()),
+                emptyList(), get(),
+            ),
+            scope = get(),
+            accountKey = { storage.key.value },
+            send = { repo.saveProgress(it) },
+        )
+    }
     // public catalogues are asked through a client of their own: it never carries the Kavita sign-in
     single(named("public")) {
         OkHttpClient.Builder()
@@ -203,7 +219,7 @@ val appModule = module {
     viewModel { params ->
         ReaderViewModel(
             params.get<ReaderArgs>(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
-            get(),
+            get(), get(),
         )
     }
     viewModel { DownloadsViewModel(get(), get()) }

@@ -24,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.security.MessageDigest
 import java.text.DateFormat
 import java.time.ZoneId
@@ -31,6 +32,29 @@ import java.time.ZonedDateTime
 import java.util.Date
 import java.util.Locale
 import kotlin.system.measureTimeMillis
+
+// the host of the server's address without brackets, or null when the address does not parse
+internal fun serverHost(url: String?): String? = url?.toHttpUrlOrNull()?.host?.takeIf { it.isNotBlank() }
+
+private val IPV6 = Regex(
+    """\[[0-9a-fA-F:.]*:[0-9a-fA-F:.]*](:\d+)?""" +
+        """|(?<![\w:])(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}(?![\w:])""" +
+        """|(?<![\w:])[0-9a-fA-F]{0,4}(?::[0-9a-fA-F]{1,4}){0,6}::(?:[0-9a-fA-F]{1,4}(?::[0-9a-fA-F]{1,4}){0,6})?(?![\w:])""",
+)
+
+// [scrub] with the IPv6 addresses taken out as well
+internal fun scrubbed(text: String, limit: Int = Int.MAX_VALUE): String = scrub(text.replace(IPV6, "<address>"), limit)
+
+// a message that quotes the server's name is cleaned unless the address is switched on; other addresses always are
+internal fun cleanServer(text: String, host: String?, includeServer: Boolean): String {
+    var clean = text
+    if (!includeServer && host != null && host.length >= MIN_HOST) {
+        clean = clean.replace(Regex("(?<![\\w-])" + Regex.escape(host) + "(?![\\w-])", RegexOption.IGNORE_CASE), "<server>")
+    }
+    return clean.replace(IPV6, "<address>")
+}
+
+private const val MIN_HOST = 3
 
 // gathers what helps to find a bug, on this phone and only when the reader asks. The one request it makes is the ordinary
 // "which Kavita version are you" call to the reader's own server; nothing is sent to anyone else
@@ -84,8 +108,8 @@ class DiagnosticsCollector(
     private suspend fun serverSection(includeServer: Boolean): ReportSection {
         val session = sessions.current ?: return ReportSection("Server", listOf("Signed in: no"))
         val url = session.serverUrl
-        val host = url.substringAfter("://").substringBefore('/').substringBefore(':')
-        val lines = mutableListOf("Signed in: yes", "Connection: ${if (url.startsWith("https")) "https" else "http"}, ${addressKind(host)}")
+        val kind = serverHost(url)?.let(::addressKind) ?: "unknown address"
+        val lines = mutableListOf("Signed in: yes", "Connection: ${if (url.startsWith("https")) "https" else "http"}, $kind")
         if (includeServer) lines += "Address: $url"
 
         var failure: String? = null
@@ -167,6 +191,7 @@ class DiagnosticsCollector(
                 "weight ${s.bookWeight}, theme ${s.bookTheme}, spacing ${s.bookLineSpacing}, margins ${s.bookMarginDp}, " +
                 "justify ${s.bookJustify.state()}, hyphenate ${s.bookHyphenate.state()}, book styles ${s.bookStyles.state()}, " +
                 "tabletop ${s.tabletopMode.state()}, read aloud ${s.ttsSpeed}x",
+            experimentalLine(s),
             "Other: downloads wifi only ${s.downloadWifiOnly.state()}, ${s.downloadParallel} at once, " +
                 "smart downloads ${s.smartDownloads.state()}, data saver ${s.dataSaver.state()}, incognito ${s.incognito.state()}, " +
                 "queue marks ${s.queueMarks.state()}, chapter lookup ${s.chapterLookup.state()}, " +
@@ -184,7 +209,7 @@ class DiagnosticsCollector(
             "Downloads: ${done.size} done (${done.sumOf { it.bytes } / MB} MB), " +
                 "${entries.size - done.size - failed.size} waiting or running, ${failed.size} failed",
         )
-        failed.mapNotNull { it.error }.map { scrub(it, 120) }.distinct().take(3).forEach { lines += "Download error: $it" }
+        failed.mapNotNull { it.error }.map { scrubbed(it, 120) }.distinct().take(3).forEach { lines += "Download error: $it" }
         val outcomes = accuracy.data.first().outcomes
         val checked = outcomes.values.sumOf { it.n }
         val overall = overallProfile(outcomes)
@@ -198,15 +223,14 @@ class DiagnosticsCollector(
 
     private fun problemSection(now: Long, includeServer: Boolean): ReportSection {
         val lines = mutableListOf<String>()
-        val host = sessions.current?.serverUrl?.substringAfter("://")?.substringBefore('/')?.substringBefore(':')
-        // a message that quotes the server's name is cleaned unless the address is switched on
-        fun clean(text: String) = if (!includeServer && !host.isNullOrBlank()) text.replace(host, "<server>") else text
+        val host = serverHost(sessions.current?.serverUrl)
+        fun clean(text: String) = cleanServer(text, host, includeServer)
         problems.lastCrash()?.let { crash ->
             lines += "Last crash: ${ago(now - crash.at)}, in version ${crash.build}"
             lines += clean(crash.text).lines().map { "    $it" }
         }
         for (exit in recentExits()) {
-            val detail = scrub(exit.description.orEmpty(), 80).let { if (it.isBlank()) "" else " ($it)" }
+            val detail = scrubbed(exit.description.orEmpty(), 80).let { if (it.isBlank()) "" else " ($it)" }
             lines += "Ended by the system: ${ago(now - exit.timestamp)}, ${exitName(exit.reason)}$detail"
         }
         for (problem in problems.recent().asReversed()) {

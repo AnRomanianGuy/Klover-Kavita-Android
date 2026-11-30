@@ -73,6 +73,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.romanianguy.klover.R
 import com.romanianguy.klover.data.prefs.MotionStyle
+import com.romanianguy.klover.ui.common.CookieBadge
 import com.romanianguy.klover.ui.common.KloverSwitch
 import com.romanianguy.klover.ui.common.LocalAppSettings
 import com.romanianguy.klover.ui.common.PageSheet
@@ -182,19 +183,10 @@ private fun ReportSheet(report: ReportUi, viewModel: AboutViewModel) {
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun Badge(icon: androidx.compose.ui.graphics.vector.ImageVector, container: Color, content: Color, size: Int = 48) {
-    Box(Modifier.size(size.dp), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(size.dp).clip(MaterialShapes.Cookie9Sided.toShape()).background(container))
-        Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size((size / 2).dp))
-    }
-}
-
 @Composable
 private fun ReportHeader(modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Badge(Icons.Outlined.BugReport, MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, size = 56)
+        CookieBadge(Icons.Outlined.BugReport, MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer, size = 56)
         Column {
             Text(stringResource(R.string.about_report_title), style = MaterialTheme.typography.headlineSmall)
             Text(
@@ -210,7 +202,7 @@ private fun ReportHeader(modifier: Modifier = Modifier) {
 private fun WarningCard(modifier: Modifier = Modifier) {
     Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.errorContainer, modifier = modifier) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Top) {
-            Badge(Icons.Outlined.Warning, MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError, size = 40)
+            CookieBadge(Icons.Outlined.Warning, MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError, size = 40)
             Text(
                 stringResource(R.string.about_report_notice),
                 style = MaterialTheme.typography.bodyMedium,

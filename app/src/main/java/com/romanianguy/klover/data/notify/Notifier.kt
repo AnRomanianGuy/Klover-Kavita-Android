@@ -10,8 +10,9 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.romanianguy.klover.MainActivity
 import com.romanianguy.klover.R
+import com.romanianguy.klover.data.chapters.numberedTitle
 
-class NewChapterNotice(val seriesId: Int, val name: String, val cover: Bitmap?)
+class NewChapterNotice(val seriesId: Int, val name: String, val cover: Bitmap?, val newest: NewestUnread? = null)
 
 // opens a series page from a notification
 object OpenSeriesIntent {
@@ -46,7 +47,7 @@ class Notifier(private val context: Context) {
                 id,
                 base(CHANNEL_NEW_CHAPTERS)
                     .setContentTitle(notice.name)
-                    .setContentText(context.getString(R.string.notify_new_chapter))
+                    .setContentText(newChapterText(notice.newest))
                     .setLargeIcon(notice.cover)
                     .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
                     .setContentIntent(openSeries(id, notice.seriesId, account))
@@ -70,6 +71,13 @@ class Notifier(private val context: Context) {
                     .build(),
             )
         }
+    }
+
+    // "Chapter 45 was added" when the newest unread chapter is known, else the plain notice
+    private fun newChapterText(newest: NewestUnread?): String {
+        if (newest == null) return context.getString(R.string.notify_new_chapter)
+        val label = context.getString(if (newest.volume) R.string.series_volume else R.string.series_chapter)
+        return context.getString(R.string.notify_new_named, numberedTitle(label, newest.value))
     }
 
     fun downloadFinished(seriesId: Int, name: String, downloaded: Int, failed: Int, account: String) {

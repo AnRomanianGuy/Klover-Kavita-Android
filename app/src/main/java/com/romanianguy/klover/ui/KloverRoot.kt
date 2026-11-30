@@ -31,6 +31,7 @@ import com.romanianguy.klover.ui.navigation.TopLevelDestination
 import com.romanianguy.klover.ui.profiles.ProfilePicker
 import com.romanianguy.klover.ui.profiles.ProfilePickerHost
 import com.romanianguy.klover.ui.theme.KloverTheme
+import com.romanianguy.klover.ui.theme.RememberLaunchTheme
 import org.koin.compose.koinInject
 
 private enum class Kind { Loading, SignedOut, SignedIn }
@@ -54,6 +55,7 @@ fun KloverRoot(onReady: () -> Unit = {}) {
         is SessionState.SignedIn -> Stage(Kind.SignedIn, accountKey(s.session))
     }
 
+    RememberLaunchTheme(settings.themeMode, signedIn = sessionState is SessionState.SignedIn)
     KloverTheme(settings) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             AnimatedContent(

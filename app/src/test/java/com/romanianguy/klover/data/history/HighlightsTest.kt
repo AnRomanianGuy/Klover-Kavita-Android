@@ -36,6 +36,31 @@ class HighlightsTest {
     }
 
     @Test
+    fun aHighlightSurvivesAnotherEditionsSpacingAndQuotes() {
+        val words = "She said “it’s a bright cold day” to him"
+        val older = "Chapter one. $words, and walked on."
+        val newer = "Chapter one. She  said \"it's a Bright cold day\" to him, and walked on."
+        val found = mark(older.indexOf(words), words).anchoredIn(newer)!!
+        assertEquals("She  said \"it's a Bright cold day\" to him", newer.substring(found.first, found.last + 1))
+    }
+
+    @Test
+    fun aHighlightFollowsItsStartAndEndWhenAWordInTheMiddleChanged() {
+        val words = "the clocks were striking thirteen and nobody in the street looked up at all"
+        val older = "It was a bright cold day, $words. Then it rained."
+        val newer = "It was a bright cold day, the clocks were striking thirteen and hardly anybody in the street looked up at all. Then it rained."
+        val found = mark(older.indexOf(words), words).anchoredIn(newer)!!
+        val shown = newer.substring(found.first, found.last + 1)
+        assertEquals(true, shown.startsWith("the clocks were striking") && shown.endsWith("looked up at all"))
+    }
+
+    @Test
+    fun aHighlightWhoseWordsAreGoneForGoodIsNotDrawn() {
+        val words = "something that is not in this edition at all, with enough words to matter"
+        assertNull(mark(5, words).anchoredIn(speech))
+    }
+
+    @Test
     fun ofTwoPlacesWithTheSameWordsTheNearerOneWins() {
         val twice = "the cat sat. the cat ran."
         val second = twice.lastIndexOf("the cat")
@@ -53,6 +78,58 @@ class HighlightsTest {
         val long = "word ".repeat(300)
         val made = BookHighlight(1L, 7, 2, "S", "T", 0, 0, long.length, shortened(long), 0, "", 0L)
         assertEquals(0 until long.length, made.anchoredIn(long))
+    }
+
+    @Test
+    fun aLongHighlightKeepsItsFullLengthAfterAnEditionChange() {
+        val passage = (0 until 150).joinToString(" ") { "word$it" }
+        val older = "Intro. $passage Outro."
+        val newer = "Intro.  ${passage.replaceFirst("word0", "WORD0")} Outro."
+        val made = BookHighlight(1L, 7, 2, "S", "T", 0, 7, 7 + passage.length, shortened(passage), 0, "", 0L)
+        val start = newer.indexOf("WORD0")
+        assertEquals(start until start + passage.length, made.anchoredIn(newer))
+        assertEquals(7 until 7 + passage.length, made.anchoredIn(older))
+    }
+
+    @Test
+    fun aRepeatedStartDoesNotHideTheRightPassage() {
+        val words = "the ship left the harbour at dawn and sailed north along the coast for three days"
+        val older = "Prologue. $words. The end."
+        val decoy = "the ship left the harbour at dawn but then it turned back"
+        val real = "the ship left the harbour at dawn and sailed far north along the coast for three days"
+        val newer = "Prologue. $decoy. ${"filler ".repeat(50)}$real. The end."
+        val found = mark(older.indexOf(words), words).anchoredIn(newer)!!
+        assertEquals(newer.indexOf(real), found.first)
+        assertEquals(true, newer.substring(found.first, found.last + 1).endsWith("for three days"))
+    }
+
+    @Test
+    fun aShortPhraseIsNotPlacedOnAFarAwayLookAlike() {
+        val words = "the quick fox"
+        val far = "x".repeat(6000) + " The  Quick Fox jumps."
+        assertNull(mark(0, words).anchoredIn(far))
+        val near = "Start. " + "x".repeat(100) + " The  Quick Fox jumps."
+        assertEquals(near.indexOf("The"), mark(0, words).anchoredIn(near)!!.first)
+        assertNull(mark(0, "the cat").anchoredIn("THE CAT sat."))
+    }
+
+    @Test
+    fun koreanSyllablesWithTheSameFirstSoundAreNotTheSamePlace() {
+        val words = "한국어로 쓰인 오래된 책의 이야기"
+        assertNull(mark(0, words).anchoredIn("하구어로 쓰이 오러데 책의 이야기"))
+    }
+
+    @Test
+    fun voicedAndPlainKanaAreNotTheSamePlace() {
+        val words = "がっこうへいきますそしてかえります"
+        assertNull(mark(0, words).anchoredIn("かっこうへいきますそしてかえります"))
+    }
+
+    @Test
+    fun accentsAndCapitalsStillMatchLoosely() {
+        val words = "the café by the river was closed"
+        val book = "The  CAFE by the river was closed"
+        assertEquals(0 until book.length, mark(0, words).anchoredIn(book))
     }
 
     @Test

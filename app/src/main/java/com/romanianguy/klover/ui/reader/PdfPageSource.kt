@@ -10,6 +10,7 @@ import android.util.LruCache
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
@@ -25,10 +26,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.graphics.createBitmap
@@ -48,10 +52,12 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 import java.io.Closeable
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 
 private const val RENDER_WIDTH = 1500
 
 private const val SETTLE_MILLIS = 140L
+private const val FIRST_SETTLE_MILLIS = 40L
 
 // no rendered page is taller than this: a long-strip PDF page would otherwise ask for a bitmap of hundreds of
 // megabytes
@@ -86,6 +92,8 @@ internal fun tileSpec(
     offset: Offset,
     margin: Float = 0.1f,
     maxPixels: Long = 16_000_000L,
+    // where the shown part of the page starts in the page, in points, when the page is drawn trimmed
+    origin: Offset = Offset.Zero,
 ): TileSpec? {
     if (scale < SHARP_FROM || image.width < 1f || image.height < 1f) return null
     fun toArea(p: Offset) = center + (p - center - offset) / scale
@@ -103,12 +111,31 @@ internal fun tileSpec(
         h *= shrink
     }
     val points = Rect(
-        (tile.left - image.left) / image.width * pageSize.width,
-        (tile.top - image.top) / image.height * pageSize.height,
-        (tile.right - image.left) / image.width * pageSize.width,
-        (tile.bottom - image.top) / image.height * pageSize.height,
+        origin.x + (tile.left - image.left) / image.width * pageSize.width,
+        origin.y + (tile.top - image.top) / image.height * pageSize.height,
+        origin.x + (tile.right - image.left) / image.width * pageSize.width,
+        origin.y + (tile.bottom - image.top) / image.height * pageSize.height,
     )
     return TileSpec(tile, points, IntSize(w.roundToInt().coerceAtLeast(1), h.roundToInt().coerceAtLeast(1)))
+}
+
+// the trimmed part of a soft picture in whole pixels; the picture and the sharp tile both cut at these edges
+internal fun roundedCrop(scan: PageScan, width: Int, height: Int): IntRect {
+    val left = (scan.left * width).roundToInt().coerceIn(0, width - 1)
+    val top = (scan.top * height).roundToInt().coerceIn(0, height - 1)
+    val right = (scan.right * width).roundToInt().coerceIn(left + 1, width)
+    val bottom = (scan.bottom * height).roundToInt().coerceIn(top + 1, height)
+    return IntRect(left, top, right, bottom)
+}
+
+// what part of a page of [full] points is on show, as its size and where it starts, when the soft picture of
+// [softSize] pixels is cut to [crop]
+internal fun shownPart(full: IntSize, crop: IntRect?, softSize: IntSize): Pair<Size, Offset> {
+    if (crop == null || softSize.width < 1 || softSize.height < 1) return Size(full.width.toFloat(), full.height.toFloat()) to Offset.Zero
+    val w = softSize.width.toFloat()
+    val h = softSize.height.toFloat()
+    val size = Size(full.width * crop.width / w, full.height * crop.height / h)
+    return size to Offset(full.width * crop.left / w, full.height * crop.top / h)
 }
 
 private class Tile(val bitmap: Bitmap, val area: Rect)
@@ -135,25 +162,63 @@ class PdfPageSource private constructor(
         override fun sizeOf(key: Int, value: Bitmap): Int = value.byteCount
     }
 
+    // where the content of a page lies, found once from the soft picture and kept for as long as the file is open
+    private val scans = ConcurrentHashMap<Int, PageScan>()
+
+    private suspend fun scanOf(page: Int, bitmap: Bitmap): PageScan = scans[page] ?: withContext(Dispatchers.Default) {
+        val (luma, w, h) = bitmap.grayGrid()
+        scanPage(luma, w, h)
+    }.also { scans[page] = it }
+
+    @Composable
+    override fun Page(page: Int, alignment: Alignment, modifier: Modifier) = PdfPage(page, alignment, modifier, strip = false)
+
+    // a strip shows the whole page at its own shape, like the picture pages do: no trimming, no stretched tones
+    @Composable
+    override fun StripPage(page: Int, modifier: Modifier) =
+        PdfPage(page, Alignment.Center, modifier.aspectRatio(aspectRatio(page) ?: DEFAULT_PAGE_RATIO), strip = true)
+
     @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     @Composable
-    override fun Page(page: Int, alignment: Alignment, modifier: Modifier) {
+    private fun PdfPage(page: Int, alignment: Alignment, modifier: Modifier, strip: Boolean) {
         var bitmap by remember(page) { mutableStateOf(cache[page]) }
         LaunchedEffect(page) { if (bitmap == null) bitmap = render(page) }
         var box by remember { mutableStateOf(IntSize.Zero) }
+        val look = LocalImageTreatment.current
+        var scan by remember(page) { mutableStateOf(scans[page]) }
+        val wanted = !strip && (look.trim || look.auto)
+        LaunchedEffect(page, bitmap, wanted) {
+            val soft = bitmap
+            if (wanted && soft != null && scan == null) scan = scanOf(page, soft)
+        }
+        // trimmed: only the part of the page with content is shown, so the margins are gone
+        val trim = if (!strip && look.trim) scan?.takeIf { it.trims } else null
+        val filter = look.filter(if (strip) null else scan)
+        val current = bitmap
+        val softSize = current?.let { IntSize(it.width, it.height) } ?: IntSize.Zero
+        val crop = if (trim != null && current != null) roundedCrop(trim, softSize.width, softSize.height) else null
 
         Box(modifier.onSizeChanged { box = it }, contentAlignment = Alignment.Center) {
-            bitmap?.let {
+            bitmap?.let { soft ->
+                val picture = remember(soft, crop) {
+                    val image = soft.asImageBitmap()
+                    if (crop == null) {
+                        BitmapPainter(image)
+                    } else {
+                        BitmapPainter(image, IntOffset(crop.left, crop.top), IntSize(crop.width, crop.height))
+                    }
+                }
                 Image(
-                    bitmap = it.asImageBitmap(),
+                    painter = picture,
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
                     alignment = alignment,
+                    colorFilter = filter,
                     modifier = Modifier.fillMaxSize(),
                 )
             } ?: LoadingIndicator()
             val zoom = LocalPageZoom.current
-            if (zoom != null && bitmap != null) SharpPart(page, alignment, box, zoom)
+            if (zoom != null && bitmap != null) SharpPart(page, alignment, box, zoom, crop, softSize, filter)
         }
     }
 
@@ -161,23 +226,34 @@ class PdfPageSource private constructor(
     // it is anchored to the page, so it stays in place while zooming and panning until a new one replaces it
     @OptIn(FlowPreview::class)
     @Composable
-    private fun SharpPart(page: Int, alignment: Alignment, box: IntSize, zoom: PageZoom) {
-        var tile by remember(page) { mutableStateOf<Tile?>(null) }
+    private fun SharpPart(
+        page: Int,
+        alignment: Alignment,
+        box: IntSize,
+        zoom: PageZoom,
+        crop: IntRect?,
+        softSize: IntSize,
+        filter: ColorFilter?,
+    ) {
+        var tile by remember(page, crop) { mutableStateOf<Tile?>(null) }
         val state = zoom.state
-        LaunchedEffect(page, box) {
-            val size = pageSizes.getOrNull(page) ?: return@LaunchedEffect
-            if (box.width < 1 || box.height < 1 || size.width < 1 || size.height < 1) return@LaunchedEffect
-            val fit = min(box.width.toFloat() / size.width, box.height.toFloat() / size.height)
-            val shown = IntSize((size.width * fit).roundToInt(), (size.height * fit).roundToInt())
+        LaunchedEffect(page, box, crop) {
+            val full = pageSizes.getOrNull(page) ?: return@LaunchedEffect
+            if (box.width < 1 || box.height < 1 || full.width < 1 || full.height < 1) return@LaunchedEffect
+            // the part of the page on show, in points: all of it, or what is left after trimming
+            val (shownPoints, start) = shownPart(full, crop, softSize)
+            val fit = min(box.width.toFloat() / shownPoints.width, box.height.toFloat() / shownPoints.height)
+            val shown = IntSize((shownPoints.width * fit).roundToInt(), (shownPoints.height * fit).roundToInt())
             val at = alignment.align(shown, box, LayoutDirection.Ltr)
             snapshotFlow {
                 val origin = zoom.origin()
                 val image = Rect(origin + Offset(at.x.toFloat(), at.y.toFloat()), Size(shown.width.toFloat(), shown.height.toFloat()))
                 val view = state.region ?: Rect(Offset.Zero, Size(state.size.width.toFloat(), state.size.height.toFloat()))
-                tileSpec(image, Size(size.width.toFloat(), size.height.toFloat()), view, state.bounds.center, state.scale, state.offset)
+                tileSpec(image, shownPoints, view, state.bounds.center, state.scale, state.offset, origin = start)
             }
                 .distinctUntilChanged { a, b -> a?.area == b?.area && a?.pixels == b?.pixels }
-                .debounce(SETTLE_MILLIS)
+                // nothing sharp on the page yet: the soft one shows until this arrives, so do not wait long
+                .debounce { if (tile == null) FIRST_SETTLE_MILLIS else SETTLE_MILLIS }
                 .collectLatest { spec ->
                     if (spec == null) {
                         tile = null
@@ -193,6 +269,7 @@ class PdfPageSource private constructor(
                     t.bitmap.asImageBitmap(),
                     dstOffset = IntOffset(t.area.left.roundToInt(), t.area.top.roundToInt()),
                     dstSize = IntSize(t.area.width.roundToInt(), t.area.height.roundToInt()),
+                    colorFilter = filter,
                 )
             }
         }

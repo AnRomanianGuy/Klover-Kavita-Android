@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
+import com.romanianguy.klover.data.prefs.VerticalText
 import com.romanianguy.klover.R
 import com.romanianguy.klover.ui.common.ErrorState
 import com.romanianguy.klover.ui.common.LoadingState
@@ -307,6 +308,11 @@ internal fun SectionStageHost(
         return
     }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val vertical = when (style.vertical) {
+        VerticalText.Off -> false
+        VerticalText.Books -> stage.showing?.model?.vertical == true
+        VerticalText.All -> true
+    }
     for (slot in listOfNotNull(stage.showing) + stage.standbys.toList() + listOfNotNull(stage.arriving)) {
         key(slot.key) {
             val coming = slot === stage.arriving
@@ -356,10 +362,12 @@ internal fun SectionStageHost(
         val here = stage.showing?.probe?.screen()
         val there = stage.standbys.firstOrNull { it.direction == stage.edgeDirection }?.probe?.screen()
         if (here != null && there != null) {
-            Leaf(here, there, stage.edgeDirection > 0, { stage.edge }, stage, style, images, foldX, windowWidthPx, rtl)
+            Leaf(here, there, stage.edgeDirection > 0, { stage.edge }, stage, style, images, foldX, windowWidthPx, rtl, vertical)
         }
     }
-    stage.turning?.let { t -> Leaf(t.from, t.to, t.forward, { stage.turn.value }, stage, style, images, foldX, windowWidthPx, rtl) }
+    stage.turning?.let { t ->
+        Leaf(t.from, t.to, t.forward, { stage.turn.value }, stage, style, images, foldX, windowWidthPx, rtl, vertical)
+    }
     if (stage.showing == null || (stage.slow && feed.loading)) LoadingState()
 }
 
@@ -377,17 +385,21 @@ private fun Leaf(
     foldX: Float?,
     windowWidthPx: Float,
     rtl: Boolean,
+    vertical: Boolean,
 ) {
-    val pages = remember(from, to, forward) { BookLayout(if (forward) listOf(from, to) else listOf(to, from)) }
+    val pages = remember(from, to, forward, vertical) {
+        BookLayout(if (forward) listOf(from, to) else listOf(to, from), vertical)
+    }
     FlippingScreens(
         layout = pages,
         current = if (forward) 0 else 1,
         offset = { if (forward) -progress() * windowWidthPx else progress() * windowWidthPx },
         size = IntSize(windowWidthPx.toInt(), 1),
         fold = foldX ?: (windowWidthPx / 2f),
-        rtl = rtl,
+        rtl = rtl || vertical,
         style = style,
         controller = stage.idleController,
         images = images,
+        mirrored = vertical,
     )
 }

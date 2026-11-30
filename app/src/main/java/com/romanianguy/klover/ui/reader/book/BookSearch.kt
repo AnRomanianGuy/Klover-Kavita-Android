@@ -17,7 +17,7 @@ import kotlinx.coroutines.ensureActive
 internal class BookHit(val section: Int, val from: Int, val until: Int, val before: String, val match: String, val after: String)
 
 private const val MIN_QUERY = 2
-private const val MAX_HITS = 400
+private const val MAX_HITS = 2000
 private const val CONTEXT_BEFORE = 36
 private const val CONTEXT_AFTER = 64
 private const val SCAN_AT_ONCE = 4
@@ -110,15 +110,16 @@ internal class BookSearch(private val sections: Int, private val load: suspend (
                 for ((n, speech) in found) {
                     if (speech == null) {
                         unread++
-                    } else if (hits.size < MAX_HITS) {
-                        hits += findIn(speech, text, n, MAX_HITS - hits.size)
-                    } else {
-                        capped = true
+                    } else if (!capped) {
+                        // one more than fits, to know whether anything was left out
+                        val room = MAX_HITS - hits.size
+                        val found = findIn(speech, text, n, room + 1)
+                        capped = found.size > room
+                        hits += found.take(room)
                     }
                     scanned++
                 }
             }
-            if (hits.size >= MAX_HITS) capped = true
         } finally {
             running = false
         }

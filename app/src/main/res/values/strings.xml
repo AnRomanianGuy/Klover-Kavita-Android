@@ -439,6 +439,7 @@
     <string name="notify_channel_downloads_done">Finished downloads</string>
     <string name="notify_channel_downloads_done_hint">A quiet notice when a series has finished downloading.</string>
     <string name="notify_new_chapter">A new chapter was added</string>
+    <string name="notify_new_named">%1$s was added</string>
     <plurals name="notify_new_chapters_summary">
         <item quantity="one">%d series has a new chapter</item>
         <item quantity="other">%d series have new chapters</item>

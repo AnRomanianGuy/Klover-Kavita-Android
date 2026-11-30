@@ -428,13 +428,22 @@ class BookStyleTest {
     fun theFontsABookBringsAreKeptWhenAndroidCanReadThem() {
         val m = parse(
             "<style>@font-face{font-family:'My Font';src:url(a.woff2) format('woff2'), url(Fonts/My.ttf) format('truetype');font-weight:bold}" +
-                " @font-face{font-family:Wide;src:url(w.woff)} p.f{font-family:'My Font', serif} p.w{font-family:Wide}</style>" +
+                " @font-face{font-family:Wide;src:url(w.woff2)} p.f{font-family:'My Font', serif} p.w{font-family:Wide}</style>" +
                 "<p class='f'>one</p><p class='w'>two</p><p>three</p>",
         )
         assertEquals(listOf(EmbeddedFont("my font", "Fonts/My.ttf", bold = true, italic = false)), m.fonts)
         assertEquals("my font", m.texts()[0].spans.single().fmt.font)
         assertNull("a font that cannot be read is not named", m.texts()[1].spans.single().fmt.font)
         assertNull(m.texts()[2].spans.single().fmt.font)
+    }
+
+    @Test
+    fun aWoffFontIsReadAndAWoff2IsNot() {
+        val m = parse(
+            "<style>@font-face{font-family:A;src:url(a.woff2) format('woff2'), url(a.woff) format('woff')}" +
+                " @font-face{font-family:B;src:url(b.woff)} @font-face{font-family:C;src:url(c.woff2)}</style><p>x</p>",
+        )
+        assertEquals(listOf("a.woff", "b.woff"), m.fonts.map { it.src })
     }
 
     @Test

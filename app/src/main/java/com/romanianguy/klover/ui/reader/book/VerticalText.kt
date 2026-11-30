@@ -19,6 +19,8 @@ import androidx.compose.ui.text.drawText
 // whether a character stands upright in a vertical line instead of lying on its side
 internal fun isUpright(c: Char): Boolean {
     val code = c.code
+    // the combining marks of kana go with their base character instead
+    if (code == 0x3099 || code == 0x309A) return false
     return code in 0x2E80..0x9FFF ||
         code in 0xAC00..0xD7AF ||
         code in 0x1100..0x11FF ||
@@ -27,21 +29,127 @@ internal fun isUpright(c: Char): Boolean {
         code in 0xFF00..0xFFEF
 }
 
-// the stretches of text from..until that lie on their side, with no upright character inside
-internal fun sidewaysRuns(text: String, from: Int, until: Int, stands: (Char) -> Boolean = ::isUpright): List<IntRange> {
+// the same for a code point, which is two chars when it is beyond the first plane
+internal fun isUprightCode(cp: Int): Boolean =
+    if (cp < 0x10000) isUpright(cp.toChar()) else cp in 0x1B000..0x1B2FF || cp in 0x1F200..0x1F2FF || cp in 0x20000..0x3134F
+
+internal fun hasUpright(text: String): Boolean {
+    var i = 0
+    while (i < text.length) {
+        val cp = text.codePointAt(i)
+        if (isUprightCode(cp)) return true
+        i += Character.charCount(cp)
+    }
+    return false
+}
+
+private fun joinsPrevious(cp: Int): Boolean {
+    val type = Character.getType(cp)
+    return type == Character.NON_SPACING_MARK.toInt() ||
+        type == Character.ENCLOSING_MARK.toInt() ||
+        type == Character.COMBINING_SPACING_MARK.toInt() ||
+        cp in 0x1F3FB..0x1F3FF
+}
+
+// where the character at [at] ends, never past [until]: a whole code point with the marks and joined characters after it,
+// so a surrogate pair, an accent or an emoji sequence is never taken apart
+internal fun clusterEnd(text: String, at: Int, until: Int): Int {
+    val end = minOf(until, text.length)
+    var i = at + Character.charCount(text.codePointAt(at))
+    while (i < end) {
+        val cp = text.codePointAt(i)
+        if (cp == 0x200D) {
+            i += 1
+            if (i < end) i += Character.charCount(text.codePointAt(i))
+        } else if (joinsPrevious(cp)) {
+            i += Character.charCount(cp)
+        } else {
+            break
+        }
+    }
+    return minOf(i, end)
+}
+
+// the characters of a reading, one string for each, so a pair of chars stays together
+internal fun characterStrings(text: String): List<String> {
+    val out = ArrayList<String>()
+    var i = 0
+    while (i < text.length) {
+        val end = clusterEnd(text, i, text.length)
+        out += text.substring(i, end)
+        i = end
+    }
+    return out
+}
+
+// the stretches of text from..until that lie on their side, with no upright character inside; [also] names places that
+// stand upright whatever their character is. A character stands or lies as a whole, marks and all
+internal fun sidewaysRuns(
+    text: String,
+    from: Int,
+    until: Int,
+    also: (Int) -> Boolean = { false },
+    stands: (Int) -> Boolean = ::isUprightCode,
+): List<IntRange> {
     val runs = ArrayList<IntRange>()
+    val end = minOf(until, text.length)
     var start = -1
-    for (i in from until minOf(until, text.length)) {
-        if (stands(text[i])) {
+    var i = from
+    while (i < end) {
+        val next = clusterEnd(text, i, end)
+        if (stands(text.codePointAt(i)) || (i until next).any(also)) {
             if (start >= 0) runs += start until i
             start = -1
         } else if (start < 0) {
             start = i
         }
+        i = next
     }
-    if (start >= 0) runs += start until minOf(until, text.length)
+    if (start >= 0) runs += start until end
     return runs
 }
+
+// Tate-chu-yoko: a number of two digits in vertical text stands in the space of one character, its digits side by side and
+// upright, instead of lying on its side. These are the places of such numbers within from..until (a longer number, or one
+// that is part of a word, is left alone)
+internal fun tateChuYoko(text: String, from: Int, until: Int): List<IntRange> {
+    val out = ArrayList<IntRange>()
+    var i = from.coerceAtLeast(0)
+    val end = minOf(until, text.length)
+    while (i < end) {
+        if (text[i] !in '0'..'9') {
+            i++
+            continue
+        }
+        var start = i
+        while (start > 0 && text[start - 1] in '0'..'9') start--
+        var stop = i
+        while (stop < text.length && text[stop] in '0'..'9') stop++
+        val alone = (start == 0 || !joinsDigits(text[start - 1])) && (stop >= text.length || !joinsDigits(text[stop])) &&
+            !(start >= 2 && text[start - 1] in NUMBER_JOINERS && text[start - 2] in '0'..'9') &&
+            !(stop + 1 < text.length && text[stop] in NUMBER_JOINERS && text[stop + 1] in '0'..'9')
+        if (stop - start == 2 && alone && start >= from && stop <= end) out += start until stop
+        i = stop
+    }
+    return out
+}
+
+// a letter of a word (not an upright character) makes the digits next to it part of that word
+private fun joinsDigits(c: Char) = c.isLetter() && !isUpright(c)
+
+// digits on both sides of one of these are one number (3.14, 12:30), not two digits to stand in a cell
+private const val NUMBER_JOINERS = ".,:"
+
+// how much of its size a reading is drawn at so [count] characters fit in [room] when each is [size] wide: the readings
+// shrink to fit the base, but no further than a floor, past which they overhang instead
+internal fun rubyScale(count: Int, room: Float, size: Float): Float {
+    if (count <= 0 || size <= 0f || room <= 0f) return RUBY_MIN_SCALE
+    val fit = room / (count * size)
+    // rounded down in steps so the same few sizes are measured again and again
+    return (kotlin.math.floor(fit * 20f) / 20f).coerceIn(RUBY_MIN_SCALE, 1f)
+}
+
+private const val RUBY_MIN_SCALE = 0.6f
 
 // where a piece of a frame lands on the screen: the frame is turned about its top right corner onto its page
 internal class TurnedBox(val x: Float, val y: Float, val w: Float, val h: Float)

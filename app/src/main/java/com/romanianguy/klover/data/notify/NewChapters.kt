@@ -1,6 +1,8 @@
 package com.romanianguy.klover.data.notify
 
+import android.os.SystemClock
 import com.romanianguy.klover.data.covers.CoverBitmaps
+import com.romanianguy.klover.data.model.SeriesDetailDto
 import com.romanianguy.klover.data.model.SeriesDto
 import com.romanianguy.klover.data.prefs.SettingsStore
 import com.romanianguy.klover.data.repo.LibraryRepository
@@ -8,10 +10,12 @@ import com.romanianguy.klover.data.session.AccountStorage
 import com.romanianguy.klover.data.session.AccountStore
 import com.romanianguy.klover.data.session.SessionManager
 import com.romanianguy.klover.data.session.SessionState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.abs
 import kotlinx.serialization.Serializable
 
 // what we knew about a series at the last check
@@ -33,6 +37,28 @@ fun hasNewChapter(before: SeenSeries?, now: SeenSeries): Boolean {
     if (before == null) return false
     return now.pages > before.pages || (now.added.isNotEmpty() && now.added > before.added)
 }
+
+// The newest chapter (or the volume, when chapters have no number of their own) that has not been started: what a notice
+// names. It is the newest unread one, which is the new one most of the time but not always; null when it cannot be told
+class NewestUnread(val volume: Boolean, val value: String)
+
+fun newestUnread(detail: SeriesDetailDto): NewestUnread? {
+    val all = detail.volumes.flatMap { v -> v.chapters.filterNot { it.isSpecial }.map { it to v } } +
+        detail.chapters.filterNot { it.isSpecial }.map { it to null }
+    val (chapter, volume) = all.maxByOrNull { it.first.sortOrder } ?: return null
+    if (chapter.pagesRead > 0) return null
+    val number = chapter.number?.trim().orEmpty()
+    // 0 is what older Kavita gives a chapter inside a volume, so it names nothing
+    val numbered = number.toFloatOrNull()?.let { it > 0f && abs(it) < NO_NUMBER } ?: false
+    return when {
+        numbered -> NewestUnread(false, number)
+        volume != null && volume.number > 0 -> NewestUnread(true, volume.number.toString())
+        else -> null
+    }
+}
+
+// Kavita writes a chapter that has no number as -100000
+private const val NO_NUMBER = 99_999f
 
 enum class CheckResult { Done, Skipped, Failed }
 
@@ -78,8 +104,24 @@ class NewChapters(
 
         val news = shelf.filter { hasNewChapter(before.series[it.id], now.getValue(it.id)) }
         if (news.isNotEmpty() && notifier.enabled) {
+            val deadline = SystemClock.elapsedRealtime() + DETAILS_BUDGET_MS
             val notices = news.take(MAX_NOTICES).map { series ->
-                NewChapterNotice(series.id, series.name ?: series.originalName.orEmpty(), covers.series(series.id, COVER_W, COVER_H))
+                // one budget for all the lookups, so a slow server cannot stretch this to every series' full wait
+                val wait = minOf(DETAIL_WAIT_MS, deadline - SystemClock.elapsedRealtime())
+                val newest = if (wait <= 0) {
+                    null
+                } else {
+                    withTimeoutOrNull(wait) {
+                        try {
+                            repo.seriesDetail(series.id)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            null
+                        }
+                    }?.let(::newestUnread)
+                }
+                NewChapterNotice(series.id, series.name ?: series.originalName.orEmpty(), covers.series(series.id, COVER_W, COVER_H), newest)
             }
             notifier.newChapters(notices, account)
         }
@@ -98,6 +140,8 @@ class NewChapters(
 
     private companion object {
         const val SESSION_WAIT_MS = 10_000L
+        const val DETAIL_WAIT_MS = 6_000L
+        const val DETAILS_BUDGET_MS = 15_000L
         const val PAGE_SIZE = 100
         const val MAX_PAGES = 5
         const val MAX_NOTICES = 8

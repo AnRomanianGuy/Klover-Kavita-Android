@@ -27,6 +27,8 @@ class SettingsMappingTest {
             this[PrefKeys.PAGE_TURN] = PageTurn.Fade.name
             this[PrefKeys.BOOK_MARGIN_DP] = 40
             this[PrefKeys.INVERT_TAP_ZONES] = true
+            this[PrefKeys.GUIDED_VIEW] = true
+            this[PrefKeys.OUTLINE_PANELS] = true
         }
         val settings = prefs.toAppSettings()
         assertEquals(Accent.Rose, settings.accent)
@@ -34,6 +36,8 @@ class SettingsMappingTest {
         assertEquals(PageTurn.Fade, settings.pageTurn)
         assertEquals(40, settings.bookMarginDp)
         assertTrue(settings.invertTapZones)
+        assertTrue(settings.guidedView)
+        assertTrue(settings.outlinePanels)
     }
 
     @Test
@@ -67,12 +71,14 @@ class SettingsMappingTest {
             PrefKeys.BOOK_TOP_PAD to -4,
             PrefKeys.BOOK_BOTTOM_PAD to 900,
             PrefKeys.BOOK_LETTER_SPACING to 3f,
+            PrefKeys.BOOK_WORD_SPACING to 9f,
         )
         val settings = prefs.toAppSettings()
         assertEquals(72, settings.bookMarginDp)
         assertEquals(0, settings.bookTopPadDp)
         assertEquals(80, settings.bookBottomPadDp)
         assertEquals(0.12f, settings.bookLetterSpacing, 0f)
+        assertEquals(0.5f, settings.bookWordSpacing, 0f)
     }
 
     @Test

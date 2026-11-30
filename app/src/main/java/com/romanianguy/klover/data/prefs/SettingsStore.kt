@@ -126,6 +126,7 @@ val BOOK_PAD_RANGE = 0..80
 val BOOK_SCALE_RANGE = 0.7f..2.2f
 val BOOK_LINE_RANGE = 1.2f..2.2f
 val BOOK_LETTER_SPACING_RANGE = 0f..0.12f
+val BOOK_WORD_SPACING_RANGE = 0f..0.5f
 
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.System,
@@ -169,6 +170,8 @@ data class AppSettings(
     val tapZones: Boolean = true,
     val tapZoneSize: TapZoneSize = TapZoneSize.Normal,
     val invertTapZones: Boolean = false,
+    val guidedView: Boolean = false,
+    val outlinePanels: Boolean = false,
     val pageTurn: PageTurn = PageTurn.Slide,
     val showPageNumber: Boolean = false,
     val keepScreenOn: Boolean = true,
@@ -189,6 +192,8 @@ data class AppSettings(
     val bookBottomPadDp: Int = 28,
     val bookWeight: BookWeight = BookWeight.Regular,
     val bookLetterSpacing: Float = 0f,
+    // extra space added to every space between words, in ems
+    val bookWordSpacing: Float = 0f,
     // name of an imported font file; empty uses bookFont
     val bookFontFile: String = "",
     val bookJustify: Boolean = true,
@@ -291,6 +296,8 @@ object PrefKeys {
     val COVER_ALONE = booleanPreferencesKey("cover_alone")
     val TAP_ZONES = booleanPreferencesKey("tap_zones")
     val INVERT_TAP_ZONES = booleanPreferencesKey("invert_tap_zones")
+    val GUIDED_VIEW = booleanPreferencesKey("guided_view")
+    val OUTLINE_PANELS = booleanPreferencesKey("outline_panels")
     val PAGE_TURN = stringPreferencesKey("page_turn")
     val SHOW_PAGE_NUMBER = booleanPreferencesKey("show_page_number")
     val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
@@ -326,6 +333,7 @@ object PrefKeys {
     val BOOK_BOTTOM_PAD = intPreferencesKey("book_bottom_pad")
     val BOOK_WEIGHT = stringPreferencesKey("book_weight")
     val BOOK_LETTER_SPACING = floatPreferencesKey("book_letter_spacing")
+    val BOOK_WORD_SPACING = floatPreferencesKey("book_word_spacing")
     val BOOK_FONT_FILE = stringPreferencesKey("book_font_file")
     val BOOK_JUSTIFY = booleanPreferencesKey("book_justify")
     val VERTICAL_TEXT = stringPreferencesKey("vertical_text")
@@ -403,6 +411,8 @@ internal fun Preferences.toAppSettings(): AppSettings {
         tapZones = this[PrefKeys.TAP_ZONES] ?: defaults.tapZones,
         tapZoneSize = enumOf(PrefKeys.TAP_ZONE_SIZE, defaults.tapZoneSize),
         invertTapZones = this[PrefKeys.INVERT_TAP_ZONES] ?: defaults.invertTapZones,
+        guidedView = this[PrefKeys.GUIDED_VIEW] ?: defaults.guidedView,
+        outlinePanels = this[PrefKeys.OUTLINE_PANELS] ?: defaults.outlinePanels,
         pageTurn = enumOf(PrefKeys.PAGE_TURN, defaults.pageTurn),
         showPageNumber = this[PrefKeys.SHOW_PAGE_NUMBER] ?: defaults.showPageNumber,
         keepScreenOn = this[PrefKeys.KEEP_SCREEN_ON] ?: defaults.keepScreenOn,
@@ -422,6 +432,7 @@ internal fun Preferences.toAppSettings(): AppSettings {
         bookBottomPadDp = (this[PrefKeys.BOOK_BOTTOM_PAD] ?: defaults.bookBottomPadDp).coerceIn(BOOK_PAD_RANGE),
         bookWeight = enumOf(PrefKeys.BOOK_WEIGHT, defaults.bookWeight),
         bookLetterSpacing = (this[PrefKeys.BOOK_LETTER_SPACING] ?: defaults.bookLetterSpacing).coerceIn(BOOK_LETTER_SPACING_RANGE),
+        bookWordSpacing = (this[PrefKeys.BOOK_WORD_SPACING] ?: defaults.bookWordSpacing).coerceIn(BOOK_WORD_SPACING_RANGE),
         bookFontFile = this[PrefKeys.BOOK_FONT_FILE].orEmpty(),
         bookJustify = this[PrefKeys.BOOK_JUSTIFY] ?: defaults.bookJustify,
         verticalText = enumOf(PrefKeys.VERTICAL_TEXT, defaults.verticalText),

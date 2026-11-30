@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.romanianguy.klover.R
 import com.romanianguy.klover.data.prefs.AppSettings
 import com.romanianguy.klover.data.prefs.BOOK_LETTER_SPACING_RANGE
+import com.romanianguy.klover.data.prefs.BOOK_WORD_SPACING_RANGE
 import com.romanianguy.klover.data.prefs.BOOK_MARGIN_RANGE
 import com.romanianguy.klover.data.prefs.BOOK_PAD_RANGE
 import com.romanianguy.klover.data.prefs.BookWeight
@@ -92,6 +93,15 @@ internal fun BookSettingsSheet(
             onValueChange = { tracking = it },
             onValueChangeFinished = { viewModel.setPref(PrefKeys.BOOK_LETTER_SPACING, tracking) },
             valueRange = BOOK_LETTER_SPACING_RANGE,
+        )
+
+        Text(stringResource(R.string.book_word_spacing), style = MaterialTheme.typography.titleSmall)
+        var gaps by remember(prefs.bookWordSpacing) { mutableFloatStateOf(prefs.bookWordSpacing) }
+        KloverSlider(
+            value = gaps,
+            onValueChange = { gaps = it },
+            onValueChangeFinished = { viewModel.setPref(PrefKeys.BOOK_WORD_SPACING, gaps) },
+            valueRange = BOOK_WORD_SPACING_RANGE,
         )
 
         Text(stringResource(R.string.book_font), style = MaterialTheme.typography.titleSmall)

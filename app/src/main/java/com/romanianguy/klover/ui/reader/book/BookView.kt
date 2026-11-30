@@ -351,9 +351,14 @@ internal fun BookView(
         }
     }
 
+    // Vertical text is read from the right, so its pages turn from the right: the next page comes in from the left and a
+    // swipe to the right goes on. [offset] keeps counting the other way round (negative towards the next page) and the
+    // screens, the touches and the speed are mirrored where they meet the screen, and so are a spread's two pages
+    fun sign(): Float = if (layout?.vertical == true) -1f else 1f
     val slop = with(density) { 8.dp.toPx() }
-    val dragState = rememberDraggableState { delta ->
+    val dragState = rememberDraggableState { moved ->
         val l = layout ?: return@rememberDraggableState
+        val delta = moved * sign()
         val width = size.width.toFloat()
         val next = offset + delta
         if (flips && width > 0f) {
@@ -397,7 +402,7 @@ internal fun BookView(
                             link != null && (link.section != null || link.anchor != null) -> currentListener.value.onLink(link)
                             link?.url != null -> currentListener.value.onExternalLink(link.url)
                             touched != null && currentListener.value.onTextTap(touched.speech) -> Unit
-                            else -> currentListener.value.onTap(zone)
+                            else -> currentListener.value.onTap(if (sign() < 0f) -zone else zone)
                         }
                     },
                 )
@@ -406,7 +411,8 @@ internal fun BookView(
                 state = dragState,
                 orientation = Orientation.Horizontal,
                 onDragStarted = { animation[0]?.cancel() },
-                onDragStopped = { velocity ->
+                onDragStopped = { raw ->
+                    val velocity = raw * sign()
                     val width = size.width.toFloat()
                     if (edgeDir != 0) {
                         // the reader's leaf over the section end: finish it if pulled far enough or flung, else put it back
@@ -454,10 +460,11 @@ internal fun BookView(
                     { if (edgeDir != 0) 0f else offset },
                     size,
                     fold,
-                    direction == LayoutDirection.Rtl,
+                    direction == LayoutDirection.Rtl || l.vertical,
                     style,
                     controller,
                     images,
+                    mirrored = l.vertical,
                 )
             } else {
                 for (i in current - 1..current + 1) {
@@ -475,7 +482,7 @@ internal fun BookView(
                                     val t = if (arriving in 0 until l.count) (abs(offset) / this.size.width).coerceIn(0f, 1f) else 0f
                                     alpha = if (i == current) 1f - t else if (i == arriving) t else 0f
                                 } else {
-                                    translationX = offset + (i - current) * this.size.width
+                                    translationX = sign() * (offset + (i - current) * this.size.width)
                                 }
                             },
                         )
@@ -499,6 +506,8 @@ internal fun FlippingScreens(
     style: BookStyle,
     controller: BookPageController,
     images: BookImages,
+    // the offset counts the other way round (vertical text), so a lone page follows the finger the other way
+    mirrored: Boolean = false,
 ) {
     val density = LocalDensity.current
     val width = size.width.toFloat()
@@ -516,7 +525,7 @@ internal fun FlippingScreens(
                 images = images,
                 modifier = Modifier
                     .graphicsLayer {
-                        if (i == current && partnerMissing(i - position())) translationX = offset()
+                        if (i == current && partnerMissing(i - position())) translationX = if (mirrored) -offset() else offset()
                     }
                     .drawWithContent {
                         val r = i - position()

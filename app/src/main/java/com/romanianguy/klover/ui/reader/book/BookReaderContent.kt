@@ -553,6 +553,19 @@ internal fun BookReaderContent(
                     onSettings = { showSettings = true },
                     extra = { if (wantsPlay) readAloudBar(Modifier) },
                     insights = insights,
+                    infoBar = {
+                        if (bar.any) {
+                            ReaderFooter(
+                                bar = bar,
+                                title = ready.info.seriesName.orEmpty(),
+                                page = "",
+                                atFold = false,
+                                progress = bookProgress,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                sidePadDp = 0,
+                            )
+                        }
+                    },
                     actions = {
                         BookActions(
                             viewModel,

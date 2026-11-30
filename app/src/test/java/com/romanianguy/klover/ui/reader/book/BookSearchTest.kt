@@ -1,6 +1,8 @@
 package com.romanianguy.klover.ui.reader.book
 
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -63,6 +65,36 @@ class BookSearchTest {
     @Test
     fun theListStopsAtTheLimit() {
         assertEquals(3, findIn("aa aa aa aa aa", "aa", 0, limit = 3).size)
+    }
+
+    private fun searchOver(vararg sections: String): BookSearch {
+        val search = BookSearch(sections.size) { sections.getOrNull(it) }
+        runBlocking { search.search("aa") }
+        return search
+    }
+
+    private val thousand = "aa ".repeat(1000)
+
+    @Test
+    fun exactlyTheLimitOfMatchesIsNotCapped() {
+        val search = searchOver(thousand, thousand, "nothing here")
+        assertEquals(2000, search.hits.size)
+        assertFalse(search.capped)
+    }
+
+    @Test
+    fun oneMatchBeyondTheLimitIsCapped() {
+        val search = searchOver(thousand, thousand, "one aa more")
+        assertEquals(2000, search.hits.size)
+        assertTrue(search.capped)
+    }
+
+    @Test
+    fun aSectionWithMoreThanFitsIsCappedAndCutAtTheLimit() {
+        val search = searchOver(thousand, thousand + "aa")
+        assertEquals(2000, search.hits.size)
+        assertTrue(search.capped)
+        assertFalse(searchOver(thousand, thousand).capped)
     }
 
     @Test

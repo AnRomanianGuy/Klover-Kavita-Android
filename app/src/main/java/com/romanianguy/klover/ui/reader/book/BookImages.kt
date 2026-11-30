@@ -45,8 +45,40 @@ internal class BookImages(
     // Fonts over 8 MB are refused
     suspend fun fontFile(src: String): File? {
         val url = resolve(src) ?: return null
-        val file = localFile(url)?.file ?: fetched(url)
-        return file?.takeIf { validFont(it) }
+        val file = localFile(url)?.file ?: fetched(url) ?: return null
+        return unpacked(file)?.takeIf { validFont(it) }
+    }
+
+    // a WOFF file is turned into a TrueType or OpenType one that Android can read, kept beside the fetched fonts
+    private suspend fun unpacked(file: File): File? = withContext(Dispatchers.IO) {
+        // the same size limit as a fetched font
+        if (file.length() > MAX_FONT_BYTES) return@withContext null
+        val head = try {
+            file.inputStream().use { it.readNBytes(4) }
+        } catch (e: IOException) {
+            return@withContext null
+        }
+        if (!isWoff1(head)) return@withContext file
+        val dir = cacheDir?.let { File(it, "book-fonts") } ?: return@withContext null
+        val key = MessageDigest.getInstance("SHA-256").digest("${file.absolutePath}|${file.length()}|${file.lastModified()}".toByteArray())
+            .take(12).joinToString("") { "%02x".format(it) }
+        val target = File(dir, "$key.sfnt")
+        if (target.isFile && target.length() > 0) return@withContext target
+        try {
+            val sfnt = woffToSfnt(file.readBytes()) ?: return@withContext null
+            dir.mkdirs()
+            val temp = File(dir, target.name + ".tmp")
+            temp.writeBytes(sfnt)
+            if (!temp.renameTo(target)) {
+                temp.copyTo(target, overwrite = true)
+                temp.delete()
+            }
+            target
+        } catch (e: IOException) {
+            null
+        } catch (e: OutOfMemoryError) {
+            null
+        }
     }
 
     private suspend fun fetched(url: HttpUrl): File? {

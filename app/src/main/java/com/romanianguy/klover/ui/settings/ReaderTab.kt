@@ -25,6 +25,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -33,6 +35,7 @@ import com.romanianguy.klover.BuildConfig
 import com.romanianguy.klover.R
 import com.romanianguy.klover.data.prefs.AppSettings
 import com.romanianguy.klover.data.prefs.BOOK_LETTER_SPACING_RANGE
+import com.romanianguy.klover.data.prefs.BOOK_WORD_SPACING_RANGE
 import com.romanianguy.klover.data.prefs.BOOK_MARGIN_RANGE
 import com.romanianguy.klover.data.prefs.BOOK_PAD_RANGE
 import com.romanianguy.klover.data.prefs.BookWeight
@@ -340,6 +343,13 @@ private fun BooksGroup(settings: AppSettings, vm: SettingsViewModel) {
             PrefKeys.BOOK_LETTER_SPACING,
             vm,
         ) { "%.2f em".format(it) }
+        SliderSetting(
+            R.string.book_word_spacing,
+            settings.bookWordSpacing,
+            BOOK_WORD_SPACING_RANGE,
+            PrefKeys.BOOK_WORD_SPACING,
+            vm,
+        ) { "%.2f em".format(it) }
         ChoiceSetting(R.string.book_font) {
             BookFontPicker(settings, onSet = { key, value -> vm.set(key, value) })
         }
@@ -429,6 +439,15 @@ private fun BookPreview(settings: AppSettings) {
     val palette = settings.bookPalette()
     val family = rememberBookFamily(settings)
     val base = 16.sp
+    val sample = stringResource(R.string.book_preview)
+    // each space carries the letter spacing too, as a style on it replaces the text's
+    val spaced = base * settings.bookFontScale * (settings.bookLetterSpacing + settings.bookWordSpacing)
+    val text = remember(sample, spaced) {
+        buildAnnotatedString {
+            append(sample)
+            for (i in sample.indices) if (sample[i] == ' ') addStyle(SpanStyle(letterSpacing = spaced), i, i + 1)
+        }
+    }
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -438,7 +457,7 @@ private fun BookPreview(settings: AppSettings) {
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Text(
-            text = stringResource(R.string.book_preview),
+            text = text,
             modifier = Modifier.padding(horizontal = settings.bookMarginDp.dp, vertical = 16.dp),
             color = palette.text,
             fontFamily = family,

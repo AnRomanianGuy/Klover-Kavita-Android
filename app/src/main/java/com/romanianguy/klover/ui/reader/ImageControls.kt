@@ -28,9 +28,9 @@ internal class ImageControls(
 
 private const val STEP = 5
 
-// null for a PDF, which has no scan to trim or stretch
+// null for a book, which has no pictures of pages to trim or stretch
 internal fun imageControls(viewModel: ReaderViewModel, prefs: AppSettings, source: PageSource): ImageControls? =
-    if (source !is ImagePageSource) {
+    if (source !is ImagePageSource && source !is PdfPageSource) {
         null
     } else {
         ImageControls(

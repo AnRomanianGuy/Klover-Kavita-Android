@@ -1,5 +1,8 @@
 package com.romanianguy.klover.data.diagnostics
 
+import com.romanianguy.klover.data.prefs.AppSettings
+import com.romanianguy.klover.data.prefs.VerticalEnglish
+import com.romanianguy.klover.data.prefs.VerticalText
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -23,12 +26,67 @@ class DiagnosticsTest {
     private fun log(clock: () -> Long = { 1_000L }) = ProblemLog(folder.newFolder(), clock)
 
     @Test
+    fun theReportSaysWhetherAnExperimentalSwitchIsOn() {
+        assertEquals("Experimental: none on, vertical text off, guided view off", experimentalLine(AppSettings()))
+        val books = experimentalLine(AppSettings(verticalText = VerticalText.Books, verticalEnglish = VerticalEnglish.Words))
+        assertEquals("Experimental: ON, vertical text on for books that ask for it, English Words, guided view off", books)
+        assertEquals("Experimental: ON, vertical text off, guided view on", experimentalLine(AppSettings(guidedView = true)))
+        assertEquals("Experimental: ON, vertical text off, guided view on with outlines", experimentalLine(AppSettings(guidedView = true, outlinePanels = true)))
+        assertTrue(experimentalLine(AppSettings(verticalText = VerticalText.All)).startsWith("Experimental: ON, vertical text on for all text"))
+    }
+
+    @Test
     fun aMessageLosesItsAddresses() {
         val clean = scrub("failed to connect to https://my.server.example:5000/api/x?apiKey=secret and 192.168.1.20:5000")
         assertFalse(clean.contains("example"))
         assertFalse(clean.contains("secret"))
         assertFalse(clean.contains("192.168"))
         assertEquals("failed to connect to <url> and <address>", clean)
+    }
+
+    @Test
+    fun theHostIsReadFromTheAddressWhateverItsShape() {
+        assertEquals("fd00::1", serverHost("http://[fd00::1]:5000"))
+        assertEquals("my.server.example", serverHost("https://My.Server.Example:5000/x"))
+        assertEquals("192.168.1.5", serverHost("http://192.168.1.5:5000"))
+        assertNull(serverHost("not an address"))
+        assertNull(serverHost(null))
+        assertEquals("home network", addressKind(serverHost("http://[fd00::1]:5000")!!))
+    }
+
+    @Test
+    fun theServersNameIsCleanedWhateverItsCase() {
+        val host = "my.server.example"
+        assertEquals("failed to <server> twice", cleanServer("failed to My.Server.Example twice", host, includeServer = false))
+        assertEquals("failed to My.Server.Example twice", cleanServer("failed to My.Server.Example twice", host, includeServer = true))
+    }
+
+    @Test
+    fun aTinyOrMissingHostIsNeverReplaced() {
+        assertEquals("a nasty crash [x]", cleanServer("a nasty crash [x]", "x", includeServer = false))
+        assertEquals("a nasty crash", cleanServer("a nasty crash", "", includeServer = false))
+        assertEquals("a nasty crash", cleanServer("a nasty crash", null, includeServer = false))
+        assertEquals("nasty <server>.", cleanServer("nasty nas.", "nas", includeServer = false))
+    }
+
+    @Test
+    fun anIpv6ServerIsCleanedWithoutTouchingOtherBrackets() {
+        val text = "connect to [fd00::1]:5000 failed at [Lcom/x;"
+        assertEquals("connect to [<server>]:5000 failed at [Lcom/x;", cleanServer(text, "fd00::1", includeServer = false))
+        assertEquals("connect to <address> failed at [Lcom/x;", cleanServer(text, "fd00::1", includeServer = true))
+    }
+
+    @Test
+    fun ipv6AddressesAreScrubbedLikeIpv4Ones() {
+        assertEquals("connect to <address> failed", scrubbed("connect to fe80::1ff:fe23:4567:890a failed"))
+        assertEquals("connect to <address> failed", scrubbed("connect to 2001:db8:85a3:0:0:8a2e:370:7334 failed"))
+        assertEquals("connect to <address> failed", scrubbed("connect to [2001:db8::1]:8080 failed"))
+        assertEquals("from <address> to <address>", scrubbed("from ::1 to 10.0.0.5:80"))
+    }
+
+    @Test
+    fun timesAndNamesWithColonsAreNotTakenForIpv6() {
+        assertEquals("at 12:30:45 in Foo::bar", scrubbed("at 12:30:45 in Foo::bar"))
     }
 
     @Test
