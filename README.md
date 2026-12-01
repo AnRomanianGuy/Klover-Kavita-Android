@@ -487,12 +487,40 @@ three commands before you open one, with Java 21:
 ./gradlew assembleDebug
 ```
 
-Translations are welcome and can be done a piece at a time: [docs/TRANSLATING.md](docs/TRANSLATING.md) says how, and
-`python tools/translation_status.py` shows what is left. The unit tests check that a translation keeps its placeholders and
-plural forms.
+Translations are welcome: the steps are in [Translating](#translating) below.
 
 A bug report without the diagnostic report gets the label "needs info" and a note asking for it. Reports that stay
 unanswered for a month are closed after two more weeks, and can be opened again.
+
+## Translating
+
+Klover is English only for now, and you can change that without writing any code. You can do a language a piece at a time:
+whatever is not translated yet is shown in English, so a half finished translation is still useful. Romanian is the one in
+progress, and other languages are welcome.
+
+1. Fork the repository and clone it. You need Python 3 and a text editor, and Java 21 only if you want to run the checks.
+2. Start your language, with its two letter code (`ro`, `de`, `fr`...):
+   ```
+   python tools/translation_status.py --init ro
+   ```
+   This copies the English text to `app/src/main/res/values-ro/`.
+3. Open the files there and replace the English between the tags with your translation. Leave the `name="..."` parts and
+   placeholders like `%1$s` and `%d` as they are. Plurals need one line for each form your language has.
+4. See what is left, and bring the language up to date when English gets new texts:
+   ```
+   python tools/translation_status.py ro          what is missing or still English
+   python tools/translation_status.py --sync ro   add the new English texts to translate
+   ```
+5. Check it. The test fails with the name of the text if a placeholder was lost or a plural form is missing:
+   ```
+   ./gradlew testDebugUnitTest --tests '*TranslationsTest*'
+   ```
+6. See it in the app: build with `./gradlew installDebug`, then choose your language for Klover under Android Settings,
+   System, Languages, App languages.
+7. Open a pull request with the `values-xx` folder, and say who to credit.
+
+The full guide, [docs/TRANSLATING.md](docs/TRANSLATING.md), has the details: what to escape (apostrophes, `&`), how plurals
+work, notes for Romanian, how to find text that cannot be translated, and the store listing for F-Droid.
 
 ## License
 
