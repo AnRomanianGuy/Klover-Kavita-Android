@@ -4,6 +4,9 @@
     python tools/translation_status.py            how much of the text each language has
     python tools/translation_status.py ro         the strings that are still missing or still in English for Romanian
     python tools/translation_status.py --init ro  start values-ro with a copy of the English files to translate
+    python tools/translation_status.py --sync ro  add the English texts that values-ro does not have yet (new ones, after the
+                                                  English text grew), and list the ones that are no longer in English
+    python tools/translation_status.py --sync ro --prune   also remove those
 
 The English text is app/src/main/res/values/strings*.xml. A language is a folder next to it, values-ro for Romanian, with
 files of the same names. The unit tests (TranslationsTest) check what a translation has, for instance that a text keeps its
@@ -67,6 +70,73 @@ def init(code):
           "as they are, then run this script again to see what is left." % target)
 
 
+# one <string> or <plurals> element as written in the file, with its name
+ELEMENT = re.compile(r"[ \t]*<(string|plurals)\b([^>]*)>.*?</\1>[ \t]*\n?", re.S)
+NAME = re.compile(r'name="([^"]+)"')
+
+
+def elements(text):
+    """(name, raw text, translatable) of every string and plural in a resource file, in order."""
+    found = []
+    for m in ELEMENT.finditer(text):
+        name = NAME.search(m.group(2))
+        if name:
+            found.append((name.group(1), m.group(0), 'translatable="false"' not in m.group(2)))
+    return found
+
+
+def read(path):
+    """The text of a file and the line ending it uses, with the endings made plain."""
+    raw = path.read_bytes().decode("utf-8")
+    return raw.replace("\r\n", "\n"), "\r\n" if "\r\n" in raw else "\n"
+
+
+def write(path, text, newline):
+    path.write_bytes(text.replace("\n", newline).encode("utf-8"))
+
+
+def sync(code, prune):
+    """Adds what English has and the language lacks, as English text to translate; nothing translated is changed."""
+    target = RES / ("values-" + code)
+    if not target.is_dir():
+        sys.exit("there is no %s yet; start it with --init %s" % (target.name, code))
+    added, gone = [], []
+    for english_file in sorted((RES / "values").glob(FILES)):
+        english_text, _ = read(english_file)
+        mine_file = target / english_file.name
+        if not mine_file.exists():
+            shutil.copy(english_file, mine_file)
+            added += [n for n, _, tr in elements(english_text) if tr]
+            continue
+        mine_text, newline = read(mine_file)
+        have = {n for n, _, _ in elements(mine_text)}
+        wanted = {n for n, _, tr in elements(english_text) if tr}
+        new = [raw if raw.endswith("\n") else raw + "\n" for n, raw, tr in elements(english_text) if tr and n not in have]
+        if new:
+            at = mine_text.rindex("</resources>")
+            mine_text = mine_text[:at].rstrip("\n") + "\n" + "".join(new) + mine_text[at:]
+            added += [n for n, _, tr in elements(english_text) if tr and n not in have]
+        # texts the language has that English no longer has (renamed or removed)
+        for n, raw, _ in elements(mine_text):
+            if n not in wanted:
+                gone.append(n)
+                if prune:
+                    mine_text = mine_text.replace(raw, "", 1)
+        if new or (prune and gone):
+            write(mine_file, mine_text, newline)
+    print("%s: added %d text(s) to translate%s" % (target.name, len(added), "" if not added else ":"))
+    for n in added:
+        print("  + " + n)
+    if gone:
+        print("%d text(s) are not in the English text any more%s:" % (len(gone), " and were removed" if prune else " (use --prune to remove them)"))
+        for n in gone:
+            print("  - " + n)
+    if not added and not gone:
+        print("nothing to do: it has every text English has")
+    elif added:
+        print("The new texts are English until you translate them; python tools/translation_status.py %s lists them." % code)
+
+
 def main():
     # a Windows console is not UTF-8 by default and the texts have symbols in them
     if hasattr(sys.stdout, "reconfigure"):
@@ -74,6 +144,8 @@ def main():
     args = sys.argv[1:]
     if args[:1] == ["--init"] and len(args) == 2:
         init(args[1])
+    elif args[:1] == ["--sync"] and len(args) in (2, 3) and (len(args) == 2 or args[2] == "--prune"):
+        sync(args[1], len(args) == 3)
     elif len(args) == 1 and not args[0].startswith("-"):
         folder = RES / ("values-" + args[0])
         if not folder.is_dir():

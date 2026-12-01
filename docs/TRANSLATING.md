@@ -22,6 +22,17 @@ python tools/translation_status.py            how far each language has got
 python tools/translation_status.py ro         what is missing or still English, with the English text beside the name
 ```
 
+When English gets new texts (a new feature, a changed sentence), bring your language up to date with one command:
+
+```
+python tools/translation_status.py --sync ro
+```
+
+It adds every English text that `values-ro` does not have yet, as English text to translate, in the file of the same name, and
+leaves everything you have translated exactly as it is. A text that English no longer has (renamed or removed) is only
+listed; `--sync ro --prune` removes it. Run it again as often as you like: with nothing new it does nothing. The added texts
+count as "still English" until you translate them, so `python tools/translation_status.py ro` shows what is left.
+
 ## What to change and what to keep
 
 Change only the text between the tags.
