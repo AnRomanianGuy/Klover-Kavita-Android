@@ -85,6 +85,10 @@ test it on my own phones and review every change, but a large share of the code 
   (See Known issues for what is still missing.)
 - **A softer touch.** A press shows a flat tint the moment your finger lands and fades after it lifts, switches and choices
   tick with haptics (one switch in Settings), and screens slide in and out, with a swipe back that follows your finger.
+- **A dyslexia-friendly font.** OpenDyslexic is a fourth typeface in the reader settings, next to Serif, Sans and Mono, with its
+  regular, bold, italic and bold italic styles. It covers Latin, Cyrillic and Greek, so Romanian, Polish and Russian books
+  work. It is under the SIL Open Font License, which is in the app's files and credited in About. The font adds about 0.5 MB
+  to the app. It is a choice some readers find easier and others do not, so it is not the default.
 - **A first pass for screen readers and large text.** A page of a comic or a PDF is announced as "Page 3 of 205", and a
   screen of an EPUB is read out with its text and the descriptions of its pictures, which a screen reader could not see
   before because the app draws the text itself. Next page, Previous page and Show or hide the controls are in the screen
@@ -349,7 +353,8 @@ Next, roughly in this order. These are ideas, not promises, and there are no dat
 - [x] Footnote pop-ups in EPUB
 - [ ] Comic guided view: panel by panel zoom (there is an experimental version in Settings, not good enough on real manga yet)
 - [x] Manga tools: trim white borders, auto contrast and a touch-up, and detection of direction and webtoon style
-- [ ] A dyslexia-friendly font, and more accessibility: the reader's pages and text are described to a screen reader now; the rest of the pass is below under Known issues
+- [x] A dyslexia-friendly font (OpenDyslexic)
+- [ ] More accessibility: the reader's pages and text are described to a screen reader now; the rest of the pass is below under Known issues
 - [ ] Automatic backup to a folder you pick
 - [x] A shareable "year in reading" recap card, with a note on Home when it is ready
 - [x] Seasonal events: Halloween, St. Patrick's Day, and Christmas running into New Year

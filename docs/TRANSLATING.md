@@ -54,7 +54,7 @@ and are left out of the copy checks. If you find one that should not be translat
 ## Plurals
 
 A plural has one line for each form of the language. English has two (`one`, `other`). Romanian has three, and the
-unit tests and lint both ask for all three:
+unit tests ask for all three once you translate a plural:
 
 | Form | Used for | Example for "chapter" |
 |---|---|---|
@@ -91,8 +91,8 @@ A text that talks about "one" may leave the number out (`o pagină`); the other 
    and made longer: text that stays plain English is not in the resources, and text that is cut off will not fit in a longer
    language either. Report both.
 
-`./gradlew lintDebug` warns about every text that is still missing (it does not fail the build for them) and fails if a
-plural is incomplete.
+`./gradlew lintDebug` warns about every text that is still missing or still English (it does not fail the build for them).
+The unit test is what fails when you translate a plural and leave a form out.
 
 ## The store listing
 

@@ -183,6 +183,15 @@ class SeriesReaderPrefsTest {
     }
 
     @Test
+    fun theDyslexiaFriendlyFontIsKeptForASeriesAndAnUnknownOneFallsBack() {
+        val prefs = SeriesReaderPrefs(book = mapOf(PrefKeys.BOOK_FONT.name to "Dyslexic", PrefKeys.BOOK_FONT_FILE.name to ""))
+        assertEquals(BookFont.Dyslexic, effectiveReaderSettings(general, SeriesReaderPrefs.decode(prefs.encode()), 0).bookFont)
+        // a font name from a newer version that this one does not know leaves the general choice alone
+        val unknown = SeriesReaderPrefs(book = mapOf(PrefKeys.BOOK_FONT.name to "Handwriting"))
+        assertEquals(general.bookFont, effectiveReaderSettings(general, unknown, 0).bookFont)
+    }
+
+    @Test
     fun aBookLookOnlyEverHoldsTheLookSettings() {
         val decoded = SeriesReaderPrefs.decode("-,-,-,-,-,-,-,-,book_font_scale=1.3;book_justify=0;nonsense")
         assertEquals(mapOf("book_font_scale" to "1.3"), decoded.book)

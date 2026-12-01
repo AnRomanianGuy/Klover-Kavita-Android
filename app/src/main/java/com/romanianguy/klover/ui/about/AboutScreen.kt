@@ -120,6 +120,7 @@ fun AboutTab(viewModel: AboutViewModel = koinViewModel()) {
                 R.string.about_credit_compose, R.string.about_credit_nav, R.string.about_credit_coil, R.string.about_credit_okhttp,
                 R.string.about_credit_koin, R.string.about_credit_kotlinx, R.string.about_credit_color,
             ).forEach { InfoRow(it, stringResource(R.string.about_licence), stacked = true) }
+            InfoRow(R.string.about_credit_dyslexic, stringResource(R.string.about_licence_ofl), stacked = true)
         }
 
         DiagnosticsCard()

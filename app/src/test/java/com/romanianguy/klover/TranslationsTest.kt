@@ -78,6 +78,15 @@ class TranslationsTest {
     }
 
     @Test
+    fun aPluralThatIsStillTheEnglishCopyIsNotHeldToTheLanguagesForms() {
+        val en = entries("<plurals name=\"p\"><item quantity=\"one\">%d chapter</item><item quantity=\"other\">%d chapters</item></plurals>")
+        assertTrue(TranslationCheck.problems(en, en, "ro").isEmpty())
+        // once it is started it is
+        val started = entries("<plurals name=\"p\"><item quantity=\"one\">%d capitol</item><item quantity=\"other\">%d chapters</item></plurals>")
+        assertEquals(1, TranslationCheck.problems(en, started, "ro").size)
+    }
+
+    @Test
     fun aPluralMayLeaveTheNumberOutOfItsOneForm() {
         val en = entries("<plurals name=\"p\"><item quantity=\"one\">%d chapter</item><item quantity=\"other\">%d chapters</item></plurals>")
         val ro = entries(

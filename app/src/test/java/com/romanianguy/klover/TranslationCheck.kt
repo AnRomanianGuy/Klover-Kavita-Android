@@ -84,6 +84,8 @@ internal object TranslationCheck {
                 found += "$name: is a ${if (source.plural) "plural" else "string"} in English"
                 continue
             }
+            // still the English text, as copied to start a language: not translated yet, so nothing to hold it to
+            if (entry.texts == source.texts) continue
             val expected = source.texts.values.map(::placeholders).maxByOrNull { it.size }.orEmpty()
             for ((quantity, text) in entry.texts) {
                 val got = placeholders(text)

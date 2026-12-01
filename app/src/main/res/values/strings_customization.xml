@@ -185,6 +185,7 @@
     <string name="book_font_serif">Serif</string>
     <string name="book_font_sans">Sans</string>
     <string name="book_font_mono">Mono</string>
+    <string name="book_font_dyslexic">OpenDyslexic</string>
     <string name="book_line_spacing">Line spacing</string>
     <string name="book_font_add">Add a font</string>
     <string name="book_font_remove">Remove %1$s</string>

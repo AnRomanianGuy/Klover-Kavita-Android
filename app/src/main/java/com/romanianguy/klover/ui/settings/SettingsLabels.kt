@@ -153,6 +153,7 @@ internal fun BookFont.labelRes() = when (this) {
     BookFont.Serif -> R.string.book_font_serif
     BookFont.Sans -> R.string.book_font_sans
     BookFont.Mono -> R.string.book_font_mono
+    BookFont.Dyslexic -> R.string.book_font_dyslexic
 }
 
 internal fun BookWeight.labelRes() = when (this) {

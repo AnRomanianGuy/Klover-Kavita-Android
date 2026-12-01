@@ -89,7 +89,8 @@ enum class PageTurn { Slide, Fade, Instant, Flip }
 // how readily a volume's cover is swapped for the one MangaDex has: never, only when Kavita's is a page of the manga, always
 enum class MangaDexCovers { Off, Pages, Always }
 
-enum class BookFont { Serif, Sans, Mono }
+// Dyslexic is OpenDyslexic, a typeface made to be easier to read with dyslexia (res/font, SIL Open Font License)
+enum class BookFont { Serif, Sans, Mono, Dyslexic }
 
 enum class BookTheme { App, Paper, Sepia, Dark, Black, Custom }
 

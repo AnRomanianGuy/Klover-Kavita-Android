@@ -22,6 +22,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,10 +39,19 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
 
+// OpenDyslexic with its four styles, as shipped (the licence is in assets/licenses)
+private val OpenDyslexic = FontFamily(
+    Font(R.font.opendyslexic_regular, FontWeight.Normal),
+    Font(R.font.opendyslexic_bold, FontWeight.Bold),
+    Font(R.font.opendyslexic_italic, FontWeight.Normal, FontStyle.Italic),
+    Font(R.font.opendyslexic_bold_italic, FontWeight.Bold, FontStyle.Italic),
+)
+
 private fun BookFont.composeFamily(): FontFamily = when (this) {
     BookFont.Serif -> FontFamily.Serif
     BookFont.Sans -> FontFamily.SansSerif
     BookFont.Mono -> FontFamily.Monospace
+    BookFont.Dyslexic -> OpenDyslexic
 }
 
 // the imported font when there is one and its file is still there, else the built-in
@@ -98,6 +109,7 @@ fun BookFontPicker(prefs: AppSettings, onSet: (Preferences.Key<String>, String) 
                     when (choice.builtIn) {
                         BookFont.Sans -> R.string.book_font_sans
                         BookFont.Mono -> R.string.book_font_mono
+                        BookFont.Dyslexic -> R.string.book_font_dyslexic
                         else -> R.string.book_font_serif
                     },
                 ),

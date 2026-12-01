@@ -26,6 +26,8 @@
     <string name="about_credit_koin">Koin, dependency injection</string>
     <string name="about_credit_kotlinx">kotlinx.serialization and coroutines</string>
     <string name="about_credit_color">Material Color Utilities, accent palettes</string>
+    <string name="about_credit_dyslexic">OpenDyslexic, the reader font made for dyslexia</string>
+    <string name="about_licence_ofl">SIL Open Font License 1.1</string>
     <string name="about_licence">Apache License 2.0</string>
     <string name="about_section_updates">Updates</string>
     <string name="about_update_check">Check now</string>
