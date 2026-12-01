@@ -2,7 +2,7 @@
 name: Bug report
 about: Something in Klover does not work as it should
 title: BUG
-labels: bug
+labels: bug, older android
 assignees: AnRomanianGuy
 type: Bug
 
