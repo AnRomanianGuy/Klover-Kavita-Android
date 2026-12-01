@@ -33,6 +33,9 @@ leaves everything you have translated exactly as it is. A text that English no l
 listed; `--sync ro --prune` removes it. Run it again as often as you like: with nothing new it does nothing. The added texts
 count as "still English" until you translate them, so `python tools/translation_status.py ro` shows what is left.
 
+The percentage in the README's Translating table is written by `python tools/translation_status.py --readme`. Run it before
+you open a pull request, so the number matches the work.
+
 ## What to change and what to keep
 
 Change only the text between the tags.

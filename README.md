@@ -498,6 +498,15 @@ Klover is English only for now, and you can change that without writing any code
 whatever is not translated yet is shown in English, so a half finished translation is still useful. Romanian is the one in
 progress, and other languages are welcome.
 
+<!-- translations:start -->
+| Language | Translated |
+|---|---|
+| English | 100% (the original) |
+| Romanian | 13% (118 of 862 texts) |
+
+The rest of a language is shown in English. This table is written by `python tools/translation_status.py --readme`.
+<!-- translations:end -->
+
 1. Fork the repository and clone it. You need Python 3 and a text editor, and Java 21 only if you want to run the checks.
 2. Start your language, with its two letter code (`ro`, `de`, `fr`...):
    ```

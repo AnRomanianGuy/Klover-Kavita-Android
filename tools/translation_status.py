@@ -7,6 +7,7 @@
     python tools/translation_status.py --sync ro  add the English texts that values-ro does not have yet (new ones, after the
                                                   English text grew), and list the ones that are no longer in English
     python tools/translation_status.py --sync ro --prune   also remove those
+    python tools/translation_status.py --readme   write each language's percentage into the table in README.md
 
 The English text is app/src/main/res/values/strings*.xml. A language is a folder next to it, values-ro for Romanian, with
 files of the same names. The unit tests (TranslationsTest) check what a translation has, for instance that a text keeps its
@@ -137,6 +138,40 @@ def sync(code, prune):
         print("The new texts are English until you translate them; python tools/translation_status.py %s lists them." % code)
 
 
+# languages by their code, for the table in the README; one that is not here is shown by its code
+NAMES = {"ro": "Romanian", "de": "German", "fr": "French", "es": "Spanish", "it": "Italian", "pt": "Portuguese",
+         "nl": "Dutch", "pl": "Polish", "cs": "Czech", "sv": "Swedish", "da": "Danish", "hu": "Hungarian", "tr": "Turkish",
+         "ru": "Russian", "uk": "Ukrainian", "ja": "Japanese", "ko": "Korean", "zh": "Chinese"}
+TABLE = re.compile(r"(<!-- translations:start -->\n).*?(<!-- translations:end -->)", re.S)
+
+
+def counts(folder):
+    english = load(RES / "values")
+    mine = load(folder)
+    same = [n for n in mine if n in english and mine[n] == english[n] and not all(SAME.match(t) for t in english[n])]
+    done = len(english) - len([n for n in english if n not in mine]) - len(same)
+    return done, len(english)
+
+
+def readme():
+    """Writes the percentage of each language into the table between the markers in README.md."""
+    path = RES.parent.parent.parent.parent / "README.md"
+    raw = path.read_bytes().decode("utf-8")
+    newline = "\r\n" if "\r\n" in raw else "\n"
+    text = raw.replace("\r\n", "\n")
+    if not TABLE.search(text):
+        sys.exit("README.md has no <!-- translations:start --> ... <!-- translations:end --> table to update")
+    rows = ["| Language | Translated |", "|---|---|", "| English | 100% (the original) |"]
+    for folder in languages():
+        code = folder.name.removeprefix("values-")
+        done, total = counts(folder)
+        rows.append("| %s | %d%% (%d of %d texts) |" % (NAMES.get(code, code), 100 * done // total, done, total))
+    table = "\n".join(rows) + "\n\nThe rest of a language is shown in English. This table is written by `python tools/translation_status.py --readme`.\n"
+    text = TABLE.sub(lambda m: m.group(1) + table + m.group(2), text, count=1)
+    path.write_bytes(text.replace("\n", newline).encode("utf-8"))
+    print("README.md table updated")
+
+
 def main():
     # a Windows console is not UTF-8 by default and the texts have symbols in them
     if hasattr(sys.stdout, "reconfigure"):
@@ -144,6 +179,8 @@ def main():
     args = sys.argv[1:]
     if args[:1] == ["--init"] and len(args) == 2:
         init(args[1])
+    elif args == ["--readme"]:
+        readme()
     elif args[:1] == ["--sync"] and len(args) in (2, 3) and (len(args) == 2 or args[2] == "--prune"):
         sync(args[1], len(args) == 3)
     elif len(args) == 1 and not args[0].startswith("-"):
