@@ -469,6 +469,10 @@ three commands before you open one, with Java 21:
 ./gradlew assembleDebug
 ```
 
+Translations are welcome and can be done a piece at a time: [docs/TRANSLATING.md](docs/TRANSLATING.md) says how, and
+`python tools/translation_status.py` shows what is left. The unit tests check that a translation keeps its placeholders and
+plural forms.
+
 A bug report without the diagnostic report gets the label "needs info" and a note asking for it. Reports that stay
 unanswered for a month are closed after two more weeks, and can be opened again.
 

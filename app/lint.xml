@@ -4,6 +4,9 @@
     <issue id="UseAppTint">
         <ignore path="src/main/res/layout/widget_*.xml" />
     </issue>
+    <!-- a language that is not finished is shown in English for what is missing, so it must not stop a build; the unit tests check
+         what a translation does have, and tools/translation_status.py says what is left -->
+    <issue id="MissingTranslation" severity="warning" />
     <issue id="HardcodedText">
         <ignore path="src/main/res/layout/widget_*.xml" />
     </issue>

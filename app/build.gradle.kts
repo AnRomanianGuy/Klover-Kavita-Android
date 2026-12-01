@@ -47,8 +47,18 @@ android {
         }
     }
 
+    // the languages the app can be switched to in Android's per-app language setting are the ones that have a values-xx folder;
+    // the list is made at build time, so adding a translation cannot be forgotten here (res/resources.properties says which
+    // language the plain values folder is)
+    androidResources {
+        generateLocaleConfig = true
+    }
+
     buildTypes {
         debug {
+            // adds two made-up languages to the language setting, "English (XA)" with accents and longer words and an
+            // "XB" one that runs right to left, to see text that is not translatable and text that no longer fits
+            isPseudoLocalesEnabled = true
             // -PkloverSuffix=.debug installs this next to the real app, with its own storage
             providers.gradleProperty("kloverSuffix").orNull?.let { applicationIdSuffix = it }
         }
