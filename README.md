@@ -85,6 +85,12 @@ test it on my own phones and review every change, but a large share of the code 
   (See Known issues for what is still missing.)
 - **A softer touch.** A press shows a flat tint the moment your finger lands and fades after it lifts, switches and choices
   tick with haptics (one switch in Settings), and screens slide in and out, with a swipe back that follows your finger.
+- **A first pass for screen readers and large text.** A page of a comic or a PDF is announced as "Page 3 of 205", and a
+  screen of an EPUB is read out with its text and the descriptions of its pictures, which a screen reader could not see
+  before because the app draws the text itself. Next page, Previous page and Show or hide the controls are in the screen
+  reader's actions menu, since the taps at the edges are gestures it cannot use. The colour choices for highlights are
+  48 dp targets that say which one is selected, and the labels of the navigation bar wrap instead of running off the edge
+  at the largest text sizes.
 - **Page tools for manga, comics and PDFs.** Trim the white borders round each page so the art is bigger, turn grey scans
   white and faded ink black with Auto contrast, and touch up contrast and brightness with sliders. They are remembered
   per series, the first two can be on by default for new series in Settings, and webtoon strips get the sliders only.
@@ -343,7 +349,7 @@ Next, roughly in this order. These are ideas, not promises, and there are no dat
 - [x] Footnote pop-ups in EPUB
 - [ ] Comic guided view: panel by panel zoom (there is an experimental version in Settings, not good enough on real manga yet)
 - [x] Manga tools: trim white borders, auto contrast and a touch-up, and detection of direction and webtoon style
-- [ ] A dyslexia-friendly font and an accessibility pass (TalkBack labels, larger touch targets)
+- [ ] A dyslexia-friendly font, and more accessibility: the reader's pages and text are described to a screen reader now; the rest of the pass is below under Known issues
 - [ ] Automatic backup to a folder you pick
 - [x] A shareable "year in reading" recap card, with a note on Home when it is ready
 - [x] Seasonal events: Halloween, St. Patrick's Day, and Christmas running into New Year
@@ -370,6 +376,13 @@ Next, roughly in this order. These are ideas, not promises, and there are no dat
 If something here matters to you, say so in an issue. That is how I decide what comes first.
 
 ## Known issues
+
+- **Screen reader support is a first pass.** The page descriptions and the page actions were checked in the accessibility
+  tree on an emulator, not with TalkBack on a phone, and not with a person who uses one. A screen reader reads a whole EPUB
+  screen as one block, without the sentence by sentence moving that Read aloud has. Pages with panels (guided view), the
+  webtoon reader's gestures, the stats charts and the garden have not been looked at, and neither have the other screens at
+  the largest text sizes, beyond the navigation bar. Reports from people who use a screen reader are the way to find what
+  is wrong.
 
 - **The place inside an EPUB section is not checked against a real Kavita.** Klover sends it the way Kavita's web reader
   writes it, as read from its source: the path of the element at the top of the screen, in lower case, counted from the

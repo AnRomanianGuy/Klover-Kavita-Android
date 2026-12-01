@@ -47,6 +47,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -64,6 +66,8 @@ import com.romanianguy.klover.data.profiles.ProfileStore
 import com.romanianguy.klover.data.update.UpdateChecker
 import com.romanianguy.klover.ui.common.LocalAppSettings
 import com.romanianguy.klover.ui.common.LocalOpenTransition
+import com.romanianguy.klover.ui.common.NAV_LABEL_FONT_SCALE
+import com.romanianguy.klover.ui.common.WithFontScaleCap
 import com.romanianguy.klover.ui.common.reducedMotion
 import com.romanianguy.klover.ui.common.rememberBookHinge
 import com.romanianguy.klover.ui.downloads.DownloadsScreen
@@ -188,7 +192,12 @@ fun MainShell(startTab: TopLevelDestination = TopLevelDestination.Home) {
                             contentDescription = null,
                         )
                     },
-                    label = { Text(stringResource(destination.label)) },
+                    // the bar is a fixed width: a long label wraps instead of running past it, and grows only so far
+                    label = {
+                        WithFontScaleCap(NAV_LABEL_FONT_SCALE) {
+                            Text(stringResource(destination.label), maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
+                        }
+                    },
                 )
             }
         },

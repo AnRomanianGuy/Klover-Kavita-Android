@@ -31,11 +31,13 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.graphics.createBitmap
+import com.romanianguy.klover.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
@@ -210,7 +212,7 @@ class PdfPageSource private constructor(
                 }
                 Image(
                     painter = picture,
-                    contentDescription = null,
+                    contentDescription = stringResource(R.string.reader_page_description, page + 1, pageCount),
                     contentScale = ContentScale.Fit,
                     alignment = alignment,
                     colorFilter = filter,

@@ -32,6 +32,9 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import com.romanianguy.klover.data.prefs.PageTurn
 import com.romanianguy.klover.data.prefs.ReadingDirection
@@ -95,6 +98,11 @@ fun SpreadPager(
                 { position, size -> pageRegion(halvesOf(spreads, index, source, rtl), hinge, position, size) }
             }
             val isCurrent = pagerState.settledPage == index
+            val actions = pageActions(
+                next = { scope.launch { turnPage(guided, pagerState, spreads.size, +1, turn) } },
+                previous = { scope.launch { turnPage(guided, pagerState, spreads.size, -1, turn) } },
+                controls = onCenterTap,
+            )
 
             // panel by panel works on a page that fills the screen by itself
             val guide = remember { GuidedPage() }
@@ -151,6 +159,7 @@ fun SpreadPager(
                             alpha = if (abs(r) >= 1f - SETTLED) 0f else 1f
                         }
                     }
+                    .semantics { if (isCurrent) customActions = actions else hideFromAccessibility() }
                     .zoomable(zoom, doubleTapScale, regionAt = pageRegion, enabled = isCurrent) { position, size ->
                         // visual side: swapped tap zones go the other way
                         when (tapZone(position, size, enabled = tapZones, inverted = invertTapZones, edge = tapEdge)) {

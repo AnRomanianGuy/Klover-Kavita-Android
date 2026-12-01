@@ -22,6 +22,7 @@ import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
@@ -33,6 +34,7 @@ import coil3.request.transformations
 import coil3.size.Dimension
 import coil3.size.Size
 import coil3.toBitmap
+import com.romanianguy.klover.R
 import com.romanianguy.klover.data.model.ChapterInfoDto
 import com.romanianguy.klover.data.network.ServerUrls
 import kotlinx.coroutines.Dispatchers
@@ -79,7 +81,7 @@ class ImagePageSource(
         Box(modifier, contentAlignment = Alignment.Center) {
             AsyncImage(
                 model = data?.let { request(context, it, look) },
-                contentDescription = null,
+                contentDescription = stringResource(R.string.reader_page_description, page + 1, pageCount),
                 contentScale = ContentScale.Fit,
                 alignment = alignment,
                 colorFilter = look.filter(),
@@ -122,7 +124,7 @@ class ImagePageSource(
                 model = data?.let {
                     ImageRequest.Builder(context).data(it).size(Size(width, Dimension.Undefined)).build()
                 },
-                contentDescription = null,
+                contentDescription = stringResource(R.string.reader_page_description, page + 1, pageCount),
                 contentScale = ContentScale.FillWidth,
                 // a strip is not cropped or stretched, a second copy of a tall one would double its memory
                 colorFilter = look.filter(),

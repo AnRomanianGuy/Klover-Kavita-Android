@@ -44,6 +44,11 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -57,7 +62,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.romanianguy.klover.R
 import com.romanianguy.klover.data.prefs.PageTurn
+import com.romanianguy.klover.ui.reader.pageActions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -379,10 +386,16 @@ internal fun BookView(
         offset = (offset + if (resisted) delta * 0.35f else delta).coerceIn(-width, width)
     }
 
+    val actions = pageActions(
+        next = { currentListener.value.onTap(1) },
+        previous = { currentListener.value.onTap(-1) },
+        controls = { currentListener.value.onTap(0) },
+    )
     Box(
         modifier
             .drawBehind { drawRect(page.value) }
             .onSizeChanged { size = it }
+            .then(if (interactive) Modifier.semantics { customActions = actions } else Modifier)
             // a waiting view has no touch handling at all, or it would steal the touches from the page under it
             .then(if (!interactive) Modifier else Modifier.pointerInput(model) {
                 detectTapGestures(
@@ -475,6 +488,7 @@ internal fun BookView(
                             style = style,
                             controller = controller,
                             images = images,
+                            description = if (i == current) screenDescription(l.screens.getOrElse(i) { emptyList() }, i, l.count) else null,
                             modifier = Modifier.graphicsLayer {
                                 if (controller.turn == PageTurn.Fade) {
                                     // the pages stay put: the one leaving fades out as the one arriving fades in
@@ -523,6 +537,7 @@ internal fun FlippingScreens(
                 style = style,
                 controller = controller,
                 images = images,
+                description = if (i == current) screenDescription(layout.screens.getOrElse(i) { emptyList() }, i, layout.count) else null,
                 modifier = Modifier
                     .graphicsLayer {
                         if (i == current && partnerMissing(i - position())) translationX = if (mirrored) -offset() else offset()
@@ -611,10 +626,16 @@ private fun BookScreen(
     controller: BookPageController,
     images: BookImages,
     modifier: Modifier,
+    // what a screen reader says for the screen; null for a screen that is only waiting or turning and must not be read
+    description: String? = null,
 ) {
     val density = LocalDensity.current
     val textColor = animatedPageColor(style.text)
-    Box(modifier.fillMaxSize()) {
+    Box(
+        modifier.fillMaxSize().semantics {
+            if (description != null) contentDescription = description else hideFromAccessibility()
+        },
+    ) {
         Canvas(Modifier.fillMaxSize()) {
             val mark = controller.marked
             val pad = 6.dp.toPx()
@@ -812,4 +833,28 @@ private fun smallMarkAt(p: TextPiece, local: Offset, slop: Float): BookLink? {
 }
 
 private const val IMAGE_SIZE_WAIT_MS = 2_000L
-private const val FLING = 900f
+private const val FLING = 900f
+
+// what a screen reader says for one screen of a section: where it is, then the text on it and what the pictures are said to show
+@Composable
+private fun screenDescription(pieces: List<Piece>, index: Int, count: Int): String {
+    val resources = LocalResources.current
+    return remember(pieces, index, count, resources) {
+        val said = pieces.mapNotNull { piece ->
+            when (piece) {
+                is TextPiece -> {
+                    val text = piece.block.text
+                    val from = piece.charFrom.coerceIn(0, text.length)
+                    val until = piece.charTo.coerceIn(from, text.length)
+                    text.substring(from, until).replace(PICTURE_CHAR, ' ').trim().takeIf { it.isNotEmpty() }
+                }
+
+                is ImagePiece -> piece.image.alt.takeIf { it.isNotBlank() }
+                    ?.let { resources.getString(R.string.reader_picture_description, it) }
+
+                else -> null
+            }
+        }
+        resources.getString(R.string.reader_book_page_description, index + 1, count, said.joinToString(" "))
+    }
+}

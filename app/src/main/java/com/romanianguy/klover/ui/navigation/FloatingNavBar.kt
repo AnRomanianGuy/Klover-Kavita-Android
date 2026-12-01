@@ -32,11 +32,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.romanianguy.klover.data.prefs.NavLabels
 import com.romanianguy.klover.ui.common.LocalAppSettings
+import com.romanianguy.klover.ui.common.NAV_LABEL_FONT_SCALE
+import com.romanianguy.klover.ui.common.WithFontScaleCap
 import com.romanianguy.klover.ui.common.pressScale
 
 // space the bar takes at the bottom, scrolling screens pad by it; zero without a floating bar
@@ -118,11 +121,15 @@ private fun RowScope.NavItem(
                 exit = fadeOut(MaterialTheme.motionScheme.defaultEffectsSpec()) +
                     shrinkHorizontally(MaterialTheme.motionScheme.defaultSpatialSpec()),
             ) {
-                Text(
-                    text = stringResource(destination.label),
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(start = 8.dp),
-                )
+                WithFontScaleCap(NAV_LABEL_FONT_SCALE) {
+                    Text(
+                        text = stringResource(destination.label),
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
             }
         }
     }

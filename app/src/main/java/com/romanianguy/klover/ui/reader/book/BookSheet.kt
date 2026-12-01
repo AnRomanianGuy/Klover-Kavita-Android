@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -42,6 +43,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
@@ -221,16 +225,18 @@ internal fun ColourDots(selected: Int, onPick: (Int) -> Unit, modifier: Modifier
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         for (i in 0 until HIGHLIGHT_COUNT) {
             val name = stringResource(COLOUR_NAMES[i])
+            // the touch area is the 48 dp a finger needs, the colour inside it is smaller; it is one choice out of several
             Box(
                 Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(SWATCHES[i])
-                    .clickable(onClickLabel = name) { onPick(i) },
+                    .size(48.dp)
+                    .selectable(selected = i == selected, role = Role.RadioButton) { onPick(i) }
+                    .semantics { contentDescription = name },
                 contentAlignment = Alignment.Center,
             ) {
-                if (i == selected) {
-                    Box(Modifier.size(14.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface))
+                Box(Modifier.size(36.dp).clip(CircleShape).background(SWATCHES[i]), contentAlignment = Alignment.Center) {
+                    if (i == selected) {
+                        Box(Modifier.size(14.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface))
+                    }
                 }
             }
         }
