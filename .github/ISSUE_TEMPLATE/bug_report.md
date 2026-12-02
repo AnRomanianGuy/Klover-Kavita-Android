@@ -6,9 +6,15 @@ labels: bug
 
 **What happened**
 
+> Tell me the exact thing that happened
+
 **What you expected**
 
+> What was supposed to do
+
 **How to make it happen again**
+
+> The exact steps to reproduce it
 
 **Diagnostic report**
 
