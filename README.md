@@ -390,6 +390,9 @@ Next, roughly in this order. These are ideas, not promises, and there are no dat
 - [ ] More testing on real foldables and tablets, and on more Kavita versions
 - [x] More than one Kavita server, shown together as one library
 - [ ] Other kinds of server in the same library (Komga is the next one I want to try)
+- [ ] Tracking on AniList and MyAnimeList, off by default and only in the GitHub and Obtainium builds. The F-Droid build
+  will not have it, the same way it has no update check and no MangaDex lookup, so that F-Droid does not label Klover
+  with its Tracking anti-feature
 
 If something here matters to you, say so in an issue. That is how I decide what comes first.
 
