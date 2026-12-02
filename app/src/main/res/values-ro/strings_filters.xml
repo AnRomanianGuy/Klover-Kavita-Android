@@ -1,23 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="filters_button">Filters</string>
-    <string name="filters_button_count">Filters · %1$d</string>
-    <string name="filters_title">Filter the library</string>
-    <string name="filters_status">Status</string>
-    <string name="filters_genre">Genre</string>
-    <string name="filters_no_genres">This server has no genres yet.</string>
-    <string name="filters_reading">Reading</string>
-    <string name="filters_unread_only">Unread only</string>
-    <string name="filters_rating">Your rating</string>
-    <string name="filters_rating_any">Any</string>
+    <string name="filters_button">Filtre</string>
+    <string name="filters_button_count">Filtre · %1$d</string>
+    <string name="filters_title">Filtrează biblioteca</string>
+    <string name="filters_status">Stare</string>
+    <string name="filters_genre">Gen</string>
+    <string name="filters_no_genres">Acest server nu are încă genuri.</string>
+    <string name="filters_reading">În curs de citire</string>
+    <string name="filters_unread_only">Numai necitite</string>
+    <string name="filters_rating">Evaluarea ta</string>
+    <string name="filters_rating_any">Oricare</string>
     <string name="filters_rating_min">%1$d★ +</string>
-    <string name="filters_clear_all">Clear all</string>
-    <string name="filters_done">Show results</string>
-    <string name="filters_also_matches">Also matches</string>
-    <string name="filters_kind_genre">Genre</string>
-    <string name="filters_kind_tag">Tag</string>
-    <string name="filters_kind_writer">Writer</string>
+    <string name="filters_clear_all">Șterge tot</string>
+    <string name="filters_done">Arată rezultatele</string>
+    <string name="filters_also_matches">Se potrivește și cu</string>
+    <string name="filters_kind_genre">Gen</string>
+    <string name="filters_kind_tag">Etichetă</string>
+    <string name="filters_kind_writer">Scriitor</string>
     <string name="filters_kind_artist">Artist</string>
-    <string name="filters_kind_person">Person</string>
-    <string name="filters_empty">Nothing matches these filters.</string>
+    <string name="filters_kind_person">Persoană</string>
+    <string name="filters_empty">Nimic nu se potrivește cu aceste filtre.</string>
 </resources>

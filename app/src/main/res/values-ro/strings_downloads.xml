@@ -1,97 +1,102 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="nav_downloads">Downloads</string>
-    <string name="downloads_title">Downloads</string>
-    <string name="downloads_channel">Downloads</string>
+    <string name="nav_downloads">Descărcări</string>
+    <string name="downloads_title">Descărcări</string>
+    <string name="downloads_channel">Descărcări</string>
 
     <!-- Notification -->
-    <plurals name="downloads_notification_title">
-        <item quantity="one">Downloading %d book</item>
-        <item quantity="other">Downloading %d books</item>
+<plurals name="downloads_notification_title">
+        <item quantity="one">Se descarcă %d carte</item>
+        <item quantity="few">Se descarcă %d cărți</item>
+        <item quantity="other">Se descarcă %d de cărți</item>
     </plurals>
-    <string name="downloads_notification_progress">%1$d%% complete</string>
-    <string name="downloads_pause_all">Pause all</string>
-    <string name="downloads_resume_all">Resume all</string>
+    <string name="downloads_notification_progress">%1$d%% completat</string>
+    <string name="downloads_pause_all">Întrerupe tot</string>
+    <string name="downloads_resume_all">Reia totul</string>
 
     <!-- Tab -->
-    <string name="downloads_hero_label">On this device</string>
+    <string name="downloads_hero_label">Pe acest dispozitiv</string>
     <plurals name="downloads_series_count">
-        <item quantity="one">%d series</item>
-        <item quantity="other">%d series</item>
+        <item quantity="one">%d serie</item>
+        <item quantity="few">%d serii</item>
+        <item quantity="other">%d de serii</item>
     </plurals>
-    <plurals name="downloads_hero_active">
-        <item quantity="one">Downloading %d chapter</item>
-        <item quantity="other">Downloading %d chapters</item>
+<plurals name="downloads_hero_active">
+        <item quantity="one">Se descarcă %d capitol</item>
+        <item quantity="few">Se descarcă %d capitole</item>
+        <item quantity="other">Se descarcă %d de capitole</item>
     </plurals>
-    <string name="downloads_show_chapters">Show chapters</string>
-    <string name="downloads_filter_all">All</string>
-    <string name="downloads_filter_active">Downloading (%1$d)</string>
-    <string name="downloads_filter_done">On this device</string>
-    <string name="downloads_nothing_active">Nothing is downloading right now</string>
-    <string name="downloads_empty_title">Nothing downloaded yet</string>
-    <string name="downloads_empty_body">Hold a volume or chapter and choose Download, or use the menu on a series page. Downloaded books open without a connection.</string>
-    <string name="downloads_section_active">In progress</string>
-    <string name="downloads_section_done">On this device</string>
-    <plurals name="downloads_chapters">
-        <item quantity="one">%d chapter</item>
-        <item quantity="other">%d chapters</item>
+    <string name="downloads_show_chapters">Arată capitolele</string>
+    <string name="downloads_filter_all">Toate</string>
+    <string name="downloads_filter_active">Se descarcă (%1$d)</string>
+    <string name="downloads_filter_done">Pe acest dispozitiv</string>
+    <string name="downloads_nothing_active">Nimic nu se descarcă acum</string>
+    <string name="downloads_empty_title">Nimic descărcat încă</string>
+    <string name="downloads_empty_body">Ține apăsat pe un volum sau capitol și alege Descarcă, ori folosește meniul de pe pagina seriei. Cărțile descărcate se deschid și fără conexiune.</string>
+    <string name="downloads_section_active">În curs</string>
+    <string name="downloads_section_done">Pe acest dispozitiv</string>
+<plurals name="downloads_chapters">
+        <item quantity="one">%d capitol</item>
+        <item quantity="few">%d capitole</item>
+        <item quantity="other">%d de capitole</item>
     </plurals>
-    <string name="downloads_offline">No connection - your downloads still open</string>
+    <string name="downloads_offline">Fără conexiune — descărcările tale tot se deschid</string>
     <plurals name="downloads_read_progress">
-        <item quantity="one">%1$d / %2$d page</item>
-        <item quantity="other">%1$d / %2$d pages</item>
+        <item quantity="one">%1$d / %2$d pagină</item>
+        <item quantity="few">%1$d / %2$d pagini</item>
+        <item quantity="other">%1$d / %2$d de pagini</item>
     </plurals>
 
     <!-- Status -->
-    <string name="downloads_status_queued">Waiting in line</string>
-    <string name="downloads_status_wifi">Waiting for Wi-Fi</string>
-    <string name="downloads_status_connection">Waiting for a connection</string>
-    <string name="downloads_status_paused">Paused</string>
-    <string name="downloads_status_failed">Failed - %1$s</string>
-    <string name="downloads_error_network">can\'t reach the server</string>
-    <string name="downloads_error_storage">not enough storage space</string>
-    <string name="downloads_error_auth">not allowed, sign in again</string>
-    <string name="downloads_error_not_found">not found on the server</string>
-    <string name="downloads_error_server">the server had a problem</string>
-    <string name="downloads_error_other">something went wrong</string>
+    <string name="downloads_status_queued">Așteaptă la rând</string>
+    <string name="downloads_status_wifi">Așteaptă Wi-Fi</string>
+    <string name="downloads_status_connection">Așteaptă o conexiune</string>
+    <string name="downloads_status_paused">Întrerupt</string>
+    <string name="downloads_status_failed">Eșuat - %1$s</string>
+    <string name="downloads_error_network">nu se poate ajunge la server</string>
+    <string name="downloads_error_storage">spațiu de stocare insuficient</string>
+    <string name="downloads_error_auth">acces neautorizat, conectează-te din nou</string>
+    <string name="downloads_error_not_found">nu a fost găsit pe server</string>
+    <string name="downloads_error_server">serverul a avut o problemă</string>
+    <string name="downloads_error_other">ceva nu a mers bine</string>
 
     <!-- Actions -->
-    <string name="downloads_pause">Pause</string>
-    <string name="downloads_resume">Resume</string>
-    <string name="downloads_retry">Try again</string>
-    <string name="downloads_cancel">Cancel download</string>
-    <string name="downloads_remove">Delete download</string>
-    <string name="downloads_delete_all">Delete all downloads</string>
-    <string name="downloads_delete_all_title">Delete all downloads?</string>
-    <string name="downloads_delete_all_body">Everything downloaded to this device is removed. Your reading progress stays on the server.</string>
-    <string name="downloads_delete_series_title">Delete the downloads of %1$s?</string>
-    <string name="downloads_delete_series_body">They can be downloaded again at any time.</string>
-    <string name="downloads_delete_confirm">Delete</string>
-    <string name="downloads_open_series">Open series</string>
+    <string name="downloads_pause">Întrerupe</string>
+    <string name="downloads_resume">Reîncepe</string>
+    <string name="downloads_retry">Încearcă din nou</string>
+    <string name="downloads_cancel">Anulează descărcarea</string>
+    <string name="downloads_remove">Șterge descărcarea</string>
+    <string name="downloads_delete_all">Șterge toate descărcările</string>
+    <string name="downloads_delete_all_title">Vrei să ștergi toate descărcările?</string>
+    <string name="downloads_delete_all_body">Tot ce ai descărcat pe dispozitivul acesta este șters. Progresul tău de citire rămâne pe server.</string>
+    <string name="downloads_delete_series_title">Vrei să ștergi descărcările pentru %1$s?</string>
+    <string name="downloads_delete_series_body">Pot fi descărcate din nou oricând.</string>
+    <string name="downloads_delete_confirm">Șterge</string>
+    <string name="downloads_open_series">Deschide seria</string>
 
     <!-- Hold menu / series screen -->
-    <string name="action_download">Download</string>
-    <string name="action_download_stop">Stop download</string>
-    <string name="action_download_remove">Remove download</string>
-    <string name="action_download_remaining">Download the rest</string>
-    <string name="action_download_series">Download whole series</string>
-    <string name="action_download_series_rest">Download rest of series</string>
-    <string name="action_download_series_stop">Stop series download</string>
-    <string name="action_download_series_remove">Remove series download</string>
-    <string name="series_download_all">Download all</string>
-    <string name="series_download_unread">Download unread</string>
-    <string name="series_download_remove">Remove downloads</string>
-    <string name="downloads_badge_done">Downloaded</string>
-    <string name="downloads_badge_active">Downloading</string>
+    <string name="action_download">Descarcă</string>
+    <string name="action_download_stop">Oprește descărcarea</string>
+    <string name="action_download_remove">Șterge descărcarea</string>
+    <string name="action_download_remaining">Descarcă restul</string>
+    <string name="action_download_series">Descarcă toată seria</string>
+    <string name="action_download_series_rest">Descarcă restul de serie</string>
+    <string name="action_download_series_stop">Oprește descărcarea serii</string>
+    <string name="action_download_series_remove">Șterge descărcarea serii</string>
+    <string name="series_download_all">Descarcă tot</string>
+    <string name="series_download_unread">Descarcă necititele</string>
+    <string name="series_download_remove">Șterge descărcările</string>
+    <string name="downloads_badge_done">Descărcat</string>
+    <string name="downloads_badge_active">Se descarcă</string>
 
     <!-- Settings -->
-    <string name="settings_downloads">Downloads</string>
-    <string name="settings_smart_downloads">Smart downloads</string>
-    <string name="settings_smart_downloads_hint">Downloads the next chapters while you read, on Wi-Fi only.</string>
-    <string name="settings_smart_ahead">Chapters ahead</string>
-    <string name="settings_smart_cleanup">Clean up what you have read</string>
-    <string name="settings_smart_cleanup_hint">Remove chapters that smart downloads fetched once you have read them.</string>
-    <string name="downloads_smart_tag">Smart</string>
-    <string name="settings_download_wifi">Wi-Fi only</string>
-    <string name="settings_download_wifi_hint">Wait for Wi-Fi so mobile data is not used</string>
+    <string name="settings_downloads">Descărcări</string>
+    <string name="settings_smart_downloads">Descărcari inteligente</string>
+    <string name="settings_smart_downloads_hint">Descarcă următoarele capitole în timp ce citești, doar prin Wi-Fi.</string>
+    <string name="settings_smart_ahead">Capitole în avans</string>
+    <string name="settings_smart_cleanup">Șterge ce ai citit</string>
+    <string name="settings_smart_cleanup_hint">Șterge capitolele aduse prin descărcări inteligente după ce le-ai citit.</string>
+    <string name="downloads_smart_tag">Inteligent</string>
+    <string name="settings_download_wifi">Numai Wi-Fi</string>
+    <string name="settings_download_wifi_hint">Așteaptă Wi-Fi ca să nu consume date mobile</string>
 </resources>

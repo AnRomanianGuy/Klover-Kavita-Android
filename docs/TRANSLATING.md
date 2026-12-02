@@ -33,6 +33,10 @@ leaves everything you have translated exactly as it is. A text that English no l
 listed; `--sync ro --prune` removes it. Run it again as often as you like: with nothing new it does nothing. The added texts
 count as "still English" until you translate them, so `python tools/translation_status.py ro` shows what is left.
 
+Some texts are the same in your language on purpose: a name, a unit, or a word like "Standard" that your language uses as it
+is. The script would count them as "still English". Add their names, one per line, to `tools/translation_same/<code>.txt`
+(see `ro.txt`) and they count as translated. Do this only for words that are really right as they are.
+
 The percentage in the README's Translating table is written by `python tools/translation_status.py --readme`. Run it before
 you open a pull request, so the number matches the work.
 

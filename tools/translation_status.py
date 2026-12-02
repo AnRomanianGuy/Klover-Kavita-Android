@@ -9,6 +9,9 @@
     python tools/translation_status.py --sync ro --prune   also remove those
     python tools/translation_status.py --readme   write each language's percentage into the table in README.md
 
+A text that is the same in a language because that is the right word there (a name, "Standard", "Server") is listed in
+tools/translation_same/<code>.txt, one name per line, and then counts as translated.
+
 The English text is app/src/main/res/values/strings*.xml. A language is a folder next to it, values-ro for Romanian, with
 files of the same names. The unit tests (TranslationsTest) check what a translation has, for instance that a text keeps its
 %1$s and %d, and that Romanian plurals have the "few" form.
@@ -39,6 +42,25 @@ def load(folder):
     return found
 
 
+SAME_DIR = Path(__file__).resolve().parent / "translation_same"
+
+
+def same_on_purpose(code):
+    """The names of the texts a language keeps the same as English on purpose (tools/translation_same/<code>.txt)."""
+    path = SAME_DIR / (code + ".txt")
+    if not path.is_file():
+        return set()
+    lines = (line.split("#")[0].strip() for line in path.read_text(encoding="utf-8").splitlines())
+    return {line for line in lines if line}
+
+
+def still_english(folder, english, mine):
+    """The texts a language has but has left as the English ones, unless it keeps them that way on purpose."""
+    on_purpose = same_on_purpose(folder.name.removeprefix("values-"))
+    return [n for n in mine if n in english and mine[n] == english[n] and n not in on_purpose
+            and not all(SAME.match(t) for t in english[n])]
+
+
 def languages():
     return sorted(p for p in RES.glob("values-*") if re.fullmatch(r"values-[a-z]{2,3}(-r[A-Z]{2})?", p.name))
 
@@ -47,7 +69,7 @@ def report(folder, detail):
     english = load(RES / "values")
     mine = load(folder)
     missing = [n for n in english if n not in mine]
-    same = [n for n in mine if n in english and mine[n] == english[n] and not all(SAME.match(t) for t in english[n])]
+    same = still_english(folder, english, mine)
     extra = [n for n in mine if n not in english]
     done = len(english) - len(missing) - len(same)
     print("%-12s %4d of %d translated (%d%%)  missing %d, still English %d, not in English %d" % (
@@ -148,7 +170,7 @@ TABLE = re.compile(r"(<!-- translations:start -->\n).*?(<!-- translations:end --
 def counts(folder):
     english = load(RES / "values")
     mine = load(folder)
-    same = [n for n in mine if n in english and mine[n] == english[n] and not all(SAME.match(t) for t in english[n])]
+    same = still_english(folder, english, mine)
     done = len(english) - len([n for n in english if n not in mine]) - len(same)
     return done, len(english)
 
