@@ -155,7 +155,8 @@ class DiagnosticsCollector(
                 "Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}), security patch ${Build.VERSION.SECURITY_PATCH}",
                 "Processor: ${Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown"}",
                 "Screen: $screen, ${metrics.densityDpi} dpi, shortest side ${config.smallestScreenWidthDp} dp",
-                "System: ${if (night) "dark" else "light"} mode, text size ${config.fontScale}x, ${Locale.getDefault().toLanguageTag()}",
+                "System: ${if (night) "dark" else "light"} mode, text size ${config.fontScale}x",
+                "Language: ${languages(config)}",
                 "Hinge sensor: ${if (folds) "yes (a foldable)" else "no"}",
                 "Memory: ${memory.totalMem / MB} MB in all, ${memory.availMem / MB} MB free${if (memory.lowMemory) ", low" else ""}; " +
                     "the app may use ${activity.memoryClass} MB",
@@ -164,6 +165,12 @@ class DiagnosticsCollector(
                 "Network: ${networkKind()}",
             ),
         )
+    }
+
+    // the phone's languages in order of preference; the app uses the first one it has a translation for
+    private fun languages(config: Configuration): String {
+        val list = config.locales
+        return (0 until list.size()).joinToString(", ") { list[it].toLanguageTag() }.ifEmpty { Locale.getDefault().toLanguageTag() }
     }
 
     private fun networkKind(): String {
