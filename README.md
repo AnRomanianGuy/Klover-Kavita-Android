@@ -34,6 +34,16 @@ test it on my own phones and review every change, but a large share of the code 
 
 ## What's new in 1.2
 
+- **Merge servers into one library.** Profiles on different Kavita servers can be merged in Edit profiles. A merged
+  profile has one Library and one Want to read shelf with the series of every server, name by name. A series that is on
+  both servers is one card, with a small badge for each server, and its page lists the servers too. Tapping a card opens
+  the copy you have read furthest, and Klover signs in to that server first if it has to. Your place is copied to the
+  other server as you read, forward only, and kept and sent again if that server is away at the time. Adding to Want to
+  read is copied too. The reading statistics become one set, the one of the account that had read the most. Only Kavita
+  for now; other kinds of server are planned.
+- **Every profile in the picker.** The picker shows the profiles of all your servers, each with a small badge for its
+  server, and merged profiles are one tile.
+- **Romanian.** The whole app is translated, the first language besides English.
 - **Year in reading.** A recap card on the Stats screen that you can share as a picture. After you first see it, a pill
   on the Home card points to it for a day.
 - **A better EPUB reader.** Pictures can sit inside a line of text, floated pictures have the text flowing round them,
@@ -190,6 +200,8 @@ Notes for older versions are on the [Releases page](https://github.com/AnRomania
 - Quiet notices for new chapters on Want to read and for finished downloads, each one switch in Settings.
 - Library with search, sorting, filters (genre, tags, people, rating, status), unread-only, and a Manga, Comics or Books
   switch. A Want to read shelf synced with Kavita.
+- Several servers: sign in to more than one Kavita server, and merge the profiles into one library with a badge for the
+  server of each series. Progress and Want to read are kept the same on both.
 - Series page with summary, progress, volumes and chapters. Hold a cover for a quick view with open, mark read, download
   and Want to read.
 - Generated covers for books and PDFs that have none.
@@ -364,7 +376,8 @@ Next, roughly in this order. These are ideas, not promises, and there are no dat
 - [x] Install and update with Obtainium (straight from the GitHub releases)
 - [x] F-Droid
 - [x] A "report a problem" button in About, where you read the report and choose what to share
-- [ ] More languages (the UI is English only today)
+- [x] A first translation: Romanian
+- [ ] More languages (see Translating)
 - [x] Bookmarks in the EPUB reader
 - [x] Select text in a book: copy, look up, share
 - [x] EPUB tables, SVG images, pictures in text and more of the book's CSS
@@ -375,8 +388,8 @@ Next, roughly in this order. These are ideas, not promises, and there are no dat
 - [x] An info bar in every reader
 - [x] Retry for reading progress that could not be sent because the connection dropped as a chapter closed
 - [ ] More testing on real foldables and tablets, and on more Kavita versions
-- [ ] More than one server: sign in to several Kavita servers, and maybe other kinds of server later, and show their
-  libraries together as one. Series ids, progress and downloads are per server today, so this is a big one
+- [x] More than one Kavita server, shown together as one library
+- [ ] Other kinds of server in the same library (Komga is the next one I want to try)
 
 If something here matters to you, say so in an issue. That is how I decide what comes first.
 
@@ -440,6 +453,12 @@ If something here matters to you, say so in an issue. That is how I decide what 
   the time but not always, and says only that one came in when the series cannot be read at that moment.
 - **Time left is rough** until it has learned your pace, which is why it shows a range.
 - **Resume position can differ by one page from Kavita's web reader** when you switch between them mid-chapter.
+- **A merged library is simple for now.** It is sorted by name, with search, and has no filters, sort choices or quick actions
+  on the cards. Home and the Continue button still follow the profile that is signed in. A series is matched with its twin
+  on the other server by its title, and a chapter by its volume and chapter number, so two copies that are numbered
+  differently are not synced, and two series with one title on a server are left alone. Opening a series that is only on
+  the other server signs in to that profile, which restarts the app screen. This was tested on emulators with two test
+  servers, not on two real ones.
 - **Downloads are per account on the device.** Two accounts that use the same server each keep their own copy of a chapter,
   because they may not be allowed to read the same libraries. Chapters from different servers never share a folder.
 - **Your own EPUB font shows only the weights in its file.** A plain font ignores Light and Medium and the system draws the
@@ -494,15 +513,15 @@ unanswered for a month are closed after two more weeks, and can be opened again.
 
 ## Translating
 
-Klover is English only for now, and you can change that without writing any code. You can do a language a piece at a time:
-whatever is not translated yet is shown in English, so a half finished translation is still useful. Romanian is the one in
-progress, and other languages are welcome.
+Klover is in English and Romanian, and you can add your language without writing any code. You can do a language a piece at a time:
+whatever is not translated yet is shown in English, so a half finished translation is still useful. Romanian is
+complete, and other languages are welcome.
 
 <!-- translations:start -->
 | Language | Translated |
 |---|---|
 | English | 100% (the original) |
-| Romanian | 13% (118 of 862 texts) |
+| Romanian | 100% (873 of 873 texts) |
 
 The rest of a language is shown in English. This table is written by `python tools/translation_status.py --readme`.
 <!-- translations:end -->
