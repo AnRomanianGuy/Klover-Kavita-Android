@@ -66,7 +66,8 @@ import com.romanianguy.klover.R
 import com.romanianguy.klover.data.profiles.MAX_PROFILES
 import com.romanianguy.klover.data.profiles.ProfileStore
 import com.romanianguy.klover.data.profiles.SavedProfile
-import com.romanianguy.klover.data.profiles.sameServer
+import com.romanianguy.klover.data.servers.MergeStore
+import com.romanianguy.klover.data.servers.ServerKind
 import com.romanianguy.klover.data.session.SessionManager
 import com.romanianguy.klover.data.session.SessionState
 import com.romanianguy.klover.ui.common.bouncyClickable
@@ -107,9 +108,9 @@ fun ProfilePicker(onClose: (() -> Unit)?, modifier: Modifier = Modifier) {
     val all by store.profiles.collectAsState()
     val active by store.activeKey.collectAsState()
     val ended by store.ended.collectAsState()
-    val state by sessions.state.collectAsState()
-    val server = (state as? SessionState.SignedIn)?.session?.serverUrl
-    val profiles = remember(all, server) { all.filter { server == null || sameServer(it.serverUrl, server) } }
+    val groups by koinInject<MergeStore>().groups.collectAsState()
+    // every saved profile, on any server; profiles that are merged are one tile
+    val tiles = remember(all, groups) { pickerTiles(all, groups) }
 
     var manage by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<SavedProfile?>(null) }
@@ -161,30 +162,21 @@ fun ProfilePicker(onClose: (() -> Unit)?, modifier: Modifier = Modifier) {
                         style = MaterialTheme.typography.headlineLargeEmphasized,
                         textAlign = TextAlign.Center,
                     )
-                    server?.let {
-                        Text(
-                            stringResource(
-                                R.string.profile_on_server,
-                                it.removePrefix("https://").removePrefix("http://"),
-                            ),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 6.dp),
-                        )
-                    }
                     FlowRow(
                         modifier = Modifier.padding(top = 36.dp),
                         horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally),
                         verticalArrangement = Arrangement.spacedBy(32.dp),
                     ) {
-                        profiles.forEachIndexed { index, profile ->
+                        tiles.forEachIndexed { index, tile ->
+                            val profile = tile.profile
                             ProfileTile(
                                 profile = profile,
+                                kinds = tile.members.map { it.kind },
                                 index = index,
                                 size = avatar,
-                                current = profile.key == active,
+                                current = tile.holds(active),
                                 manage = manage,
-                                needsSignIn = profile.key == ended,
+                                needsSignIn = tile.members.any { it.key == ended },
                                 popping = switching == profile.key,
                                 dimmed = switching != null && switching != profile.key,
                             ) {
@@ -192,7 +184,7 @@ fun ProfilePicker(onClose: (() -> Unit)?, modifier: Modifier = Modifier) {
                                     switching != null -> Unit
                                     manage -> editing = profile
                                     profile.key == ended -> adding = true
-                                    profile.key == active -> onClose?.invoke()
+                                    tile.holds(active) -> onClose?.invoke()
                                     else -> scope.launch {
                                         switching = profile.key
                                         delay(300)
@@ -202,9 +194,9 @@ fun ProfilePicker(onClose: (() -> Unit)?, modifier: Modifier = Modifier) {
                                 }
                             }
                         }
-                        if (all.size < MAX_PROFILES && !manage) AddTile(index = profiles.size, size = avatar) { adding = true }
+                        if (all.size < MAX_PROFILES && !manage) AddTile(index = tiles.size, size = avatar) { adding = true }
                     }
-                    if (profiles.isNotEmpty()) {
+                    if (tiles.isNotEmpty()) {
                         TextButton(onClick = { manage = !manage }, modifier = Modifier.padding(top = 36.dp)) {
                             Text(stringResource(if (manage) R.string.profile_done else R.string.profile_manage))
                         }
@@ -224,6 +216,7 @@ fun ProfilePicker(onClose: (() -> Unit)?, modifier: Modifier = Modifier) {
 @Composable
 private fun ProfileTile(
     profile: SavedProfile,
+    kinds: List<ServerKind>,
     index: Int,
     size: Dp,
     current: Boolean,
@@ -263,6 +256,7 @@ private fun ProfileTile(
     ) {
         Box {
             ProfileAvatar(profile, size)
+            ServerBadges(kinds, size * 0.26f, Modifier.align(Alignment.TopEnd))
             if (manage) {
                 Box(
                     Modifier

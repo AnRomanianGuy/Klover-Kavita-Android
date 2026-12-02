@@ -391,6 +391,17 @@
     <string name="profile_shape">Shape</string>
     <string name="profile_choose_photo">Choose a photo</string>
     <string name="profile_use_initial">Use the first letter</string>
+    <string name="server_kavita">Kavita</string>
+    <string name="server_komga">Komga</string>
+    <string name="profile_merge_title">Merge libraries</string>
+    <string name="profile_merge_hint">Merged profiles share one library and one set of reading statistics. A series that is on both servers shows once, with a badge for each server, and your place is kept on both.</string>
+    <string name="profile_merge_with">Merge with</string>
+    <string name="profile_merge_action">Merge</string>
+    <string name="profile_merged_with">Merged with</string>
+    <string name="profile_unmerge">Unmerge this profile</string>
+    <string name="profile_merge_none">To merge, add a profile on another server first.</string>
+    <string name="profile_merged_line">Merged profile</string>
+    <string name="merged_unreachable">Couldn\'t reach %1$s, so its series are missing for now.</string>
     <string name="profile_remove">Remove this profile</string>
     <string name="profile_sign_out_remove">Sign out and remove this profile</string>
     <string name="profile_remove_title">Remove %s?</string>

@@ -263,7 +263,7 @@ class ReadingAccuracy(
     storage: AccountStorage,
     scope: CoroutineScope,
 ) {
-    private val store = AccountStore(storage, "accuracy.json", AccuracyData.serializer(), AccuracyData(), scope)
+    private val store = AccountStore(storage, "accuracy.json", AccuracyData.serializer(), AccuracyData(), scope, shared = true)
     val data: StateFlow<AccuracyData> = store.data
 
     fun spent(chapterId: Int): Int = store.data.value.pending[chapterId]?.spent ?: 0

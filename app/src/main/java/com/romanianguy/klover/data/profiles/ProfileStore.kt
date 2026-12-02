@@ -1,6 +1,7 @@
 package com.romanianguy.klover.data.profiles
 
 import com.romanianguy.klover.data.network.KavitaJson
+import com.romanianguy.klover.data.servers.ServerKind
 import com.romanianguy.klover.data.session.Session
 import com.romanianguy.klover.data.session.accountKey
 import kotlinx.coroutines.CoroutineScope
@@ -27,6 +28,8 @@ data class SavedProfile(
     val serverUrl: String,
     val username: String,
     val userId: Int = 0,
+    // what runs on the server; profiles saved before there were other kinds are Kavita
+    val kind: ServerKind = ServerKind.Kavita,
     val name: String = "",
     val tone: Int = 0,
     val shape: Int = 0,
@@ -99,6 +102,7 @@ class ProfileStore(
                         serverUrl = session.serverUrl,
                         username = session.username,
                         userId = session.userId,
+                        kind = session.kind,
                         sealed = sealed,
                         usedAt = now(),
                     ) else it
@@ -110,6 +114,7 @@ class ProfileStore(
                     serverUrl = session.serverUrl,
                     username = session.username,
                     userId = session.userId,
+                    kind = session.kind,
                     tone = list.size % PROFILE_TONES,
                     sealed = sealed,
                     addedAt = now(),
@@ -123,25 +128,42 @@ class ProfileStore(
     fun forServer(serverUrl: String?): List<SavedProfile> =
         _profiles.value.filter { serverUrl == null || sameServer(it.serverUrl, serverUrl) }
 
-    suspend fun switchTo(key: String): Boolean {
-        val profile = _profiles.value.firstOrNull { it.key == key } ?: return false
+    // the saved login of a profile, so a connection can run next to the signed-in one; null when it cannot be read
+    fun session(key: String): Session? {
+        val profile = _profiles.value.firstOrNull { it.key == key } ?: return null
         val secrets = unseal(profile.sealed)
             ?.let { runCatching { KavitaJson.decodeFromString(Secrets.serializer(), it) }.getOrNull() }
-            ?: return false
+            ?: return null
+        return Session(
+            serverUrl = profile.serverUrl,
+            token = secrets.token,
+            refreshToken = secrets.refreshToken,
+            apiKey = secrets.apiKey,
+            username = profile.username,
+            userId = profile.userId,
+            kind = profile.kind,
+        )
+    }
+
+    suspend fun switchTo(key: String): Boolean {
+        val session = session(key) ?: return false
         switchedTo = key
         switchedAt = now()
         _ended.value = null
-        signIn(
-            Session(
-                serverUrl = profile.serverUrl,
-                token = secrets.token,
-                refreshToken = secrets.refreshToken,
-                apiKey = secrets.apiKey,
-                username = profile.username,
-                userId = profile.userId,
+        signIn(session)
+        return true
+    }
+
+    // a connection that is not the signed-in one renewed its login
+    fun updateTokens(key: String, token: String, refreshToken: String?) {
+        val old = session(key) ?: return
+        val sealed = seal(
+            KavitaJson.encodeToString(
+                Secrets.serializer(),
+                Secrets(token, refreshToken ?: old.refreshToken, old.apiKey),
             ),
         )
-        return true
+        edit(key) { it.copy(sealed = sealed) }
     }
 
     fun rename(key: String, name: String) = edit(key) { it.copy(name = name.take(24)) }

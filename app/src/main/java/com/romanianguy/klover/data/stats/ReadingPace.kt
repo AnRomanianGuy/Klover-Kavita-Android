@@ -259,6 +259,7 @@ class ReadingPace(
         MapSerializer(String.serializer(), PaceSample.serializer()),
         emptyMap(),
         scope,
+        shared = true,
     )
     val samples: StateFlow<Map<String, PaceSample>> = store.data
 

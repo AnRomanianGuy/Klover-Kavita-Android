@@ -60,6 +60,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -93,6 +94,8 @@ import com.romanianguy.klover.data.model.SeriesDto
 import com.romanianguy.klover.data.model.SeriesMetadataDto
 import com.romanianguy.klover.data.model.VolumeDto
 import com.romanianguy.klover.data.network.ServerUrls
+import com.romanianguy.klover.data.servers.SeriesServer
+import com.romanianguy.klover.data.servers.SeriesServers
 import com.romanianguy.klover.ui.common.CoverImage
 import com.romanianguy.klover.ui.common.DownloadControl
 import com.romanianguy.klover.ui.common.ErrorState
@@ -108,6 +111,8 @@ import com.romanianguy.klover.ui.common.readActions
 import com.romanianguy.klover.ui.common.rememberNotificationAsker
 import com.romanianguy.klover.ui.common.revealOnOpen
 import com.romanianguy.klover.ui.navigation.LocalFloatingBarInset
+import com.romanianguy.klover.ui.profiles.ServerBadge
+import com.romanianguy.klover.ui.profiles.label
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -539,10 +544,17 @@ private fun Header(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                // the servers the series is on, only for a merged profile
+                val seriesServers = koinInject<SeriesServers>()
+                val title = series.displayName()
+                val servers by produceState(emptyList<SeriesServer>(), title) { value = seriesServers.of(title) }
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    servers.forEach { server ->
+                        ServerChip(server, showHost = servers.count { it.kind == server.kind } > 1)
+                    }
                     series.libraryName?.takeIf { it.isNotBlank() }?.let { InfoChip(it) }
                     InfoChip(stringResource(ContentFormat.from(series.format).labelRes()))
                     metadata?.releaseYear?.takeIf { it > 0 }?.let { InfoChip(it.toString()) }
@@ -678,6 +690,28 @@ private fun ContentFormat.labelRes(): Int = when (this) {
     ContentFormat.Pdf -> R.string.format_pdf
     ContentFormat.Image, ContentFormat.Archive -> R.string.format_comic
     ContentFormat.Unknown -> R.string.format_unknown
+}
+
+@Composable
+private fun ServerChip(server: SeriesServer, showHost: Boolean) {
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    ) {
+        Row(
+            Modifier.padding(start = 6.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            ServerBadge(server.kind, 22.dp)
+            val name = stringResource(server.kind.label())
+            Text(
+                text = if (showHost) "$name · ${server.host}" else name,
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
+    }
 }
 
 @Composable

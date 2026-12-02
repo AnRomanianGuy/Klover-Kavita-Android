@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Stands in for a kind of server that has no logo here yet -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <path
+        android:fillColor="#5B6275"
+        android:pathData="M32,0c17.7,0,32,14.3,32,32S49.7,64,32,64S0,49.7,0,32S14.3,0,32,0z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M18,17h28c1.1,0,2,0.9,2,2v7c0,1.1,-0.9,2,-2,2H18c-1.1,0,-2,-0.9,-2,-2v-7c0,-1.1,0.9,-2,2,-2zM18,36h28c1.1,0,2,0.9,2,2v7c0,1.1,-0.9,2,-2,2H18c-1.1,0,-2,-0.9,-2,-2v-7c0,-1.1,0.9,-2,2,-2z" />
+</vector>

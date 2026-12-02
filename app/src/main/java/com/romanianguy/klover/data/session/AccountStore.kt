@@ -1,11 +1,15 @@
 package com.romanianguy.klover.data.session
 
 import com.romanianguy.klover.data.network.KavitaJson
+import com.romanianguy.klover.data.servers.MergeGroup
+import com.romanianguy.klover.data.servers.MergeStore
+import com.romanianguy.klover.data.servers.ServerKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -20,6 +24,10 @@ import java.util.concurrent.CopyOnWriteArrayList
 // data per account (a user on a server) in its own folder, so accounts never share stats, pace or streaks
 interface AccountStorage {
     val key: StateFlow<String?>
+
+    // where what belongs to the person, not to one server, is kept: the account's own folder, or the shared one of the
+    // merged profile it is part of (reading statistics are that kind of data; a chapter number is not)
+    val profileKey: StateFlow<String?> get() = key
 
     fun file(name: String, key: String): File
 
@@ -38,15 +46,40 @@ interface BackupSource {
     fun accepts(text: String): Boolean
 
     fun importJson(text: String)
+
+    // writes what is only in memory to the file
+    fun flush() {}
 }
 
 fun accountKey(session: Session): String {
     val who = if (session.userId > 0) "id${session.userId}" else "name:" + session.username.trim().lowercase()
-    val text = session.serverUrl.trim().trimEnd('/').lowercase() + "|" + who
+    // a Kavita key stays as it always was; another kind of server can never collide with it
+    val prefix = if (session.kind == ServerKind.Kavita) "" else session.kind.name.lowercase() + "|"
+    val text = prefix + session.serverUrl.trim().trimEnd('/').lowercase() + "|" + who
     return MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).take(8).joinToString("") { "%02x".format(it) }
 }
 
-class AccountFiles(private val root: File, sessions: SessionManager, scope: CoroutineScope) : AccountStorage {
+// the folder name of a merged profile's shared data; the account's own key when it is not merged
+internal fun sharedKey(account: String?, groups: List<MergeGroup>): String? {
+    val group = account?.let { key -> groups.firstOrNull { key in it.keys && it.id.isNotBlank() } } ?: return account
+    return SHARED_PREFIX + group.id
+}
+
+const val SHARED_PREFIX = "shared-"
+
+// the folders accounts keep their data in, for what moves between them when profiles merge
+interface SharedFolders {
+    fun folder(key: String): File
+
+    fun flushAll()
+}
+
+class AccountFiles(
+    private val root: File,
+    sessions: SessionManager,
+    scope: CoroutineScope,
+    merges: MergeStore? = null,
+) : AccountStorage, SharedFolders {
     override val key: StateFlow<String?> = sessions.state
         .map { (it as? SessionState.SignedIn)?.session?.let(::accountKey) }
         .distinctUntilChanged()
@@ -56,6 +89,14 @@ class AccountFiles(private val root: File, sessions: SessionManager, scope: Coro
             (sessions.state.value as? SessionState.SignedIn)?.session?.let(::accountKey),
         )
 
+    override val profileKey: StateFlow<String?> = if (merges == null) {
+        key
+    } else {
+        combine(key, merges.groups) { account, groups -> sharedKey(account, groups) }
+            .distinctUntilChanged()
+            .stateIn(scope, SharingStarted.Eagerly, sharedKey(key.value, merges.groups.value))
+    }
+
     private val sources = CopyOnWriteArrayList<BackupSource>()
 
     override val backupSources: List<BackupSource> get() = sources
@@ -64,7 +105,12 @@ class AccountFiles(private val root: File, sessions: SessionManager, scope: Coro
         sources.add(source)
     }
 
-    override fun file(name: String, key: String) = File(File(root, key), name)
+    override fun file(name: String, key: String) = File(folder(key), name)
+
+    override fun folder(key: String) = File(root, key)
+
+    // what is waiting to be saved goes to the files now, for a change that moves or copies them
+    override fun flushAll() = sources.forEach { runCatching { it.flush() } }
 
     override fun legacy(name: String): File? = File(root, name).takeIf { it.isFile }
 }
@@ -84,7 +130,11 @@ class AccountStore<T>(
     private val serializer: KSerializer<T>,
     private val empty: T,
     scope: CoroutineScope,
+    // kept with the merged profile when there is one, instead of with the account
+    shared: Boolean = false,
 ) : BackupSource {
+    private val keys: StateFlow<String?> = if (shared) storage.profileKey else storage.key
+
     private class Holder<T>(val key: String?, val value: T)
 
     private val lock = Any()
@@ -94,8 +144,8 @@ class AccountStore<T>(
     val data: StateFlow<T> = _data
 
     init {
-        switchTo(storage.key.value)
-        scope.launch { storage.key.drop(1).collect { switchTo(it) } }
+        switchTo(keys.value)
+        scope.launch { keys.drop(1).collect { switchTo(it) } }
         scope.launch { holder.drop(1).debounce(1_500).collect { runCatching { save(it) } } }
         storage.register(this)
     }
@@ -120,12 +170,12 @@ class AccountStore<T>(
 
     fun set(value: T) = update { value }
 
-    fun flush() {
+    override fun flush() {
         runCatching { save(holder.value) }
     }
 
     // the switch to the signed in account follows the key a moment later; a caller that just saw the key can catch up
-    fun sync() = switchTo(storage.key.value)
+    fun sync() = switchTo(keys.value)
 
     private fun switchTo(key: String?) {
         synchronized(lock) {

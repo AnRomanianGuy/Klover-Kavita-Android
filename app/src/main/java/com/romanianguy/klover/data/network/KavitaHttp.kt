@@ -5,7 +5,7 @@ import com.romanianguy.klover.data.diagnostics.ProblemLog
 import com.romanianguy.klover.data.model.TokenRequest
 import com.romanianguy.klover.data.model.UserDto
 import com.romanianguy.klover.data.session.Session
-import com.romanianguy.klover.data.session.SessionManager
+import com.romanianguy.klover.data.session.SessionHolder
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -20,6 +20,8 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okhttp3.Route
+import retrofit2.Retrofit
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -31,7 +33,7 @@ val KavitaJson = Json {
     isLenient = true
 }
 
-class ServerInterceptor(private val sessions: SessionManager) : Interceptor {
+class ServerInterceptor(private val sessions: SessionHolder) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         var request = chain.request()
         val session = sessions.current
@@ -58,7 +60,7 @@ class ServerInterceptor(private val sessions: SessionManager) : Interceptor {
 // on a 401 swaps the refresh token for a new JWT (or re-authenticates with the API key) and retries once; failing for
 // good signs the user out
 class TokenAuthenticator(
-    private val sessions: SessionManager,
+    private val sessions: SessionHolder,
     private val plainClient: OkHttpClient,
 ) : Authenticator {
     override fun authenticate(route: Route?, response: Response): Request? {
@@ -164,7 +166,7 @@ fun buildPlainClient(): OkHttpClient = OkHttpClient.Builder()
     .readTimeout(30, TimeUnit.SECONDS)
     .build()
 
-fun buildKavitaClient(sessions: SessionManager, problems: ProblemLog): OkHttpClient {
+fun buildKavitaClient(sessions: SessionHolder, problems: ProblemLog): OkHttpClient {
     val plain = buildPlainClient()
     return plain.newBuilder()
         .readTimeout(60, TimeUnit.SECONDS) // the server extracts archives on first page request
@@ -173,6 +175,13 @@ fun buildKavitaClient(sessions: SessionManager, problems: ProblemLog): OkHttpCli
         .authenticator(TokenAuthenticator(sessions, plain))
         .build()
 }
+
+fun buildKavitaApi(client: OkHttpClient): KavitaApi = Retrofit.Builder()
+    .baseUrl(PLACEHOLDER_BASE_URL)
+    .client(client)
+    .addConverterFactory(KavitaJson.asConverterFactory("application/json".toMediaType()))
+    .build()
+    .create(KavitaApi::class.java)
 
 internal sealed interface RefreshAttempt {
     data class Renewed(val user: UserDto) : RefreshAttempt

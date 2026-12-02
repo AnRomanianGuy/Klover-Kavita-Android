@@ -25,6 +25,7 @@ class ReadingStats(
         MapSerializer(String.serializer(), DayStat.serializer()),
         emptyMap(),
         scope,
+        shared = true,
     )
     val days: StateFlow<Map<String, DayStat>> = store.data
 

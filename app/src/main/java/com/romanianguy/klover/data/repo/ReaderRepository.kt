@@ -11,6 +11,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.serializer
+import retrofit2.HttpException
 
 data class TocEntry(val title: String, val page: Int, val depth: Int)
 
@@ -46,6 +47,12 @@ class ReaderRepository(private val api: KavitaApi) {
                 bookScrollId = scrollId,
             ),
         )
+    }
+
+    // for a copy of a series on another server, where the ids come from that server's own listing
+    suspend fun saveProgress(seriesId: Int, chapterId: Int, volumeId: Int, libraryId: Int, page: Int) {
+        val response = api.saveProgress(ProgressDto(volumeId, chapterId, page, seriesId, libraryId))
+        if (!response.isSuccessful) throw HttpException(response)
     }
 
     suspend fun saveProgress(progress: PendingProgress) {

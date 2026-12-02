@@ -299,7 +299,7 @@ private data class Body(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SearchField(
+internal fun SearchField(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,

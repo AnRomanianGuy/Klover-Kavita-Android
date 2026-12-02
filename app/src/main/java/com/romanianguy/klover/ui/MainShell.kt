@@ -76,6 +76,7 @@ import com.romanianguy.klover.ui.events.eventPerch
 import com.romanianguy.klover.ui.garden.GardenScreen
 import com.romanianguy.klover.ui.history.HistoryScreen
 import com.romanianguy.klover.ui.home.HomeScreen
+import com.romanianguy.klover.ui.library.LibraryHost
 import com.romanianguy.klover.ui.library.LibraryScreen
 import com.romanianguy.klover.ui.navigation.AppNavigator
 import com.romanianguy.klover.ui.navigation.BookContentsPage
@@ -106,7 +107,9 @@ import org.koin.compose.koinInject
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
-fun MainShell(startTab: TopLevelDestination = TopLevelDestination.Home) {
+// `account` is the profile this shell was made for. While a profile switch plays out the shell of the old one is still on
+// screen, and must leave what was asked of the new one alone
+fun MainShell(startTab: TopLevelDestination = TopLevelDestination.Home, account: String? = null) {
     val navigator = rememberAppNavigator(startTab)
     val activity = LocalActivity.current
     val openTransition = LocalOpenTransition.current
@@ -131,6 +134,7 @@ fun MainShell(startTab: TopLevelDestination = TopLevelDestination.Home) {
     LaunchedEffect(launch, activeAccount) {
         val request = launch ?: return@LaunchedEffect
         if (activeAccount == null) return@LaunchedEffect
+        if (account != null && account != activeAccount) return@LaunchedEffect
         LaunchRequests.pending.value = null
         if (request.account != activeAccount) return@LaunchedEffect
         when (request) {
@@ -321,7 +325,7 @@ private fun AppNavDisplay(navigator: AppNavigator, bookMode: Boolean, openSeries
                 detailPlaceholder = { SelectSeriesPlaceholder() },
             ),
         ) {
-            LibraryScreen(
+            LibraryHost(
                 onOpenSeries = { id -> openSeries(id) },
             )
         }
@@ -338,7 +342,7 @@ private fun AppNavDisplay(navigator: AppNavigator, bookMode: Boolean, openSeries
                 detailPlaceholder = { SelectSeriesPlaceholder() },
             ),
         ) {
-            LibraryScreen(
+            LibraryHost(
                 wantToRead = true,
                 onOpenSeries = { id -> openSeries(id) },
             )

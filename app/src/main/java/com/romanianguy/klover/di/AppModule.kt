@@ -24,9 +24,8 @@ import com.romanianguy.klover.data.marks.PendingProgress
 import com.romanianguy.klover.data.marks.ProgressQueue
 import com.romanianguy.klover.data.marks.PendingMark
 import com.romanianguy.klover.data.network.KavitaApi
-import com.romanianguy.klover.data.network.KavitaJson
-import com.romanianguy.klover.data.network.PLACEHOLDER_BASE_URL
 import com.romanianguy.klover.data.network.ServerUrls
+import com.romanianguy.klover.data.network.buildKavitaApi
 import com.romanianguy.klover.data.network.buildKavitaClient
 import com.romanianguy.klover.data.notify.DownloadNotices
 import com.romanianguy.klover.data.notify.NewChapters
@@ -38,6 +37,13 @@ import com.romanianguy.klover.data.profiles.ProfileStore
 import com.romanianguy.klover.data.repo.AuthRepository
 import com.romanianguy.klover.data.repo.LibraryRepository
 import com.romanianguy.klover.data.repo.ReaderRepository
+import com.romanianguy.klover.data.servers.Connections
+import com.romanianguy.klover.data.servers.MergeStore
+import com.romanianguy.klover.data.servers.MirrorQueue
+import com.romanianguy.klover.data.servers.ProgressMirror
+import com.romanianguy.klover.data.servers.SeriesServers
+import com.romanianguy.klover.data.servers.SharedStats
+import com.romanianguy.klover.data.servers.Twins
 import com.romanianguy.klover.data.session.AccountFiles
 import com.romanianguy.klover.data.session.AccountStorage
 import com.romanianguy.klover.data.session.AccountStore
@@ -52,6 +58,7 @@ import com.romanianguy.klover.ui.about.AboutViewModel
 import com.romanianguy.klover.ui.downloads.DownloadsViewModel
 import com.romanianguy.klover.ui.home.HomeViewModel
 import com.romanianguy.klover.ui.library.LibraryViewModel
+import com.romanianguy.klover.ui.library.MergedLibraryViewModel
 import com.romanianguy.klover.ui.login.LoginViewModel
 import com.romanianguy.klover.ui.reader.ReaderArgs
 import com.romanianguy.klover.ui.reader.ReaderViewModel
@@ -67,15 +74,12 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.builtins.ListSerializer
-import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import org.koin.android.ext.koin.androidApplication
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
-import retrofit2.Retrofit
-import retrofit2.converter.kotlinx.serialization.asConverterFactory
 
 val appModule = module {
     single { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
@@ -94,22 +98,48 @@ val appModule = module {
             unseal = box::decrypt,
         )
     }
+    single {
+        MergeStore(
+            file = File(androidContext().filesDir, "profiles/merges.json"),
+            scope = get(),
+            profileKeys = get<ProfileStore>().profiles.map { list -> list.map { it.key }.toSet() },
+        )
+    }
     single { SeriesReaderStore(androidContext(), get<AccountStorage>(), get()) }
 
     single { ProblemLog(File(androidContext().filesDir, "diagnostics")) }
-    single<OkHttpClient> { buildKavitaClient(get(), get()) }
+    single<OkHttpClient> { buildKavitaClient(get<SessionManager>(), get()) }
     single { DiagnosticsCollector(androidContext(), get(), get(), get(), get(), get(), get()) }
-    single<KavitaApi> {
-        Retrofit.Builder()
-            .baseUrl(PLACEHOLDER_BASE_URL)
-            .client(get<OkHttpClient>())
-            .addConverterFactory(KavitaJson.asConverterFactory("application/json".toMediaType()))
-            .build()
-            .create(KavitaApi::class.java)
-    }
+    single<KavitaApi> { buildKavitaApi(get()) }
     single { ServerUrls { get<SessionManager>().current } }
 
     single { AuthRepository(get(), get()) }
+    single { Connections(get(), get(), get<LibraryRepository>(), get<ReaderRepository>(), get()) }
+    single {
+        val merges = get<MergeStore>()
+        val connections = get<Connections>()
+        ProgressMirror(
+            scope = get(),
+            activeKey = { get<ProfileStore>().activeKey.value },
+            mergedWith = { key -> merges.groupOf(key)?.keys.orEmpty().filter { it != key } },
+            source = connections::source,
+            twins = get(),
+            queue = MirrorQueue(File(androidContext().filesDir, "profiles/mirror-pending.json")),
+        )
+    }
+    single { Twins(get<Connections>()::source) }
+    single {
+        val merges = get<MergeStore>()
+        val profiles = get<ProfileStore>()
+        fun profile(key: String) = profiles.profiles.value.firstOrNull { it.key == key }
+        SeriesServers(
+            activeKey = { profiles.activeKey.value },
+            mergedWith = { key -> merges.groupOf(key)?.keys.orEmpty().filter { it != key } },
+            kindOf = { key -> profile(key)?.kind },
+            hostOf = { key -> profile(key)?.serverUrl.orEmpty().removePrefix("https://").removePrefix("http://") },
+            twins = get(),
+        )
+    }
     single { LibraryRepository(get()) }
     single { ReaderRepository(get()) }
     single {
@@ -165,7 +195,10 @@ val appModule = module {
         )
     }
     single { PdfCache(get(), File(androidContext().cacheDir, "pdf")) }
-    single<AccountStorage> { AccountFiles(File(androidContext().filesDir, "stats"), get(), get()) }
+    single<AccountStorage> {
+        val merges = get<MergeStore>()
+        AccountFiles(File(androidContext().filesDir, "stats"), get(), get(), merges).also { merges.listener = SharedStats(it) }
+    }
     single { ReadingStats(get(), get()) }
     single { YearRecapNotice(get(), get()) }
     single { LastReadStore(get(), get()) }
@@ -219,9 +252,10 @@ val appModule = module {
     viewModel { params ->
         ReaderViewModel(
             params.get<ReaderArgs>(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
-            get(), get(),
+            get(), get(), get(),
         )
     }
+    viewModel { params -> MergedLibraryViewModel(params.getOrNull<Boolean>() ?: false, get(), get(), get(), get()) }
     viewModel { DownloadsViewModel(get(), get()) }
     viewModel { AboutViewModel(get(), get(), get(), get(), get()) }
     viewModel { SettingsViewModel(get(), get(), get(), androidApplication(), get(), get()) }

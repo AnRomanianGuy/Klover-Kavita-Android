@@ -44,6 +44,7 @@ import com.romanianguy.klover.data.prefs.detectContent
 import com.romanianguy.klover.data.prefs.effectiveReaderSettings
 import com.romanianguy.klover.data.repo.ReaderRepository
 import com.romanianguy.klover.data.repo.TocEntry
+import com.romanianguy.klover.data.servers.ProgressMirror
 import com.romanianguy.klover.data.stats.CHARS_PER_WORD
 import com.romanianguy.klover.data.stats.CHECK_SPOTS
 import com.romanianguy.klover.data.stats.CHECK_SPOT_SLACK
@@ -131,6 +132,7 @@ class ReaderViewModel(
     private val places: BookPlaces,
     private val highlights: Highlights,
     private val progressQueue: ProgressQueue,
+    private val mirror: ProgressMirror,
 ) : ViewModel() {
     val bookmarksHere: StateFlow<List<Bookmark>> = bookmarks.items
         .map { list -> list.filter { it.chapterId == args.chapterId } }
@@ -671,6 +673,10 @@ class ReaderViewModel(
             )
         }
         lastSavedPage = pages
+        mirror.note(
+            ready.info.seriesId.toString(), ready.info.seriesName.orEmpty(), ready.chapterId.toString(), pages,
+            finished = ready.info.pages > 0 && pages >= ready.info.pages,
+        )
         // the server forgets the place in the section when the page is saved without one
         lastScroll = null
         val onDevice = downloads.completed(ready.chapterId) != null

@@ -296,6 +296,8 @@ fun ProfileEditorSheet(profile: SavedProfile, onDismiss: () -> Unit) {
                 }
             }
 
+            MergeSection(live)
+
             TextButton(onClick = { confirmRemove = true }) {
                 Icon(
                     Icons.Outlined.DeleteOutline,

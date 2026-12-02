@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A simple open book on green, standing for a Kavita server. Drawn for Klover; it is not Kavita's artwork -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+    <path
+        android:fillColor="#3FB985"
+        android:pathData="M32,0a32,32 0,1 0,0 64a32,32 0,1 0,0 -64z" />
+    <path
+        android:fillColor="#363F63"
+        android:pathData="M10,22C19,19 27,20 32,25C37,20 45,19 54,22L54,48C45,45 37,46 32,51C27,46 19,45 10,48z" />
+    <path
+        android:fillColor="#F4F6FB"
+        android:pathData="M13,19C21,17 28,18 32,22L32,46C28,42 21,41 13,43z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M51,19C43,17 36,18 32,22L32,46C36,42 43,41 51,43z" />
+    <path
+        android:fillColor="#C9D0E4"
+        android:pathData="M17,26h10v1.6H17zM17,30.5h10v1.6H17zM17,35h7v1.6H17zM37,26h10v1.6H37zM37,30.5h10v1.6H37zM37,35h7v1.6H37z" />
+</vector>

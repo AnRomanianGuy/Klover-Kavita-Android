@@ -70,7 +70,7 @@ fun KloverRoot(onReady: () -> Unit = {}) {
                     Kind.SignedOut -> if (saved.isEmpty()) LoginScreen() else ProfilePicker(onClose = null)
                     Kind.SignedIn -> Box(Modifier.fillMaxSize()) {
                         ProfilePickerHost {
-                            OpenTransitionHost { PeekHost { MainShell(startTab = settings.startTab.toDestination()) } }
+                            OpenTransitionHost { PeekHost { MainShell(startTab = settings.startTab.toDestination(), account = target.account) } }
                         }
                         // above everything, the reader included: a badge is celebrated where it is earned
                         BadgeCelebrationHost(Modifier.align(Alignment.TopCenter))

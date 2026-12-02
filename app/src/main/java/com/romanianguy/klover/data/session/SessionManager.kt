@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.romanianguy.klover.data.servers.ServerKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,7 +24,17 @@ data class Session(
     val apiKey: String,
     val username: String,
     val userId: Int,
+    val kind: ServerKind = ServerKind.Kavita,
 )
+
+// what the network layer needs of a login; the signed-in one, or a saved profile that runs next to it
+interface SessionHolder {
+    val current: Session?
+
+    suspend fun updateTokens(token: String, refreshToken: String?)
+
+    suspend fun signOut()
+}
 
 sealed interface SessionState {
     data object Loading : SessionState
@@ -36,11 +47,11 @@ class SessionManager(
     private val context: Context,
     scope: CoroutineScope,
     private val secrets: SecretBox = SecretBox(),
-) {
+) : SessionHolder {
     private val _state = MutableStateFlow<SessionState>(SessionState.Loading)
     val state: StateFlow<SessionState> = _state
 
-    val current: Session? get() = (_state.value as? SessionState.SignedIn)?.session
+    override val current: Session? get() = (_state.value as? SessionState.SignedIn)?.session
 
     init {
         scope.launch {
@@ -73,14 +84,14 @@ class SessionManager(
         _state.value = SessionState.SignedIn(session)
     }
 
-    suspend fun updateTokens(token: String, refreshToken: String?) {
+    override suspend fun updateTokens(token: String, refreshToken: String?) {
         val old = current ?: return
         val updated = old.copy(token = token, refreshToken = refreshToken ?: old.refreshToken)
         persist(updated)
         _state.value = SessionState.SignedIn(updated)
     }
 
-    suspend fun signOut() {
+    override suspend fun signOut() {
         context.sessionStore.edit { it.clear() }
         _state.value = SessionState.SignedOut
     }

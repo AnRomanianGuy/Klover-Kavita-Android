@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.romanianguy.klover.data.downloads.DownloadBadge
 import com.romanianguy.klover.data.model.SeriesDto
+import com.romanianguy.klover.data.servers.ServerKind
+import com.romanianguy.klover.ui.profiles.ServerBadges
 
 // a fully read card can only be marked unread, an untouched one only read; unknown offers both
 @Immutable
@@ -70,6 +72,8 @@ fun SeriesCard(
     opensSeries: Boolean = false,
     // identifies the card across a rebuilt screen, so the cover that flew away is recognised when it lands
     openKey: Any? = null,
+    // the servers the series is on, shown only for a merged profile
+    serverBadges: List<ServerKind> = emptyList(),
 ) {
     val peek = LocalPeekController.current
     val openTransition = LocalOpenTransition.current
@@ -155,6 +159,7 @@ fun SeriesCard(
             }
             // progress bar and badge fade on their own (BadgeLayer) instead of blinking with the cover
             BadgeLayer(lifted) {
+                ServerBadges(serverBadges, 22.dp, Modifier.align(Alignment.TopStart))
                 DownloadBadgeIcon(if (settings.downloadBadges) downloadBadge else DownloadBadge.None)
                 if (progress != null && settings.showProgress) {
                     LinearProgressIndicator(

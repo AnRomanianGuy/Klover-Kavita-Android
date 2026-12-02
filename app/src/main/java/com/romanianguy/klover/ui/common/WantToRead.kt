@@ -5,6 +5,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import com.romanianguy.klover.data.repo.LibraryRepository
+import com.romanianguy.klover.data.servers.ProgressMirror
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -22,8 +23,9 @@ fun rememberWantToReadControls(
 ): (seriesId: Int) -> WantToReadControl {
     val repo = koinInject<LibraryRepository>()
     val scope = koinInject<CoroutineScope>()
+    val mirror = koinInject<ProgressMirror>()
     val callback = rememberUpdatedState(onChanged)
-    return remember(repo, scope) {
+    return remember(repo, scope, mirror) {
         { seriesId ->
             WantToReadControl(
                 load = { runCatching { repo.isWantToRead(seriesId) }.getOrNull() },
@@ -31,6 +33,9 @@ fun rememberWantToReadControls(
                     scope.launch {
                         if (runCatching { repo.setWantToRead(seriesId, add) }.isSuccess) {
                             callback.value(seriesId, add)
+                            // a merged profile has the same shelf on every server
+                            runCatching { repo.series(seriesId).displayName() }.getOrNull()
+                                ?.let { mirror.noteWantToRead(seriesId.toString(), it, add) }
                         }
                     }
                 },
