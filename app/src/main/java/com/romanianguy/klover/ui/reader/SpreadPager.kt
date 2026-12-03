@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -82,6 +83,15 @@ fun SpreadPager(
     // one zoom for every page, so a page turned to is zoomed from its first frame; a new chapter starts unzoomed
     val carryZoom = keepZoom && guided?.enabled != true
     val sharedZoom = rememberZoomState(layout, spreads)
+    // a zoom held to one half of a spread fits the next spread's half, but not a page that fills the screen: that one zooms out
+    LaunchedEffect(carryZoom, pagerState, spreads, layout, source, rtl) {
+        if (!carryZoom) return@LaunchedEffect
+        snapshotFlow { pagerState.targetPage }.collect { target ->
+            val held = sharedZoom.region ?: return@collect
+            val next = layout.hinge?.let { pageRegion(halvesOf(spreads, target, source, rtl), it, held.center, sharedZoom.size) }
+            if (next != null) sharedZoom.region = next else launch { sharedZoom.reset() }
+        }
+    }
 
     LaunchedEffect(pagerState.settledPage, spreads, source, preloadScreens) {
         for (offset in 1..preloadScreens) {
