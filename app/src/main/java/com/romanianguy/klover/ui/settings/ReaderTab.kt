@@ -218,6 +218,12 @@ private fun BehaviorGroup(settings: AppSettings, vm: SettingsViewModel) {
             onChange = { vm.set(PrefKeys.VOLUME_KEYS, it) },
         )
         SwitchSetting(
+            title = R.string.reader_keep_zoom,
+            hint = R.string.reader_keep_zoom_hint,
+            checked = settings.keepZoom,
+            onChange = { vm.set(PrefKeys.KEEP_ZOOM, it) },
+        )
+        SwitchSetting(
             R.string.reader_show_page_number,
             checked = settings.showPageNumber,
             onChange = { vm.set(PrefKeys.SHOW_PAGE_NUMBER, it) },

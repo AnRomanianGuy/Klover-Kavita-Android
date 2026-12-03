@@ -175,6 +175,8 @@
     <string name="reader_tap_zones">Atinge marginile ca să întorci paginile</string>
     <string name="reader_invert_tap">Inversează părțile de atingere</string>
     <string name="reader_volume_keys">Tastele de volum întorc paginile</string>
+    <string name="reader_keep_zoom">Păstrează zoomul între pagini</string>
+    <string name="reader_keep_zoom_hint">O pagină mărită rămâne mărită în același loc pe următoarea. Nu se folosește în vizualizarea ghidată.</string>
     <string name="reader_show_page_number">Numărul paginii în timpul citirii</string>
     <string name="reader_keep_awake">Ține ecranul aprins</string>
     <string name="reader_immersive">Ascunde barele sistemului</string>

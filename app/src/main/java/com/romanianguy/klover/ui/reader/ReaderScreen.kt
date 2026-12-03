@@ -434,6 +434,7 @@ private fun PagesReaderContent(
             tapEdge = prefs.tapZoneSize.edge,
             preloadScreens = prefs.preloadScreens,
             doubleTapScale = prefs.doubleTapZoom.scale,
+            keepZoom = prefs.keepZoom,
             guided = guided,
             outlinePanels = prefs.outlinePanels,
             onZoomed = { zoomedIn = it },

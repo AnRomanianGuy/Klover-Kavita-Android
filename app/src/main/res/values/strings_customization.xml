@@ -175,6 +175,8 @@
     <string name="reader_tap_zones">Tap the edges to turn pages</string>
     <string name="reader_invert_tap">Swap the tap sides</string>
     <string name="reader_volume_keys">Volume keys turn pages</string>
+    <string name="reader_keep_zoom">Keep zoom between pages</string>
+    <string name="reader_keep_zoom_hint">A zoomed page stays zoomed in the same place on the next one. Not used in guided view.</string>
     <string name="reader_show_page_number">Page number while reading</string>
     <string name="reader_keep_awake">Keep the screen on</string>
     <string name="reader_immersive">Hide the system bars</string>

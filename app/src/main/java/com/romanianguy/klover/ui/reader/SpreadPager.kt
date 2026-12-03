@@ -16,6 +16,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -23,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -63,6 +65,7 @@ fun SpreadPager(
     tapEdge: Float = 0.3f,
     preloadScreens: Int = 2,
     doubleTapScale: Float = 2.5f,
+    keepZoom: Boolean = false,
     guided: GuidedController? = null,
     outlinePanels: Boolean = false,
     onZoomed: (Boolean) -> Unit = {},
@@ -76,6 +79,19 @@ fun SpreadPager(
     val flipping = turn == PageTurn.Flip && layout.dual
     val position = { pagerState.currentPage + pagerState.currentPageOffsetFraction }
     val look = LocalImageTreatment.current
+
+    // the zoom of every page on screen, so the page being turned to can take over the one being left
+    val zooms = remember { mutableMapOf<Int, ZoomState>() }
+    val carryZoom = keepZoom && guided?.enabled != true
+    LaunchedEffect(carryZoom, pagerState) {
+        if (carryZoom) {
+            snapshotFlow { pagerState.targetPage }.collect { target ->
+                val from = zooms[pagerState.settledPage]
+                val to = zooms[target]
+                if (from != null && to != null && from !== to) to.copyFrom(from)
+            }
+        }
+    }
 
     LaunchedEffect(pagerState.settledPage, spreads, source, preloadScreens) {
         for (offset in 1..preloadScreens) {
@@ -94,6 +110,10 @@ fun SpreadPager(
         ) { index ->
             val spread = spreads[index]
             val zoom = rememberZoomState(layout)
+            DisposableEffect(zoom) {
+                zooms[index] = zoom
+                onDispose { if (zooms[index] === zoom) zooms.remove(index) }
+            }
             val pageRegion: ((Offset, IntSize) -> Rect?)? = layout.hinge?.takeIf { layout.dual }?.let { hinge ->
                 { position, size -> pageRegion(halvesOf(spreads, index, source, rtl), hinge, position, size) }
             }

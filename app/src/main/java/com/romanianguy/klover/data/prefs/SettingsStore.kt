@@ -178,6 +178,7 @@ data class AppSettings(
     val keepScreenOn: Boolean = true,
     val immersive: Boolean = true,
     val volumeKeys: Boolean = false,
+    val keepZoom: Boolean = false,
     val readerBrightness: Float = 0f,
     // how much amber is laid over the page, 0 is none
     val readerWarmth: Float = 0f,
@@ -304,6 +305,7 @@ object PrefKeys {
     val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
     val IMMERSIVE = booleanPreferencesKey("immersive")
     val VOLUME_KEYS = booleanPreferencesKey("volume_keys")
+    val KEEP_ZOOM = booleanPreferencesKey("keep_zoom")
     val READER_BRIGHTNESS = floatPreferencesKey("reader_brightness")
     val READER_WARMTH = floatPreferencesKey("reader_warmth")
     val READER_ORIENTATION = stringPreferencesKey("reader_orientation")
@@ -419,6 +421,7 @@ internal fun Preferences.toAppSettings(): AppSettings {
         keepScreenOn = this[PrefKeys.KEEP_SCREEN_ON] ?: defaults.keepScreenOn,
         immersive = this[PrefKeys.IMMERSIVE] ?: defaults.immersive,
         volumeKeys = this[PrefKeys.VOLUME_KEYS] ?: defaults.volumeKeys,
+        keepZoom = this[PrefKeys.KEEP_ZOOM] ?: defaults.keepZoom,
         readerBrightness = (this[PrefKeys.READER_BRIGHTNESS] ?: defaults.readerBrightness).coerceIn(0f, 1f),
         readerWarmth = (this[PrefKeys.READER_WARMTH] ?: defaults.readerWarmth).coerceIn(0f, 1f),
         readerOrientation = enumOf(PrefKeys.READER_ORIENTATION, defaults.readerOrientation),

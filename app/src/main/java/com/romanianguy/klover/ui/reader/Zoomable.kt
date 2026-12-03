@@ -84,6 +84,12 @@ class ZoomState {
         region = null
     }
 
+    internal fun copyFrom(other: ZoomState) {
+        scale = other.scale
+        region = other.region
+        offset = other.offset
+    }
+
     fun resetInstantly() {
         scale = 1f
         offset = Offset.Zero
