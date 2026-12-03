@@ -8,10 +8,13 @@ import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import com.romanianguy.klover.data.tracking.Tracker
+import com.romanianguy.klover.data.tracking.tokenFromRedirect
 import com.romanianguy.klover.data.history.ContinueShortcut
 import com.romanianguy.klover.data.notify.OpenSeriesIntent
 import com.romanianguy.klover.ui.KloverRoot
 import com.romanianguy.klover.ui.LaunchRequests
+import org.koin.android.ext.android.get
 
 class MainActivity : ComponentActivity() {
     @Volatile
@@ -50,6 +53,12 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handle(intent: Intent?) {
+        if (intent?.action == Intent.ACTION_VIEW && intent.data?.scheme == "klover" && intent.data?.host == "anilist-auth") {
+            // AniList's answer to the sign-in; handled once, and only where tracking is built in
+            tokenFromRedirect(intent.data?.fragment)?.let { if (BuildConfig.TRACKING) get<Tracker>().finishSignIn(it) }
+            intent.action = null
+            return
+        }
         when (intent?.action) {
             ContinueShortcut.ACTION -> {
                 val chapter = intent.getIntExtra(ContinueShortcut.EXTRA_CHAPTER, 0)

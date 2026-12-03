@@ -41,6 +41,8 @@ import com.romanianguy.klover.data.servers.Connections
 import com.romanianguy.klover.data.servers.MergeStore
 import com.romanianguy.klover.data.servers.MirrorQueue
 import com.romanianguy.klover.data.servers.ProgressMirror
+import com.romanianguy.klover.data.tracking.AniListApi
+import com.romanianguy.klover.data.tracking.Tracker
 import com.romanianguy.klover.data.servers.SeriesServers
 import com.romanianguy.klover.data.servers.SharedStats
 import com.romanianguy.klover.data.servers.Twins
@@ -64,6 +66,7 @@ import com.romanianguy.klover.ui.reader.ReaderArgs
 import com.romanianguy.klover.ui.reader.ReaderViewModel
 import com.romanianguy.klover.ui.reader.book.sectionTextLength
 import com.romanianguy.klover.ui.series.SeriesViewModel
+import com.romanianguy.klover.ui.series.TrackViewModel
 import com.romanianguy.klover.ui.settings.SettingsViewModel
 import com.romanianguy.klover.widget.WidgetUpdater
 import java.io.File
@@ -186,6 +189,8 @@ val appModule = module {
     }
     single { ChapterLookup(get(named("public")), File(androidContext().cacheDir, "lookup")) }
     single { VolumeCovers(get(named("public")), File(androidContext().cacheDir, "lookup")) }
+    single { AniListApi(get(named("public"))) }
+    single { Tracker(get(), get(), get()) }
     single {
         UpdateChecker(
             get(named("public")),
@@ -248,11 +253,12 @@ val appModule = module {
     viewModel { LoginViewModel(get(), get()) }
     viewModel { HomeViewModel(get(), get()) }
     viewModel { params -> LibraryViewModel(get(), params.getOrNull<Boolean>() ?: false, get(), get()) }
+    viewModel { params -> TrackViewModel(params.get(), get()) }
     viewModel { params -> SeriesViewModel(params.get(), get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { params ->
         ReaderViewModel(
             params.get<ReaderArgs>(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
-            get(), get(), get(),
+            get(), get(), get(), lazy { get<Tracker>() },
         )
     }
     viewModel { params -> MergedLibraryViewModel(params.getOrNull<Boolean>() ?: false, get(), get(), get(), get()) }

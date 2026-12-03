@@ -30,6 +30,20 @@ android {
         buildConfigField("boolean", "UPDATE_CHECK", (!providers.gradleProperty("kloverFdroid").isPresent).toString())
         // the same build also leaves out the MangaDex chapter-name lookup, so it talks to nothing but the person's server
         buildConfigField("boolean", "CHAPTER_LOOKUP", (!providers.gradleProperty("kloverFdroid").isPresent).toString())
+        // AniList tracking: GitHub and Obtainium builds only, so F-Droid has no reason to label Klover with its Tracking
+        // anti-feature. The F-Droid build has neither the addresses nor the client id, and without an id (-PkloverAnilistId, or
+        // the default below once the app is registered at anilist.co/settings/developer) there is no tracking to offer
+        val anilistId = providers.gradleProperty("kloverAnilistId").orNull ?: ""
+        val tracking = !providers.gradleProperty("kloverFdroid").isPresent && anilistId.isNotBlank()
+        buildConfigField("boolean", "TRACKING", tracking.toString())
+        buildConfigField("String", "ANILIST_CLIENT_ID", if (tracking) "\"$anilistId\"" else "\"\"")
+        // -PkloverAnilistUrl points the API and the sign-in page at a test server (tools/fake_anilist.py)
+        val anilistBase = providers.gradleProperty("kloverAnilistUrl").orNull
+        buildConfigField("String", "ANILIST_API", if (tracking) "\"${anilistBase ?: "https://graphql.anilist.co"}\"" else "\"\"")
+        buildConfigField(
+            "String", "ANILIST_AUTH",
+            if (tracking) "\"${anilistBase?.let { "$it/auth" } ?: "https://anilist.co/api/v2/oauth/authorize"}\"" else "\"\"",
+        )
     }
 
     // keystore.properties (not in the repo): storeFile, storePassword, keyAlias, keyPassword. Without it release uses the debug key

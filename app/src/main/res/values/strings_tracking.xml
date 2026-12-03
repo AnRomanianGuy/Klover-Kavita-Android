@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tracking_group">Tracking</string>
+    <string name="tracking_connect">Connect AniList</string>
+    <string name="tracking_connect_hint">Finishing a chapter moves the series forward on your AniList list. Only series you link are sent, never in incognito.</string>
+    <string name="tracking_signed_in">Signed in as %1$s</string>
+    <string name="tracking_sign_in_working">Signing in to AniList…</string>
+    <string name="tracking_sign_in_failed">Could not sign in to AniList. Try again.</string>
+    <string name="tracking_sign_out">Sign out of AniList</string>
+    <string name="tracking_sign_out_hint">Forgets the sign-in on this phone. Links to AniList entries are kept.</string>
+    <string name="tracking_auto_link">Link series with the same title</string>
+    <string name="tracking_auto_link_hint">A series is linked by itself when exactly one AniList entry has its title. Anything unsure you link by hand.</string>
+
+    <string name="series_track">Track on AniList</string>
+    <string name="track_title">AniList</string>
+    <string name="track_connect_first">Connect AniList in Settings, under Account, to track this series.</string>
+    <string name="track_search">Search AniList</string>
+    <string name="track_nothing_found">Nothing found</string>
+    <string name="track_problem">AniList did not answer. Try again.</string>
+    <string name="track_linked_hint">Linked. Finishing a chapter updates this entry.</string>
+    <string name="track_not_listed">Not on your list yet. Pick a status to add it.</string>
+    <string name="track_chapters">Chapters read</string>
+    <string name="track_volumes">Volumes read</string>
+    <string name="track_score">Score</string>
+    <string name="track_no_score">–</string>
+    <string name="track_unlink">Unlink</string>
+    <string name="track_remove">Remove from my list</string>
+    <string name="track_less">Less</string>
+    <string name="track_more">More</string>
+    <string name="track_status_reading">Reading</string>
+    <string name="track_status_planning">Planning</string>
+    <string name="track_status_completed">Completed</string>
+    <string name="track_status_paused">Paused</string>
+    <string name="track_status_dropped">Dropped</string>
+    <string name="track_status_repeating">Re-reading</string>
+</resources>

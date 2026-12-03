@@ -129,6 +129,13 @@ test it on my own phones and review every change, but a large share of the code 
 - **Read aloud.** The highlight now follows justified lines exactly, and the Listen button on a picked word starts
   from that word. A sentence no longer ends at Mr., Dr. or an initial, closing quotes stay with their sentence, and
   Japanese and Chinese text is split at 。！？. The marks stay readable on vivid wallpaper colours.
+- **AniList tracking.** Connect your AniList account in Settings, Account, and finishing a chapter moves that series
+  forward on your AniList list: chapters (or volumes, for a series counted in volumes), "Reading" when you start,
+  "Completed" when you pass the last chapter of a finished series, with the dates. Progress only moves forward. A series
+  is linked to its AniList entry when exactly one entry has its title, or by hand from the series menu, Track on AniList,
+  where you can also set the status, the progress and the score. What AniList could not take (no connection) is sent
+  later. Off until you connect, nothing is sent in incognito, and only in the GitHub and Obtainium builds. Tried against
+  a fake AniList only: it has not talked to the real one yet.
 - **Real volume covers.** When a volume has no cover in Kavita, or its cover is only a black and white page of the manga,
   Klover can show the volume's real cover from MangaDex instead. Settings, Reader has three levels: Off, Pages only (the
   default, colour covers are left alone) and Always. Nothing is changed in Kavita. MangaDex is only asked about manga,
@@ -274,6 +281,9 @@ Klover is English only for now.
     series, and the pictures come from MangaDex's image server, which sees your IP address like any website does.
   - A check of this repository's public releases page for a newer Klover. Nothing about you is sent and nothing is
     installed for you. The F-Droid build has neither.
+  - AniList tracking, only if you connect your account (Settings, Account). The AniList token is kept encrypted with a
+    key that stays on the phone. AniList is told the series title (to find the entry) and where you are in it, for
+    series you link, never in incognito. The F-Droid build does not have it.
 - New chapter notices are off until you turn them on. The check is made by the phone, asks your Kavita server for the
   Want to read shelf and compares it with what it saw last time. Nothing leaves your server and nothing is kept apart
   from page counts and dates for those series.
@@ -314,11 +324,11 @@ with the project's own key. The first v1.0 upload used a development key, so if 
 - **Obtainium** watches the Releases page and installs new versions. Choose *Add app*, paste the repository URL, or tap the
   badge above. It is the same APK with the same signature, so you can switch off Klover's own update card in
   Settings, Account.
-- **F-Droid** has Klover, built from source and signed by F-Droid. It has no update card, no MangaDex lookup and no MangaDex covers. F-Droid
+- **F-Droid** has Klover, built from source and signed by F-Droid. It has no update card, no MangaDex lookup, no MangaDex covers and no AniList tracking. F-Droid
   signs with its own key, so installs from F-Droid and from GitHub cannot update each other. Back up first and reinstall
   to switch.
 - **Building for a store:** `./gradlew assembleRelease -PkloverFdroid=true` makes an unsigned APK without the update check,
-  the MangaDex lookup and covers or Google's dependency block. The listing text is in `fastlane/metadata/android/`.
+  the MangaDex lookup and covers, the AniList tracking or Google's dependency block. The listing text is in `fastlane/metadata/android/`.
 
 ## Building
 
@@ -390,9 +400,10 @@ Next, roughly in this order. These are ideas, not promises, and there are no dat
 - [ ] More testing on real foldables and tablets, and on more Kavita versions
 - [x] More than one Kavita server, shown together as one library
 - [ ] Other kinds of server in the same library (Komga is the next one I want to try)
-- [ ] Tracking on AniList and MyAnimeList, off by default and only in the GitHub and Obtainium builds. The F-Droid build
-  will not have it, the same way it has no update check and no MangaDex lookup, so that F-Droid does not label Klover
-  with its Tracking anti-feature
+- [x] Tracking on AniList, off until you connect and only in the GitHub and Obtainium builds. The F-Droid build does not
+  have it, the same way it has no update check and no MangaDex lookup, so that F-Droid does not label Klover with its
+  Tracking anti-feature
+- [ ] Tracking on MyAnimeList
 
 If something here matters to you, say so in an issue. That is how I decide what comes first.
 

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tracking_group">Urmărire</string>
+    <string name="tracking_connect">Conectează AniList</string>
+    <string name="tracking_connect_hint">Când termini un capitol, seria avansează în lista ta de pe AniList. Se trimit doar seriile pe care le legi, niciodată în incognito.</string>
+    <string name="tracking_signed_in">Conectat ca %1$s</string>
+    <string name="tracking_sign_in_working">Mă conectez la AniList…</string>
+    <string name="tracking_sign_in_failed">Nu m-am putut conecta la AniList. Încearcă din nou.</string>
+    <string name="tracking_sign_out">Deconectează-te de la AniList</string>
+    <string name="tracking_sign_out_hint">Uită conectarea de pe acest telefon. Legăturile cu intrările de pe AniList rămân.</string>
+    <string name="tracking_auto_link">Leagă seriile cu același titlu</string>
+    <string name="tracking_auto_link_hint">O serie se leagă singură când exact o intrare de pe AniList are titlul ei. Ce nu e sigur legi tu.</string>
+
+    <string name="series_track">Urmărește pe AniList</string>
+    <string name="track_title">AniList</string>
+    <string name="track_connect_first">Conectează AniList în Setări, la Cont, ca să urmărești această serie.</string>
+    <string name="track_search">Caută pe AniList</string>
+    <string name="track_nothing_found">Nu s-a găsit nimic</string>
+    <string name="track_problem">AniList nu a răspuns. Încearcă din nou.</string>
+    <string name="track_linked_hint">Legată. Când termini un capitol, această intrare se actualizează.</string>
+    <string name="track_not_listed">Încă nu e în lista ta. Alege o stare ca s-o adaugi.</string>
+    <string name="track_chapters">Capitole citite</string>
+    <string name="track_volumes">Volume citite</string>
+    <string name="track_score">Notă</string>
+    <string name="track_no_score">–</string>
+    <string name="track_unlink">Dezleagă</string>
+    <string name="track_remove">Scoate din lista mea</string>
+    <string name="track_less">Mai puțin</string>
+    <string name="track_more">Mai mult</string>
+    <string name="track_status_reading">În citire</string>
+    <string name="track_status_planning">Plănuite</string>
+    <string name="track_status_completed">Terminate</string>
+    <string name="track_status_paused">În pauză</string>
+    <string name="track_status_dropped">Abandonate</string>
+    <string name="track_status_repeating">Recitesc</string>
+</resources>

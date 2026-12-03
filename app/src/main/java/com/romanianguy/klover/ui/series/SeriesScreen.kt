@@ -41,6 +41,7 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.RemoveDone
+import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -77,6 +78,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.text.HtmlCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.romanianguy.klover.BuildConfig
 import com.romanianguy.klover.R
 import com.romanianguy.klover.data.chapters.numberedTitle
 import com.romanianguy.klover.data.downloads.DownloadBadge
@@ -147,6 +149,7 @@ fun SeriesScreen(
     val urls = koinInject<ServerUrls>()
     LaunchedEffect(Unit) { viewModel.onShown() }
     var openVolume by remember { mutableStateOf<Tile?>(null) }
+    var trackOpen by remember { mutableStateOf(false) }
 
     // the back gesture drives the cover's flight home: follows the finger, flies on past the middle, settles back if
     // cancelled
@@ -274,6 +277,13 @@ fun SeriesScreen(
                                     onClick = { menuOpen = false; viewModel.setWantToRead(!onShelf) },
                                 )
                             }
+                            if (BuildConfig.TRACKING) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.series_track)) },
+                                    leadingIcon = { Icon(Icons.Outlined.Sync, contentDescription = null) },
+                                    onClick = { menuOpen = false; trackOpen = true },
+                                )
+                            }
                         }
                     }
                 },
@@ -331,6 +341,10 @@ fun SeriesScreen(
                     .padding(padding),
             )
         }
+    }
+    if (trackOpen) {
+        val name = (state.series as? Loadable.Ready)?.value?.displayName().orEmpty()
+        TrackSheet(seriesId, name, onDismiss = { trackOpen = false })
     }
     openVolume?.let { tile ->
         val marks by viewModel.innerMarks.collectAsStateWithLifecycle()

@@ -71,6 +71,7 @@ internal fun AccountTab(state: SettingsUiState, vm: SettingsViewModel) {
     }
     DownloadsGroup(state, vm)
     NotificationsGroup(state, vm)
+    if (BuildConfig.TRACKING) TrackingGroup()
     StorageGroup(vm)
     BackupGroup(
         onExport = { exportLauncher.launch("klover-backup-${LocalDate.now()}.json") },

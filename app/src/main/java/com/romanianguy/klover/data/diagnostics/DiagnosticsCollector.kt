@@ -90,6 +90,7 @@ class DiagnosticsCollector(
                 "Version: ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
                 "Package: ${context.packageName}, ${BuildConfig.BUILD_TYPE} build",
                 "Update check: $update",
+                "AniList tracking: ${if (BuildConfig.TRACKING) "built in" else "not built in (F-Droid build)"}",
                 "Installed from: ${describeInstaller(source?.installingPackageName, source?.initiatingPackageName)}",
                 "Signed with: ${describeSigner(signingFingerprint())}",
                 "Report made: ${DateFormat.getDateTimeInstance().format(Date(now))} ($offset)",

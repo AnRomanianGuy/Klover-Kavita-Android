@@ -17,6 +17,7 @@ import com.romanianguy.klover.data.history.LastReadStore
 import com.romanianguy.klover.data.marks.MarkQueue
 import com.romanianguy.klover.data.marks.ProgressQueue
 import com.romanianguy.klover.data.servers.ProgressMirror
+import com.romanianguy.klover.data.tracking.Tracker
 import com.romanianguy.klover.data.notify.AppVisibility
 import com.romanianguy.klover.data.notify.DownloadNotices
 import com.romanianguy.klover.data.notify.NewChapterJob
@@ -98,11 +99,14 @@ class KloverApp : Application(), SingletonImageLoader.Factory {
         val marks = get<MarkQueue>()
         val progress = get<ProgressQueue>()
         val mirror = get<ProgressMirror>()
+        // the one Tracker is only made where tracking is built in, so the F-Droid build never starts it
+        val tracker = if (BuildConfig.TRACKING) get<Tracker>() else null
         scope.launch {
             get<DownloadManager>().network.map { it.online }.distinctUntilChanged().filter { it }.collect {
                 marks.nudge()
                 progress.nudge()
                 mirror.nudge()
+                tracker?.nudge()
             }
         }
         get<ReadingPace>()

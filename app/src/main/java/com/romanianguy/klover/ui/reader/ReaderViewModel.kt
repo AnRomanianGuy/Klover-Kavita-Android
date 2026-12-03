@@ -4,6 +4,7 @@ import android.os.SystemClock
 import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.romanianguy.klover.BuildConfig
 import com.romanianguy.klover.data.chapters.InnerChapter
 import com.romanianguy.klover.data.chapters.detectInnerChapters
 import com.romanianguy.klover.data.chapters.numberedTitle
@@ -45,6 +46,8 @@ import com.romanianguy.klover.data.prefs.effectiveReaderSettings
 import com.romanianguy.klover.data.repo.ReaderRepository
 import com.romanianguy.klover.data.repo.TocEntry
 import com.romanianguy.klover.data.servers.ProgressMirror
+import com.romanianguy.klover.data.tracking.Tracker
+import com.romanianguy.klover.data.tracking.readPoint
 import com.romanianguy.klover.data.stats.CHARS_PER_WORD
 import com.romanianguy.klover.data.stats.CHECK_SPOTS
 import com.romanianguy.klover.data.stats.CHECK_SPOT_SLACK
@@ -133,6 +136,8 @@ class ReaderViewModel(
     private val highlights: Highlights,
     private val progressQueue: ProgressQueue,
     private val mirror: ProgressMirror,
+    // only asked for where tracking is built in
+    private val tracker: Lazy<Tracker>,
 ) : ViewModel() {
     val bookmarksHere: StateFlow<List<Bookmark>> = bookmarks.items
         .map { list -> list.filter { it.chapterId == args.chapterId } }
@@ -660,6 +665,11 @@ class ReaderViewModel(
                 expectedSeconds = expectedReadSeconds(ready),
             )
             if (read) stats.addChapter()
+            if (BuildConfig.TRACKING && !ready.info.isSpecial) {
+                tracker.value.note(
+                    ready.info.seriesId, listOfNotNull(ready.info.seriesName), readPoint(ready.info.volumeNumber, ready.info.chapterNumber),
+                )
+            }
             history.add(
                 HistoryEntry(
                     chapterId,
