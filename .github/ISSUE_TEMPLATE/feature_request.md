@@ -1,7 +1,11 @@
 ---
 name: Feature request
 about: An idea for something Klover could do, or do better
+title: ''
 labels: enhancement
+assignees: AnRomanianGuy
+type: Feature
+
 ---
 
 Ideas are welcome, and this is how I decide what comes first (see the Roadmap in the README). It is a one person project, so
