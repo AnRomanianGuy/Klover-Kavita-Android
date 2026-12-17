@@ -283,6 +283,8 @@ Not supported yet: see [known issues](#known-issues).
 
 ## Install
 
+Have an IOS? Check out the [IOS App](https://github.com/AnRomanianGuy/Klover-Kavita-IOS).
+
 <div align="center">
 
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2FAnRomanianGuy%2FKlover-Kavita-Android"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="64"></a>
