@@ -30,7 +30,7 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4
         with:
           # the runner already has the SDK; installing the action's default packages fails (no package called tools)
           packages: ''
