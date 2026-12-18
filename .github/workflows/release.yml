@@ -31,6 +31,9 @@ jobs:
           java-version: 21
 
       - uses: android-actions/setup-android@v3
+        with:
+          # the runner already has the SDK; installing the action's default packages fails (no package called tools)
+          packages: ''
 
       - uses: gradle/actions/setup-gradle@v4
 
@@ -63,6 +66,8 @@ jobs:
       - name: Take the APK off the release
         run: |
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'Klover-*.apk' --dir apk
+          # the build made for F-Droid is a second APK on the release; the one checked here is the one people install
+          rm -f apk/Klover-*-fdroid.apk
           ls -l apk
 
       - name: Check the APK

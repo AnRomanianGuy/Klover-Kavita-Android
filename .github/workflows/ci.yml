@@ -27,6 +27,9 @@ jobs:
 
       # accepts the SDK licences so Gradle can fetch the platform the project compiles against
       - uses: android-actions/setup-android@v3
+        with:
+          # the runner already has the SDK; installing the action's default packages fails (no package called tools)
+          packages: ''
 
       # also checks the Gradle wrapper against the known releases
       - uses: gradle/actions/setup-gradle@v4
