@@ -13,7 +13,6 @@ reading on foldables.
 [![Status](https://img.shields.io/badge/status-solo%20project%2C%20in%20active%20development-orange)](#roadmap)
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/G8U22C9CH6)
 
-<a href="https://f-droid.org/packages/com.romanianguy.klover/"><img src="https://f-droid.org/badge/get-it-on.png" alt="Get it on F-Droid" height="64"></a>
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2FAnRomanianGuy%2FKlover-Kavita-Android"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="64"></a>
 
 <img src="docs/media/hero.gif" alt="Klover showing the library, a comic in the reader and the foldable book mode" width="720">
@@ -137,6 +136,10 @@ test it on my own phones and review every change, but a large share of the code 
   where you can also set the status, the progress and the score. What AniList could not take (no connection) is sent
   later. Off until you connect, nothing is sent in incognito, and only in the GitHub and Obtainium builds. Tried against
   a fake AniList only: it has not talked to the real one yet.
+- **Keep zoom between pages.** A switch in Settings, Reader, Controls. A zoomed page stays zoomed, in the same place, on
+  the next one, so you can read a page in zoomed parts and turn with the volume keys or the edges. Off by default, only in
+  the paged reader (not the webtoon or book readers), and not used in guided view. On a folded phone a zoom held to one
+  page of a spread follows to the same side of the next spread.
 - **Real volume covers.** When a volume has no cover in Kavita, or its cover is only a black and white page of the manga,
   Klover can show the volume's real cover from MangaDex instead. Settings, Reader has three levels: Off, Pages only (the
   default, colour covers are left alone) and Always. Nothing is changed in Kavita. MangaDex is only asked about manga,
@@ -312,7 +315,6 @@ Klover is English only for now.
 > **Klover needs Android 15 or newer.** If your phone is older, see [Requirements](#requirements) and open an issue so I
 > know you need it.
 
-<a href="https://f-droid.org/packages/com.romanianguy.klover/"><img src="https://f-droid.org/badge/get-it-on.png" alt="Get it on F-Droid" height="64"></a>
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fadd%2Fhttps%3A%2F%2Fgithub.com%2FAnRomanianGuy%2FKlover-Kavita-Android"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="64"></a>
 
 Download `Klover-1.2.apk` from the [Releases page](https://github.com/AnRomanianGuy/Klover-Kavita-Android/releases),
@@ -325,9 +327,9 @@ with the project's own key. The first v1.0 upload used a development key, so if 
 - **Obtainium** watches the Releases page and installs new versions. Choose *Add app*, paste the repository URL, or tap the
   badge above. It is the same APK with the same signature, so you can switch off Klover's own update card in
   Settings, Account.
-- **F-Droid** has Klover, built from source and signed by F-Droid. It has no update card, no MangaDex lookup, no MangaDex covers and no AniList tracking. F-Droid
-  signs with its own key, so installs from F-Droid and from GitHub cannot update each other. Back up first and reinstall
-  to switch.
+- **F-Droid** is coming: Klover is waiting there for review. That build is made from source and signed by F-Droid. It will
+  have no update card, no MangaDex lookup, no MangaDex covers and no AniList tracking. F-Droid signs with its own key, so
+  installs from F-Droid and from GitHub cannot update each other. Back up first and reinstall to switch.
 - **Building for a store:** `./gradlew assembleRelease -PkloverFdroid=true` makes an unsigned APK without the update check,
   the MangaDex lookup and covers, the AniList tracking or Google's dependency block. The listing text is in `fastlane/metadata/android/`.
 
@@ -385,7 +387,7 @@ Next, roughly in this order. These are ideas, not promises, and there are no dat
 - [x] Home screen widgets: continue reading and streak
 - [ ] Automatic builds and checks on GitHub for every push and release
 - [x] Install and update with Obtainium (straight from the GitHub releases)
-- [x] F-Droid
+- [ ] F-Droid (waiting for review)
 - [x] A "report a problem" button in About, where you read the report and choose what to share
 - [x] A first translation: Romanian
 - [ ] More languages (see Translating)
