@@ -312,6 +312,8 @@ Klover is English only for now.
 
 ## Install
 
+Have an IOS? Check out the [IOS App](https://github.com/AnRomanianGuy/Klover-Kavita-IOS).
+
 > **Klover needs Android 15 or newer.** If your phone is older, see [Requirements](#requirements) and open an issue so I
 > know you need it.
 
