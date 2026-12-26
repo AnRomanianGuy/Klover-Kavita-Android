@@ -35,7 +35,7 @@ jobs:
           # the runner already has the SDK; installing the action's default packages fails (no package called tools)
           packages: ''
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       - name: The tag must be the app's version
         run: |
